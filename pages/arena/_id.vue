@@ -576,7 +576,10 @@
           const st = await this.loadCheckinStatus()
           // cancelled (navigated away / destroyed / a newer check-in) while in flight
           if (run !== this.pollRun || this._isDestroyed) return
-          if (st && st.checked_in_today) {
+          // Confirmed when the status shows the day the check-in was SENT (or today): a
+          // check-in signed seconds before 00:00 UTC is indexed on the next day's poll.
+          const sentDay = utcDay(started)
+          if (st && (st.checked_in_today || (Array.isArray(st.completed_days) && st.completed_days.includes(sentDay)))) {
             this.recording = false
             this.stopPolling()
             // refresh the board in the background; my row already uses live status
