@@ -144,11 +144,22 @@ export function currentStreak (completedDays, nowMs) {
 /**
  * Standings rows → display rows where ties share a rank (competition ranking:
  * 1, 1, 3). Input order is kept; rank = 1 + number of rows with a higher score.
+ * O(n log n): one sort of the scores, then a lookup per row.
  */
 export function sharedRanks (rows) {
   const list = Array.isArray(rows) ? rows : []
   const score = r => Number(r && r.score) || 0
-  return list.map(r => ({ ...r, displayRank: 1 + list.filter(o => score(o) > score(r)).length }))
+  const sorted = list.map(score).sort((a, b) => b - a)
+  const rankOf = new Map()
+  sorted.forEach((v, i) => { if (!rankOf.has(v)) rankOf.set(v, i + 1) })
+  return list.map(r => ({ ...r, displayRank: rankOf.get(score(r)) }))
+}
+
+/** The instant streaks are measured at: now, but never past the window's end
+ *  (so a finished challenge keeps its final streaks instead of decaying to 0). */
+export function streakClock (win, nowMs) {
+  const end = Date.parse(win && win.end)
+  return Number.isFinite(end) ? Math.min(nowMs, end - 1) : nowMs
 }
 
 /** The next 00:00 UTC after `nowMs`, formatted in the viewer's local time ("02:00"). */

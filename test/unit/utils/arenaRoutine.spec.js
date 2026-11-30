@@ -1,4 +1,4 @@
-import { MOBILITY_ROUTINE, isRoutineChallenge, routineFor, dayCells, dayIndex, currentStreak, sharedRanks, localResetTime, utcDay, moveArtUrl } from '~/utils/arenaRoutine'
+import { MOBILITY_ROUTINE, isRoutineChallenge, routineFor, dayCells, dayIndex, currentStreak, sharedRanks, localResetTime, utcDay, moveArtUrl, streakClock } from '~/utils/arenaRoutine'
 
 const WIN = { start: '2026-12-01T00:00:00.000Z', end: '2026-12-15T00:00:00.000Z' }
 const at = s => Date.parse(s)
@@ -56,6 +56,19 @@ describe('utils/arenaRoutine', () => {
     const out = sharedRanks([{ entity: 'a', score: 6 }, { entity: 'b', score: 6 }, { entity: 'c', score: 5 }, { entity: 'd', score: 0 }])
     expect(out.map(r => r.displayRank)).toEqual([1, 1, 3, 4])
     expect(sharedRanks(null)).toEqual([])
+    // order-independent and fast (review: was O(n^2))
+    expect(sharedRanks([{ score: 1 }, { score: 9 }, { score: 9 }]).map(r => r.displayRank)).toEqual([3, 1, 1])
+    const big = Array.from({ length: 20000 }, (_, i) => ({ entity: 'u' + i, score: i % 15 }))
+    const t0 = Date.now()
+    const ranked = sharedRanks(big)
+    expect(Date.now() - t0).toBeLessThan(500)
+    expect(ranked.find(r => r.score === 14).displayRank).toBe(1)
+  })
+
+  it('streakClock caps at the window end', () => {
+    expect(streakClock(WIN, at('2026-12-20T00:00:00Z'))).toBe(at('2026-12-15T00:00:00Z') - 1)
+    expect(streakClock(WIN, at('2026-12-05T00:00:00Z'))).toBe(at('2026-12-05T00:00:00Z'))
+    expect(streakClock(null, 5)).toBe(5)
   })
 
   it('localResetTime formats the next 00:00 UTC; utcDay is the ISO date', () => {

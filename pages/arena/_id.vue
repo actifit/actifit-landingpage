@@ -210,7 +210,7 @@
               <button type="button" class="arena-guided" @click="openPlayer(0)">
                 <i class="fas fa-play" aria-hidden="true"></i> {{ $t('Arena_Routine_Start') }}
               </button>
-              <button v-if="joinable" type="button" class="arena-participate__leave" :disabled="acting || recording" @click="leaveChallenge">{{ $t('Arena_Leave') }}</button>
+              <button v-if="joinable" type="button" class="arena-participate__leave" :disabled="leaveDisabled" @click="leaveChallenge">{{ $t('Arena_Leave') }}</button>
               <p class="arena-participate__note"><i class="fas fa-shield-alt" aria-hidden="true"></i> {{ $t('Arena_Routine_Fair_Play') }}</p>
             </div>
 
@@ -271,7 +271,7 @@
   import LoginModal from '~/components/LoginModal'
   import ArenaRoutinePlayer from '~/components/ArenaRoutinePlayer'
   import { catalogFor, artUrl, formatDuration, formatDate, scoredByLabel, humanize } from '~/utils/arenaCatalog'
-  import { routineFor, isRoutineChallenge, moveArtUrl, dayCells, dayIndex, currentStreak, sharedRanks, localResetTime, utcDay } from '~/utils/arenaRoutine'
+  import { routineFor, isRoutineChallenge, moveArtUrl, dayCells, dayIndex, currentStreak, sharedRanks, localResetTime, utcDay, streakClock } from '~/utils/arenaRoutine'
 
   // Check-in confirmation: the tailer indexes irreversible blocks, so poll the
   // status route every few seconds and give up (error state) after about a minute.
@@ -343,6 +343,8 @@
         recording: false,     // a check-in is broadcast and we are waiting for the index
         checkinFailed: false, // broadcast rejected or not confirmed in time
         pollTimer: null,
+        pollRun: 0,           // bumped to cancel an in-flight poll (navigation/destroy)
+        todayKey: null,       // current UTC day; changes once a day, not every second
         playerOpen: false,
         playerStart: 0
 
@@ -412,8 +414,11 @@
         const badge = this.offeredBadges.length ? this.badgeLabel(this.offeredBadges[0]) : this.$t('Arena_Routine')
         return this.$t('Arena_Routine_Prize', { badge, threshold, days: this.windowCells.length })
       },
+      // Day-granular clock for everything routine: it only changes when the UTC
+      // day does, so the calendars and standings are not recomputed every second.
       clockMs () {
-        return this.now || Date.now()
+        const day = this.todayKey || utcDay(this.now || Date.now())
+        return Date.parse(day) + 12 * 3600000
       },
       windowCells () {
         return dayCells(this.ch && this.ch.window, [], this.clockMs)
@@ -429,21 +434,19 @@
       todayIndex () {
         return dayIndex(this.ch && this.ch.window, this.clockMs)
       },
+      // Derived from the day list, never from a stored flag: a flag fetched before
+      // 00:00 UTC would keep saying "done" into the next day.
       checkedInToday () {
-        if (this.checkin && typeof this.checkin.checked_in_today === 'boolean') return this.checkin.checked_in_today
         return this.myCompletedDays.includes(utcDay(this.clockMs))
       },
       myDaysDone () {
         return this.myCompletedDays.length
       },
       myStreak () {
-        return currentStreak(this.myCompletedDays, this.clockMs)
+        return currentStreak(this.myCompletedDays, streakClock(this.ch && this.ch.window, this.clockMs))
       },
+      // Days still to do: the rest of the window, plus today while it is not done.
       myDaysLeft () {
-        if (this.checkin && Number.isFinite(this.checkin.days_remaining)) {
-          // days_remaining counts today; once today is done, show what is still ahead
-          return Math.max(0, this.checkin.days_remaining - (this.checkedInToday ? 1 : 0))
-        }
         return this.myCells.filter(c => c.state === 'future' || c.state === 'today').length
       },
       // Check-ins count only inside the window and while the challenge is live.
@@ -460,13 +463,15 @@
       // is fresher than the periodically materialized score.
       routineRows () {
         if (!this.isRoutine) return []
+        const sClock = streakClock(this.ch.window, this.clockMs)
         const rows = this.participants
           .filter(p => p.state !== 'left')
           .map(p => {
             const mine = p.entity === this.myUsername && this.checkin && Array.isArray(this.checkin.completed_days)
             const days = mine ? this.checkin.completed_days : ((p.score && Array.isArray(p.score.completed_days)) ? p.score.completed_days : [])
-            const score = mine ? days.length : (Number(p.score && p.score.verified) || days.length)
-            return { entity: p.entity, score, streak: currentStreak(days, this.clockMs), cells: dayCells(this.ch.window, days, this.clockMs) }
+            const hasDays = mine || (p.score && Array.isArray(p.score.completed_days))
+            const score = hasDays ? days.length : (Number(p.score && p.score.verified) || 0)
+            return { entity: p.entity, score, streak: currentStreak(days, sClock), cells: dayCells(this.ch.window, days, this.clockMs) }
           })
           .sort((a, b) => (b.score - a.score) || (a.entity < b.entity ? -1 : 1))
         return sharedRanks(rows)
@@ -475,12 +480,20 @@
         const r = this.routineRows.find(x => x.entity === this.myUsername)
         return r && r.score > 0 ? r.displayRank : null
       },
+      // No leaving while a broadcast is in flight or a check-in is being confirmed.
+      leaveDisabled () {
+        return !!(this.acting || this.recording)
+      },
       offeredBadges () {
         const r = this.ch && this.ch.rewards
         return (r && Array.isArray(r.badges)) ? r.badges.filter(b => typeof b === 'string' && b.trim()) : []
       }
     },
     watch: {
+      now (v) {
+        const d = utcDay(v || Date.now())
+        if (d !== this.todayKey) this.todayKey = d
+      },
       // Same-component nav (/arena/A → /arena/B) re-runs asyncData but not data(),
       // so clear the optimistic membership + status so B never shows A's state.
       '$route.params.id' () {
@@ -532,7 +545,8 @@
           const res = await fetch(url, { cache: 'no-store' })
           if (!res.ok) return null
           const json = await res.json()
-          if (json && !json.error) this.checkin = json
+          // ignore a late answer for a challenge we have navigated away from
+          if (json && !json.error && this.ch && json.challenge_id === this.ch.id) this.checkin = json
           return json
         } catch (e) {
           return null
@@ -541,6 +555,7 @@
       stopPolling () {
         if (this.pollTimer) clearTimeout(this.pollTimer)
         this.pollTimer = null
+        this.pollRun++ // an in-flight status request must not re-arm the poll
       },
       // Sign + broadcast today's `checkin` op, then poll the status route until the
       // tailer has indexed it (checked_in_today) or we give up. A repeat on the same
@@ -553,14 +568,18 @@
         if (!ok) { this.checkinFailed = true; return }
         this.actionMsg = ''
         this.recording = true
+        const run = ++this.pollRun
+        const challengeId = this.ch.id
         const started = Date.now()
         const tick = async () => {
           const st = await this.loadCheckinStatus()
+          // cancelled (navigated away / destroyed / a newer check-in) while in flight
+          if (run !== this.pollRun || this._isDestroyed) return
           if (st && st.checked_in_today) {
             this.recording = false
             this.stopPolling()
             // refresh the board in the background; my row already uses live status
-            this.$store.dispatch('fetchArenaChallenge', this.ch.id).catch(() => {})
+            this.$store.dispatch('fetchArenaChallenge', challengeId).catch(() => {})
             return
           }
           if (Date.now() - started >= POLL_LIMIT_MS) {
@@ -648,7 +667,7 @@
         }
       },
       async leaveChallenge () {
-        if (!this.isLoggedIn || this.acting) return
+        if (!this.isLoggedIn || this.acting || this.recording) return
         if (await this.broadcastArenaOp('leave')) this.localJoined = false
       }
     }
