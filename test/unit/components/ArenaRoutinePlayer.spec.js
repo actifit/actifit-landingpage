@@ -49,4 +49,28 @@ describe('components/ArenaRoutinePlayer (#189)', () => {
     await w.find('.rp__close').trigger('click')
     expect(w.emitted().close).toHaveLength(1)
   })
+
+  it('review: Tab stays inside the dialog and focus returns to the opener on close', async () => {
+    const opener = document.createElement('button')
+    document.body.appendChild(opener)
+    opener.focus()
+    const w = make({ startIndex: 1 })
+    const buttons = w.findAll('button').wrappers.filter(b => !b.attributes('disabled'))
+    const first = buttons[0].element
+    const last = buttons[buttons.length - 1].element
+    last.focus()
+    await w.find('.rp').trigger('keydown', { key: 'Tab' })
+    expect(document.activeElement).toBe(first)
+    first.focus()
+    await w.find('.rp').trigger('keydown', { key: 'Tab', shiftKey: true })
+    expect(document.activeElement).toBe(last)
+    w.destroy()
+    expect(document.activeElement).toBe(opener)
+  })
+
+  it('routine text is marked LTR English so it renders inside RTL pages', () => {
+    const c = make().find('.rp__content')
+    expect(c.attributes('dir')).toBe('ltr')
+    expect(c.attributes('lang')).toBe('en')
+  })
 })

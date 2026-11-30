@@ -1,6 +1,6 @@
 <template>
   <div class="rp-backdrop" role="dialog" aria-modal="true" :aria-label="$t('Arena_Routine_Player')" @click.self="$emit('close')" @keydown.esc="$emit('close')">
-    <div class="rp" ref="dialog" tabindex="-1">
+    <div class="rp" ref="dialog" tabindex="-1" @keydown.tab="trapTab">
       <div class="rp__top">
         <button type="button" class="rp__close" :aria-label="$t('Arena_Routine_Close')" @click="$emit('close')">
           <i class="fas fa-times" aria-hidden="true"></i>
@@ -17,20 +17,23 @@
         <img :src="artUrl(move)" :alt="move.name" />
       </div>
 
-      <p class="rp__focus">{{ move.focus }}</p>
-      <h2 class="rp__name">{{ move.name }}</h2>
-      <p class="rp__reps">{{ move.reps }}</p>
-      <ul class="rp__cues">
-        <li v-for="c in move.cues" :key="c">{{ c }}</li>
-      </ul>
-      <p class="rp__safety"><i class="fas fa-exclamation-triangle" aria-hidden="true"></i> {{ routine.safety }}</p>
+      <!-- routine content is English for now: keep it LTR inside RTL pages -->
+      <div class="rp__content" dir="ltr" lang="en">
+        <p class="rp__focus">{{ move.focus }}</p>
+        <h2 class="rp__name">{{ move.name }}</h2>
+        <p class="rp__reps">{{ move.reps }}</p>
+        <ul class="rp__cues">
+          <li v-for="c in move.cues" :key="c">{{ c }}</li>
+        </ul>
+        <p class="rp__safety"><i class="fas fa-exclamation-triangle" aria-hidden="true"></i> {{ routine.safety }}</p>
+      </div>
 
       <div class="rp__actions">
         <button type="button" class="rp__back" :disabled="index === 0" @click="index--">
-          <i class="fas fa-arrow-left" aria-hidden="true"></i> {{ $t('Arena_Routine_Back') }}
+          <i class="fas fa-arrow-left rp__dir" aria-hidden="true"></i> {{ $t('Arena_Routine_Back') }}
         </button>
         <button v-if="!isLast" type="button" class="rp__next" @click="index++">
-          {{ $t('Arena_Routine_Next') }} <i class="fas fa-arrow-right" aria-hidden="true"></i>
+          {{ $t('Arena_Routine_Next') }} <i class="fas fa-arrow-right rp__dir" aria-hidden="true"></i>
         </button>
         <button v-else-if="canCheckIn" type="button" class="rp__next" @click="$emit('finish')">
           <i class="fas fa-check" aria-hidden="true"></i> {{ $t('Arena_Routine_Finish_Checkin') }}
@@ -67,6 +70,10 @@
         return Math.max(1, Math.round(per * (this.moves.length - this.index)))
       }
     },
+    created () {
+      // remember what had focus so closing returns the user there
+      this.opener = (typeof document !== 'undefined') ? document.activeElement : null
+    },
     mounted () {
       // Render on <body> so no ancestor stacking context (page wrappers) can put
       // the fixed navbar above the backdrop.
@@ -75,9 +82,22 @@
     },
     beforeDestroy () {
       if (this.$el && this.$el.parentNode) this.$el.parentNode.removeChild(this.$el)
+      if (this.opener && typeof this.opener.focus === 'function' && document.body.contains(this.opener)) this.opener.focus()
     },
     methods: {
-      artUrl: moveArtUrl
+      artUrl: moveArtUrl,
+      // aria-modal: keep Tab / Shift+Tab inside the dialog
+      trapTab (e) {
+        const els = Array.from(this.$refs.dialog.querySelectorAll('button:not([disabled]), [href], [tabindex]:not([tabindex="-1"])'))
+        if (!els.length) return
+        const first = els[0]
+        const last = els[els.length - 1]
+        if (e.shiftKey && (document.activeElement === first || document.activeElement === this.$refs.dialog)) {
+          e.preventDefault(); last.focus()
+        } else if (!e.shiftKey && document.activeElement === last) {
+          e.preventDefault(); first.focus()
+        }
+      }
     }
   }
 </script>
@@ -103,7 +123,7 @@
     padding: 18px 22px 20px;
     outline: none;
   }
-  .rp__top { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+  .rp__top { display: flex; align-items: center; justify-content: space-between; gap: 8px; position: sticky; top: -18px; background: #fff; padding-top: 4px; z-index: 1; }
   .rp__close { border: 0; background: none; font-size: 1.2rem; color: #4a4f5a; padding: 4px 6px; }
   .rp__count { font-weight: 700; }
   .rp__left { color: #6b7280; font-size: 0.9rem; }
@@ -120,7 +140,8 @@
   .rp__cues li { margin-bottom: 4px; }
   .rp__safety { background: #fff4d6; border-radius: 12px; padding: 10px 12px; margin: 0 0 16px; font-size: 0.92rem; }
   .rp__safety i { color: #c25e00; margin-right: 4px; }
-  .rp__actions { display: flex; gap: 10px; }
+  .rp__actions { display: flex; gap: 10px; position: sticky; bottom: -20px; background: #fff; padding: 10px 0 4px; }
+  [dir="rtl"] .rp__dir { transform: scaleX(-1); }
   .rp__back, .rp__next { border-radius: 12px; padding: 12px 14px; font-weight: 700; }
   .rp__back { flex: 0 0 38%; background: #fff; color: #e31337; border: 2px solid #e31337; }
   .rp__back:disabled { opacity: 0.4; }

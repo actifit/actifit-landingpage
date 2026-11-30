@@ -31,7 +31,7 @@
 
         <div class="row mt-4">
           <!-- Main column -->
-          <div class="col-lg-8">
+          <div class="col-lg-8" :class="{ 'order-2 order-lg-1': isRoutine }">
             <!-- Key facts -->
             <ul class="arena-facts">
               <li>
@@ -72,12 +72,12 @@
                 <li v-for="(m, i) in routine.moves" :key="m.key">
                   <button type="button" class="arena-move" @click="openPlayer(i)">
                     <span class="arena-move__img"><img :src="moveArtUrl(m)" :alt="''" /></span>
-                    <b>{{ i + 1 }}. {{ m.name }}</b>
-                    <span>{{ m.reps }}</span>
+                    <b dir="ltr" lang="en">{{ i + 1 }}. {{ m.name }}</b>
+                    <span dir="ltr" lang="en">{{ m.reps }}</span>
                   </button>
                 </li>
               </ol>
-              <p class="arena-safety"><i class="fas fa-exclamation-triangle" aria-hidden="true"></i> {{ routine.safety }}</p>
+              <p class="arena-safety"><i class="fas fa-exclamation-triangle" aria-hidden="true"></i> <span dir="ltr" lang="en">{{ routine.safety }}</span></p>
             </section>
 
             <!-- Prizes -->
@@ -166,7 +166,7 @@
           </div>
 
           <!-- Sidebar: participate -->
-          <div class="col-lg-4">
+          <div class="col-lg-4" :class="{ 'order-1 order-lg-2 mb-4 mb-lg-0': isRoutine }">
             <!-- Routine challenge, joined: "Your progress" (design states B-E) -->
             <div v-if="isRoutine && joined" class="arena-participate arena-progress">
               <h2 class="arena-participate__h">{{ $t('Arena_Your_Progress') }}</h2>
@@ -194,7 +194,7 @@
                 </button>
                 <template v-else-if="checkedInToday">
                   <p class="arena-checkin is-done"><i class="fas fa-check" aria-hidden="true"></i> {{ $t('Arena_Done_Today') }}</p>
-                  <p class="arena-progress__hint">{{ $t('Arena_Next_Checkin', { time: resetTime }) }}</p>
+                  <p class="arena-progress__hint">{{ $t('Arena_Next_Checkin', { time: '\u2068' + resetTime + '\u2069' }) }}</p>
                 </template>
                 <template v-else>
                   <p v-if="checkinFailed" class="arena-checkin-error" role="alert"><i class="fas fa-exclamation-triangle" aria-hidden="true"></i> {{ $t('Arena_Checkin_Failed') }}</p>
@@ -202,7 +202,7 @@
                     <template v-if="checkinFailed"><i class="fas fa-redo" aria-hidden="true"></i> {{ $t('Arena_Try_Again') }}</template>
                     <template v-else><i class="fas fa-check" aria-hidden="true"></i> {{ $t('Arena_Mark_Today_Done') }}</template>
                   </button>
-                  <p v-if="!checkinFailed" class="arena-progress__hint">{{ $t('Arena_Not_Checked_In', { time: resetTime + ' (00:00 UTC)' }) }}</p>
+                  <p v-if="!checkinFailed" class="arena-progress__hint">{{ $t('Arena_Not_Checked_In', { time: '\u2068' + resetTime + ' (00:00 UTC)\u2069' }) }}</p>
                 </template>
               </template>
               <p v-else class="arena-progress__hint">{{ $t('Arena_Not_Started') }}</p>
