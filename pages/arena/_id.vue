@@ -565,6 +565,7 @@
         if (!this.isLoggedIn) { this.openLogin(); return }
         if (this.recording || this.acting || !this.checkinOpen) return
         this.checkinFailed = false
+        const sentAt = Date.now() // before signing: the UTC day the check-in is for
         const ok = await this.broadcastArenaOp('checkin', 'Arena_Checkin_Pending')
         if (!ok) { this.checkinFailed = true; return }
         this.actionMsg = ''
@@ -578,8 +579,8 @@
           if (run !== this.pollRun || this._isDestroyed) return
           // Confirmed when the status shows the day the check-in was SENT (or today): a
           // check-in signed seconds before 00:00 UTC is indexed on the next day's poll.
-          const sentDay = utcDay(started)
-          if (st && (st.checked_in_today || (Array.isArray(st.completed_days) && st.completed_days.includes(sentDay)))) {
+          const days = Array.isArray(st && st.completed_days) ? st.completed_days : []
+          if (st && (st.checked_in_today || days.includes(utcDay(sentAt)) || days.includes(utcDay(started)))) {
             this.recording = false
             this.stopPolling()
             // refresh the board in the background; my row already uses live status
