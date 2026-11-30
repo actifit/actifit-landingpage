@@ -19,7 +19,8 @@
           <div class="arena-hero__overlay">
             <div class="arena-hero__badges">
               <span class="badge-pill is-type">{{ humanize(ch.type) }}</span>
-              <span class="badge-pill is-recur">{{ cat.recurrence }}</span>
+              <span v-if="isRoutine" class="badge-pill is-routine">{{ $t('Arena_Routine') }}</span>
+              <span class="badge-pill is-recur">{{ recurrenceLabel }}</span>
               <span class="badge-pill is-state" :class="'state-' + arenaState(ch)">{{ arenaStateLabel(ch) }}</span>
               <span v-if="arenaCountdown(ch)" class="badge-pill is-countdown"><i class="far fa-clock" aria-hidden="true"></i> {{ arenaCountdown(ch) }}</span>
             </div>
@@ -30,12 +31,12 @@
 
         <div class="row mt-4">
           <!-- Main column -->
-          <div class="col-lg-8">
+          <div class="col-lg-8" :class="{ 'order-2 order-lg-1': isRoutine }">
             <!-- Key facts -->
             <ul class="arena-facts">
               <li>
                 <span class="arena-facts__k"><i class="fas fa-sync-alt" aria-hidden="true"></i> {{ $t('Arena_Recurrence') }}</span>
-                <span class="arena-facts__v">{{ cat.recurrence }}</span>
+                <span class="arena-facts__v">{{ recurrenceLabel }}</span>
               </li>
               <li v-if="duration">
                 <span class="arena-facts__k"><i class="fas fa-hourglass-half" aria-hidden="true"></i> {{ $t('Arena_Length') }}</span>
@@ -61,24 +62,83 @@
               <p>{{ cat.howItWorks }}</p>
             </section>
 
+            <!-- Today's routine (routine challenges only) -->
+            <section v-if="routine" class="arena-block">
+              <h2 class="arena-block__h">
+                {{ $t('Arena_Todays_Routine') }}
+                <span class="arena-block__sub">· {{ $t('Arena_Routine_Meta', { n: routine.minutes }) }}</span>
+              </h2>
+              <ol class="arena-moves">
+                <li v-for="(m, i) in routine.moves" :key="m.key">
+                  <button type="button" class="arena-move" @click="openPlayer(i)">
+                    <span class="arena-move__img"><img :src="moveArtUrl(m)" :alt="''" /></span>
+                    <b dir="ltr" lang="en">{{ i + 1 }}. {{ m.name }}</b>
+                    <span dir="ltr" lang="en">{{ m.reps }}</span>
+                  </button>
+                </li>
+              </ol>
+              <p class="arena-safety"><i class="fas fa-exclamation-triangle" aria-hidden="true"></i> <span dir="ltr" lang="en">{{ routine.safety }}</span></p>
+            </section>
+
             <!-- Prizes -->
             <section class="arena-block">
               <h2 class="arena-block__h">{{ $t('Arena_Prizes') }}</h2>
-              <p class="arena-prizes"><i class="fas fa-trophy" aria-hidden="true"></i> {{ cat.prizes }}</p>
+              <div v-if="isRoutine" class="arena-routine-prize">
+                <span class="arena-routine-prize__medal" aria-hidden="true"><i class="fas fa-medal"></i></span>
+                <div>
+                  <p class="arena-routine-prize__main">{{ routinePrizeText }}</p>
+                  <p class="arena-routine-prize__why">{{ $t('Arena_Routine_Prize_Why') }}</p>
+                </div>
+              </div>
+              <p v-else class="arena-prizes"><i class="fas fa-trophy" aria-hidden="true"></i> {{ cat.prizes }}</p>
               <!-- Collectible badge(s) this challenge awards -->
-              <div v-if="offeredBadges.length" class="arena-badge-offer">
+              <div v-if="offeredBadges.length && !isRoutine" class="arena-badge-offer">
                 <span class="arena-badge-offer__label">{{ $t('Arena_Badge_Award') }}</span>
                 <span v-for="b in offeredBadges" :key="b" class="arena-badge">
                   <i class="fas fa-medal" aria-hidden="true"></i> {{ b }}
                 </span>
               </div>
-              <p class="arena-fairplay"><i class="fas fa-shield-alt" aria-hidden="true"></i> {{ $t('Arena_Fair_Play') }}</p>
+              <p class="arena-fairplay"><i class="fas fa-shield-alt" aria-hidden="true"></i> {{ isRoutine ? $t('Arena_Routine_Fair_Play') : $t('Arena_Fair_Play') }}</p>
             </section>
 
             <!-- Standings -->
             <section class="arena-block">
-              <h2 class="arena-block__h">{{ $t('Arena_Standings') }}</h2>
-              <div v-if="rows.length" class="arena-standings-wrap">
+              <h2 class="arena-block__h">
+                {{ $t('Arena_Standings') }}
+                <span v-if="isRoutine" class="arena-block__sub">· {{ $t('Arena_Ranked_By_Days') }}</span>
+              </h2>
+              <div v-if="isRoutine && routineRows.length" class="arena-standings-wrap">
+                <table class="arena-standings">
+                  <thead>
+                    <tr>
+                      <th class="c-rank">{{ $t('Arena_Rank') }}</th>
+                      <th>{{ $t('Arena_Athlete') }}</th>
+                      <th class="c-cal">{{ $t('Arena_Last_Days', { n: windowCells.length }) }}</th>
+                      <th class="c-score">{{ $t('Arena_Streak') }}</th>
+                      <th class="c-score">{{ $t('Arena_Days') }}</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    <tr v-for="r in routineRows" :key="r.entity" :class="{ 'is-top': r.displayRank <= 3, 'is-me': r.entity === myUsername }">
+                      <td class="c-rank">{{ r.displayRank }}</td>
+                      <td>
+                        {{ r.entity }}<span v-if="r.entity === myUsername"> ({{ $t('Arena_You') }})</span>
+                        <span v-for="b in earnedBadgesFor(r.entity)" :key="b" class="arena-badge arena-badge--sm" :title="$t('Arena_Badge_Earned')">
+                          <i class="fas fa-medal" aria-hidden="true"></i> {{ badgeLabel(b) }}
+                        </span>
+                      </td>
+                      <td class="c-cal">
+                        <span class="mini-cal" aria-hidden="true">
+                          <i v-for="c in r.cells" :key="c.day" :class="'is-' + c.state"></i>
+                        </span>
+                      </td>
+                      <td class="c-score"><span v-if="r.streak">🔥 {{ r.streak }}</span><span v-else>–</span></td>
+                      <td class="c-score">{{ r.score }}</td>
+                    </tr>
+                  </tbody>
+                </table>
+              </div>
+              <div v-else-if="!isRoutine && rows.length" class="arena-standings-wrap">
                 <table class="arena-standings">
                   <thead>
                     <tr>
@@ -106,10 +166,57 @@
           </div>
 
           <!-- Sidebar: participate -->
-          <div class="col-lg-4">
-            <div class="arena-participate">
+          <div class="col-lg-4" :class="{ 'order-1 order-lg-2 mb-4 mb-lg-0': isRoutine }">
+            <!-- Routine challenge, joined: "Your progress" (design states B-E) -->
+            <div v-if="isRoutine && joined" class="arena-participate arena-progress">
+              <h2 class="arena-participate__h">{{ $t('Arena_Your_Progress') }}</h2>
+              <p class="arena-progress__sub">
+                <template v-if="todayIndex > 0">{{ $t('Arena_Progress_Day', { n: todayIndex, total: windowCells.length }) }}</template>
+                <template v-else-if="starts">{{ $t('Arena_Progress_Starts', { date: starts }) }}</template>
+                <template v-if="myRank"> · {{ $t('Arena_Progress_Rank', { rank: myRank }) }}</template>
+              </p>
+              <ol class="day-grid" :aria-label="$t('Arena_Last_Days', { n: myCells.length })">
+                <li v-for="c in myCells" :key="c.day" :class="['is-' + c.state, { 'is-spin': recording && c.state === 'today' }]" :title="c.day">
+                  <i v-if="c.state === 'done'" class="fas fa-check" aria-hidden="true"></i>
+                  <span v-else-if="c.state === 'missed'">·</span>
+                  <span v-else>{{ c.n }}</span>
+                </li>
+              </ol>
+              <div class="progress-stats">
+                <div><b>{{ myDaysDone }}</b><span>{{ $t('Arena_Days_Done') }}</span></div>
+                <div><b>🔥 {{ myStreak }}</b><span>{{ $t('Arena_Streak') }}</span></div>
+                <div><b>{{ myDaysLeft }}</b><span>{{ checkedInToday ? $t('Arena_Days_To_Go') : $t('Arena_Days_Left') }}</span></div>
+              </div>
+
+              <template v-if="checkinOpen">
+                <button v-if="recording" type="button" class="arena-checkin is-recording" disabled>
+                  <i class="fas fa-circle-notch fa-spin" aria-hidden="true"></i> {{ $t('Arena_Recording') }}
+                </button>
+                <template v-else-if="checkedInToday">
+                  <p class="arena-checkin is-done"><i class="fas fa-check" aria-hidden="true"></i> {{ $t('Arena_Done_Today') }}</p>
+                  <p class="arena-progress__hint">{{ $t('Arena_Next_Checkin', { time: '\u2068' + resetTime + '\u2069' }) }}</p>
+                </template>
+                <template v-else>
+                  <p v-if="checkinFailed" class="arena-checkin-error" role="alert"><i class="fas fa-exclamation-triangle" aria-hidden="true"></i> {{ $t('Arena_Checkin_Failed') }}</p>
+                  <button type="button" class="arena-checkin" :disabled="acting" @click="checkIn">
+                    <template v-if="checkinFailed"><i class="fas fa-redo" aria-hidden="true"></i> {{ $t('Arena_Try_Again') }}</template>
+                    <template v-else><i class="fas fa-check" aria-hidden="true"></i> {{ $t('Arena_Mark_Today_Done') }}</template>
+                  </button>
+                  <p v-if="!checkinFailed" class="arena-progress__hint">{{ $t('Arena_Not_Checked_In', { time: '\u2068' + resetTime + ' (00:00 UTC)\u2069' }) }}</p>
+                </template>
+              </template>
+              <p v-else class="arena-progress__hint">{{ $t('Arena_Not_Started') }}</p>
+
+              <button type="button" class="arena-guided" @click="openPlayer(0)">
+                <i class="fas fa-play" aria-hidden="true"></i> {{ $t('Arena_Routine_Start') }}
+              </button>
+              <button v-if="joinable" type="button" class="arena-participate__leave" :disabled="leaveDisabled" @click="leaveChallenge">{{ $t('Arena_Leave') }}</button>
+              <p class="arena-participate__note"><i class="fas fa-shield-alt" aria-hidden="true"></i> {{ $t('Arena_Routine_Fair_Play') }}</p>
+            </div>
+
+            <div v-else class="arena-participate">
               <h2 class="arena-participate__h">{{ $t('Arena_Participate') }}</h2>
-              <p class="arena-participate__p">{{ cat.howItWorks }}</p>
+              <p class="arena-participate__p">{{ isRoutine && routine ? $t('Arena_Routine_Join_Copy', { n: routine.minutes, days: windowCells.length }) : cat.howItWorks }}</p>
 
               <!-- Already a participant (show even after close; Leave only while joinable) -->
               <template v-if="joined">
@@ -121,7 +228,7 @@
               <template v-else-if="joinable">
                 <button v-if="isLoggedIn" type="button" class="arena-participate__cta arena-participate__btn" :disabled="acting" @click="joinChallenge">
                   <i class="fas fa-bolt" aria-hidden="true"></i>
-                  {{ acting ? $t('Arena_Join') + '…' : $t('Arena_Join') }}
+                  {{ acting ? joinLabel + '…' : joinLabel }}
                 </button>
                 <template v-else>
                   <a href="#" @click.prevent="openLogin" class="arena-participate__cta">
@@ -137,17 +244,19 @@
               <!-- Off-chain AFIT balance for the logged-in athlete. Hidden (not
                    shown as 0) when the lookup fails, so a failed fetch never
                    tells an athlete they hold nothing. -->
-              <div v-if="isLoggedIn && afitBalance !== null" class="arena-merits">
+              <div v-if="isLoggedIn && afitBalance !== null && !isRoutine" class="arena-merits">
                 <span class="arena-merits__label">{{ $t('Arena_Your_Afit') }}</span>
                 <span class="arena-merits__value">{{ afitBalance }}</span>
               </div>
 
-              <p class="arena-participate__note"><i class="fas fa-shield-alt" aria-hidden="true"></i> {{ $t('Arena_Fair_Play') }}</p>
+              <p class="arena-participate__note"><i class="fas fa-shield-alt" aria-hidden="true"></i> {{ isRoutine ? $t('Arena_Routine_Fair_Play') : $t('Arena_Fair_Play') }}</p>
             </div>
           </div>
         </div>
       </div>
     </div>
+
+    <ArenaRoutinePlayer v-if="routine && playerOpen" :key="playerStart" :routine="routine" :start-index="playerStart" :can-check-in="joined && checkinOpen && !checkedInToday && !recording" @close="playerOpen = false" @finish="finishPlayer" />
 
     <LoginModal v-if="showLoginModal" @close="showLoginModal = false" @login-successful="onLoggedIn" />
 
@@ -160,7 +269,14 @@
   import NavbarBrand from '~/components/NavbarBrand'
   import Footer from '~/components/Footer'
   import LoginModal from '~/components/LoginModal'
+  import ArenaRoutinePlayer from '~/components/ArenaRoutinePlayer'
   import { catalogFor, artUrl, formatDuration, formatDate, scoredByLabel, humanize } from '~/utils/arenaCatalog'
+  import { routineFor, isRoutineChallenge, moveArtUrl, dayCells, dayIndex, currentStreak, sharedRanks, localResetTime, utcDay, streakClock } from '~/utils/arenaRoutine'
+
+  // Check-in confirmation: the tailer indexes irreversible blocks, so poll the
+  // status route every few seconds and give up (error state) after about a minute.
+  const POLL_MS = 3000
+  const POLL_LIMIT_MS = 60000
   import arenaClock from '~/mixins/arenaClock'
 
   export default {
@@ -182,7 +298,8 @@
     components: {
       NavbarBrand,
       Footer,
-      LoginModal
+      LoginModal,
+      ArenaRoutinePlayer
     },
     // Fetch server-side so head() emits per-challenge title/description/og:image
     // for crawlers and social shares, and so navigating between challenges always
@@ -220,7 +337,16 @@
         actionMsg: '',        // status line under the CTA
         localJoined: null,    // optimistic override after a join/leave (null = use server state)
         showLoginModal: false, // in-place login modal (opened from the join CTA)
-        afitBalance: null     // off-chain AFIT balance; null = unknown/not fetched
+        afitBalance: null,    // off-chain AFIT balance; null = unknown/not fetched
+        // Routine challenges (#189)
+        checkin: null,        // GET /arena/challenges/:id/checkins/:user payload
+        recording: false,     // a check-in is broadcast and we are waiting for the index
+        checkinFailed: false, // broadcast rejected or not confirmed in time
+        pollTimer: null,
+        pollRun: 0,           // bumped to cancel an in-flight poll (navigation/destroy)
+        todayKey: null,       // current UTC day; changes once a day, not every second
+        playerOpen: false,
+        playerStart: 0
 
       }
     },
@@ -270,18 +396,119 @@
       },
       // Collectible badge(s) this challenge awards its winners, from the challenge's
       // own rewards (a friendly/badge-only challenge carries rewards.badges).
+      isRoutine () {
+        return isRoutineChallenge(this.ch)
+      },
+      routine () {
+        return routineFor(this.ch)
+      },
+      recurrenceLabel () {
+        // Seasonal = the engine's 14-day cadence; say it plainly on routine pages.
+        return this.isRoutine && this.cat.recurrence === 'Seasonal' ? this.$t('Arena_Every_2_Weeks') : this.cat.recurrence
+      },
+      joinLabel () {
+        return this.isRoutine ? this.$t('Arena_Routine_Join') : this.$t('Arena_Join')
+      },
+      routinePrizeText () {
+        const threshold = Number(this.ch && this.ch.scoring && this.ch.scoring.threshold) || 0
+        const badge = this.offeredBadges.length ? this.badgeLabel(this.offeredBadges[0]) : this.$t('Arena_Routine')
+        return this.$t('Arena_Routine_Prize', { badge, threshold, days: this.windowCells.length })
+      },
+      // Day-granular clock for everything routine: it only changes when the UTC
+      // day does, so the calendars and standings are not recomputed every second.
+      clockMs () {
+        const day = this.todayKey || utcDay(this.now || Date.now())
+        return Date.parse(day) + 12 * 3600000
+      },
+      windowCells () {
+        return dayCells(this.ch && this.ch.window, [], this.clockMs)
+      },
+      myCompletedDays () {
+        if (this.checkin && Array.isArray(this.checkin.completed_days)) return this.checkin.completed_days
+        const p = this.participants.find(x => x.entity === this.myUsername)
+        return (p && p.score && Array.isArray(p.score.completed_days)) ? p.score.completed_days : []
+      },
+      myCells () {
+        return dayCells(this.ch && this.ch.window, this.myCompletedDays, this.clockMs)
+      },
+      todayIndex () {
+        return dayIndex(this.ch && this.ch.window, this.clockMs)
+      },
+      // Derived from the day list, never from a stored flag: a flag fetched before
+      // 00:00 UTC would keep saying "done" into the next day.
+      checkedInToday () {
+        return this.myCompletedDays.includes(utcDay(this.clockMs))
+      },
+      myDaysDone () {
+        return this.myCompletedDays.length
+      },
+      myStreak () {
+        return currentStreak(this.myCompletedDays, streakClock(this.ch && this.ch.window, this.clockMs))
+      },
+      // Days still to do: the rest of the window, plus today while it is not done.
+      myDaysLeft () {
+        return this.myCells.filter(c => c.state === 'future' || c.state === 'today').length
+      },
+      // Check-ins count only inside the window and while the challenge is live.
+      checkinOpen () {
+        const w = this.ch && this.ch.window
+        const t = this.now || Date.now() // exact time: a window may start mid-day
+        return !!(w && this.joinable && Date.parse(w.start) <= t && t < Date.parse(w.end))
+      },
+      resetTime () {
+        return localResetTime(this.clockMs)
+      },
+      // Routine standings from participant scores (days completed, streak, day
+      // list). Ties share a rank. My own row uses the live check-in status, which
+      // is fresher than the periodically materialized score.
+      routineRows () {
+        if (!this.isRoutine) return []
+        const sClock = streakClock(this.ch.window, this.clockMs)
+        const rows = this.participants
+          .filter(p => p.state !== 'left')
+          .map(p => {
+            const mine = p.entity === this.myUsername && this.checkin && Array.isArray(this.checkin.completed_days)
+            const days = mine ? this.checkin.completed_days : ((p.score && Array.isArray(p.score.completed_days)) ? p.score.completed_days : [])
+            const hasDays = mine || (p.score && Array.isArray(p.score.completed_days))
+            const score = hasDays ? days.length : (Number(p.score && p.score.verified) || 0)
+            return { entity: p.entity, score, streak: currentStreak(days, sClock), cells: dayCells(this.ch.window, days, this.clockMs) }
+          })
+          .sort((a, b) => (b.score - a.score) || (a.entity < b.entity ? -1 : 1))
+        return sharedRanks(rows)
+      },
+      myRank () {
+        const r = this.routineRows.find(x => x.entity === this.myUsername)
+        return r && r.score > 0 ? r.displayRank : null
+      },
+      // No leaving while a broadcast is in flight or a check-in is being confirmed.
+      leaveDisabled () {
+        return !!(this.acting || this.recording)
+      },
       offeredBadges () {
         const r = this.ch && this.ch.rewards
         return (r && Array.isArray(r.badges)) ? r.badges.filter(b => typeof b === 'string' && b.trim()) : []
       }
     },
     watch: {
+      now (v) {
+        const d = utcDay(v || Date.now())
+        if (d !== this.todayKey) this.todayKey = d
+      },
       // Same-component nav (/arena/A → /arena/B) re-runs asyncData but not data(),
       // so clear the optimistic membership + status so B never shows A's state.
       '$route.params.id' () {
         this.localJoined = null
         this.actionMsg = ''
+        this.stopPolling()
+        this.checkin = null
+        this.recording = false
+        this.checkinFailed = false
+        this.playerOpen = false
+        if (this.isLoggedIn && this.isRoutine) this.loadCheckinStatus()
       }
+    },
+    beforeDestroy () {
+      this.stopPolling()
     },
     async mounted () {
       // Rehydrate the session from localStorage FIRST — this page is a primary
@@ -290,10 +517,86 @@
       // it a logged-in visitor would see the logged-out UI. Then fetch their AFIT.
       try { await this.$store.dispatch('steemconnect/login') } catch (e) { /* not logged in */ }
       if (this.isLoggedIn) this.loadAfitBalance()
+      if (this.isLoggedIn && this.isRoutine) this.loadCheckinStatus()
     },
     methods: {
       artUrl,
       humanize,
+      moveArtUrl,
+      // 'mobility_14d' → 'Mobility 14'
+      badgeLabel (b) {
+        const s = String(b || '').replace(/_?(\d+)d$/, ' $1').replace(/_/g, ' ').trim()
+        return s.charAt(0).toUpperCase() + s.slice(1)
+      },
+      openPlayer (i) {
+        this.playerStart = i || 0
+        this.playerOpen = true
+      },
+      finishPlayer () {
+        this.playerOpen = false
+        this.checkIn()
+      },
+      // Live check-in status for the signed-in athlete (routine challenges).
+      async loadCheckinStatus () {
+        if (!this.ch || !this.myUsername) return null
+        const challengeId = this.ch.id
+        try {
+          const url = process.env.actiAppUrl + 'arena/challenges/' + encodeURIComponent(challengeId) +
+            '/checkins/' + encodeURIComponent(this.myUsername)
+          const res = await fetch(url, { cache: 'no-store' })
+          if (!res.ok) return null
+          const json = await res.json()
+          // ignore a late answer for a challenge we have navigated away from
+          if (json && !json.error && this.ch && this.ch.id === challengeId) this.checkin = json
+          return json
+        } catch (e) {
+          return null
+        }
+      },
+      stopPolling () {
+        if (this.pollTimer) clearTimeout(this.pollTimer)
+        this.pollTimer = null
+        this.pollRun++ // an in-flight status request must not re-arm the poll
+      },
+      // Sign + broadcast today's `checkin` op, then poll the status route until the
+      // tailer has indexed it (checked_in_today) or we give up. A repeat on the same
+      // UTC day is a no-op on the backend, so "Try again" is always safe.
+      async checkIn () {
+        if (!this.isLoggedIn) { this.openLogin(); return }
+        if (this.recording || this.acting || !this.checkinOpen) return
+        this.checkinFailed = false
+        const sentAt = Date.now() // before signing: the UTC day the check-in is for
+        const ok = await this.broadcastArenaOp('checkin', 'Arena_Checkin_Pending')
+        if (!ok) { this.checkinFailed = true; return }
+        this.actionMsg = ''
+        this.recording = true
+        const run = ++this.pollRun
+        const challengeId = this.ch.id
+        const started = Date.now()
+        const tick = async () => {
+          const st = await this.loadCheckinStatus()
+          // cancelled (navigated away / destroyed / a newer check-in) while in flight
+          if (run !== this.pollRun || this._isDestroyed) return
+          // Confirmed when the status shows the day the check-in was SENT (or today): a
+          // check-in signed seconds before 00:00 UTC is indexed on the next day's poll.
+          const days = Array.isArray(st && st.completed_days) ? st.completed_days : []
+          if (st && (st.checked_in_today || days.includes(utcDay(sentAt)) || days.includes(utcDay(started)))) {
+            this.recording = false
+            this.stopPolling()
+            // refresh the board in the background; my row already uses live status
+            this.$store.dispatch('fetchArenaChallenge', challengeId).catch(() => {})
+            return
+          }
+          if (Date.now() - started >= POLL_LIMIT_MS) {
+            this.recording = false
+            this.checkinFailed = true
+            this.stopPolling()
+            return
+          }
+          this.pollTimer = setTimeout(tick, POLL_MS)
+        }
+        this.pollTimer = setTimeout(tick, POLL_MS)
+      },
       // Off-chain AFIT balance — the same source the create wizard funds from
       // (token_transactions/user_tokens), NOT the retired Merit ledger. On failure
       // we leave it null so the pill hides rather than claiming a balance of 0.
@@ -328,6 +631,7 @@
       onLoggedIn () {
         this.showLoginModal = false
         if (this.isLoggedIn) this.loadAfitBalance()
+        if (this.isLoggedIn && this.isRoutine) this.loadCheckinStatus()
       },
       // Chain-first: the client signs + broadcasts the actifit_arena op; the bot's
       // tailer indexes it. We optimistically flip the UI and note that indexing
@@ -340,13 +644,15 @@
           json: JSON.stringify({ op, v: 1, challenge_id: this.ch.id })
         }
       },
-      async broadcastArenaOp (op) {
+      async broadcastArenaOp (op, pendingKey) {
+        // Keychain session with no Keychain: say so, rather than ask for a typed active key
+        if (this.$keychainMissing && this.$keychainMissing()) return false
         this.acting = true
         this.actionMsg = ''
         try {
           const res = await this.$processTrxFunc('custom_json', this.arenaOp(op), false)
           if (res && res.success) {
-            this.actionMsg = this.$t('Arena_Join_Pending')
+            this.actionMsg = this.$t(pendingKey || 'Arena_Join_Pending')
             return true
           }
           this.actionMsg = this.$t('Arena_Action_Failed')
@@ -360,10 +666,13 @@
       },
       async joinChallenge () {
         if (!this.isLoggedIn || this.acting) return
-        if (await this.broadcastArenaOp('join')) this.localJoined = true
+        if (await this.broadcastArenaOp('join')) {
+          this.localJoined = true
+          if (this.isRoutine) this.loadCheckinStatus()
+        }
       },
       async leaveChallenge () {
-        if (!this.isLoggedIn || this.acting) return
+        if (!this.isLoggedIn || this.acting || this.recording) return
         if (await this.broadcastArenaOp('leave')) this.localJoined = false
       }
     }
@@ -665,4 +974,71 @@
     .arena-participate { position: static; margin-top: 24px; }
     .arena-hero__title { font-size: 1.6rem; }
   }
+
+  /* Routine challenges (#189) */
+  .badge-pill.is-routine { background: #fff; color: #e31337; }
+  .arena-block__sub { font-size: 0.9rem; font-weight: 400; color: #6b7280; }
+  .arena-moves {
+    list-style: none;
+    padding: 0;
+    margin: 0;
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(104px, 1fr));
+    gap: 12px;
+  }
+  .arena-move {
+    width: 100%;
+    height: 100%;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 4px;
+    padding: 10px 10px 14px;
+    background: #fff;
+    border: 1px solid #eceef2;
+    border-radius: 14px;
+    text-align: center;
+    color: #1f2430;
+  }
+  .arena-move:hover { border-color: #e31337; }
+  .arena-move:focus-visible { outline: 2px solid #e31337; outline-offset: 2px; }
+  .arena-move__img { background: #fdecef; border-radius: 10px; width: 100%; display: flex; justify-content: center; padding: 6px 0; margin-bottom: 6px; }
+  .arena-move__img img { width: 84px; height: 84px; }
+  .arena-move span { color: #6b7280; font-size: 0.88rem; }
+  .arena-safety { margin-top: 12px; font-size: 0.92rem; }
+  .arena-safety i { color: #c25e00; margin-right: 4px; }
+  .arena-routine-prize { display: flex; gap: 14px; align-items: center; background: #fdecef; border-radius: 14px; padding: 14px 16px; }
+  .arena-routine-prize p { margin: 0; }
+  .arena-routine-prize__medal { flex: 0 0 48px; height: 48px; border-radius: 50%; background: #e31337; color: #fff; display: flex; align-items: center; justify-content: center; font-size: 1.3rem; }
+  .arena-routine-prize__main { font-weight: 700; color: #1f2430 !important; }
+  .arena-routine-prize__why { font-size: 0.88rem; }
+  .arena-standings .c-cal { white-space: nowrap; }
+  .arena-standings tr.is-me td { background: #fdf2f4; }
+  .mini-cal { display: inline-flex; gap: 3px; vertical-align: middle; }
+  .mini-cal i { width: 9px; height: 9px; border-radius: 2px; background: #eceef2; }
+  .mini-cal i.is-done { background: #e31337; }
+  .arena-progress__sub { color: #6b7280; margin-bottom: 12px; }
+  .day-grid { list-style: none; padding: 0; margin: 0 0 12px; display: grid; grid-template-columns: repeat(7, 1fr); gap: 6px; }
+  .day-grid li { aspect-ratio: 1 / 1; border-radius: 7px; display: flex; align-items: center; justify-content: center; font-size: 0.78rem; border: 1px solid #e3e5ea; color: #6b7280; }
+  .day-grid li.is-done { background: #e31337; border-color: #e31337; color: #fff; }
+  .day-grid li.is-missed { background: #f3f4f6; border-color: #f3f4f6; }
+  .day-grid li.is-today { border: 2px solid #e31337; color: #e31337; font-weight: 700; }
+  .day-grid li.is-spin { animation: arena-pulse 1s ease-in-out infinite; }
+  @keyframes arena-pulse { 50% { background: #fdecef; } }
+  @media (prefers-reduced-motion: reduce) { .day-grid li.is-spin { animation: none; background: #fdecef; } }
+  .progress-stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-bottom: 14px; }
+  .progress-stats div { background: #f6f7f9; border-radius: 10px; padding: 8px 10px; }
+  .progress-stats b { display: block; font-size: 1.2rem; }
+  .progress-stats span { font-size: 0.8rem; color: #6b7280; }
+  .arena-checkin { display: block; width: 100%; padding: 12px; border-radius: 10px; border: 0; background: #e31337; color: #fff; font-weight: 700; text-align: center; margin: 0; }
+  .arena-checkin:hover:not(:disabled) { background: #c00f2d; }
+  .arena-checkin:disabled { opacity: 0.6; }
+  .arena-checkin.is-recording { background: #fdecef; color: #e31337; opacity: 1; }
+  .arena-checkin.is-done { background: #e9f7ef; color: #1a8f4c; }
+  .arena-checkin:focus-visible, .arena-guided:focus-visible { outline: 2px solid #e31337; outline-offset: 2px; }
+  .arena-checkin-error { background: #fdecef; color: #b0102b; border-radius: 10px; padding: 10px 12px; font-size: 0.9rem; margin-bottom: 10px; }
+  .arena-progress__hint { text-align: center; color: #6b7280; font-size: 0.85rem; margin: 8px 0 0; }
+  .arena-guided { display: block; width: 100%; margin-top: 12px; padding: 10px; border-radius: 10px; background: #fff; border: 2px solid #e31337; color: #e31337; font-weight: 700; }
+  .arena-guided:hover { background: #fdecef; }
+  .arena-progress .arena-participate__leave { margin-top: 8px; }
 </style>

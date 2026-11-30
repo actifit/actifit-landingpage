@@ -156,4 +156,281 @@ describe('pages/arena/_id (detail)', () => {
       expect(ctx.localJoined).toBe(false)
     })
   })
+
+  describe('routine challenges (#189)', () => {
+    const routineCh = {
+      id: 'def_mobility_14d', type: 'daily_focus', state: 'open', origin_tier: 'official', recurrence: 'Seasonal',
+      scoring: { metric: 'routine_completion', rule: 'threshold', threshold: 10 },
+      rewards: { afit: 0, badges: ['mobility_14d'] },
+      window: { start: '2026-12-01T00:00:00.000Z', end: '2026-12-15T00:00:00.000Z' }
+    }
+    const NOW = Date.parse('2026-12-06T10:00:00Z')
+    const C = DetailPage.computed
+    const t = (k, p) => k + (p ? JSON.stringify(p) : '')
+
+    it('detects the routine, labels recurrence and prize without AFIT', () => {
+      const ctx = { ch: routineCh, $t: t, cat: { recurrence: 'Seasonal' } }
+      ctx.isRoutine = C.isRoutine.call(ctx)
+      expect(ctx.isRoutine).toBe(true)
+      expect(C.routine.call(ctx).moves).toHaveLength(5)
+      expect(C.recurrenceLabel.call(ctx)).toBe('Arena_Every_2_Weeks')
+      expect(C.recurrenceLabel.call({ ...ctx, isRoutine: false })).toBe('Seasonal')
+      ctx.offeredBadges = C.offeredBadges.call(ctx)
+      ctx.badgeLabel = DetailPage.methods.badgeLabel
+      ctx.windowCells = new Array(14)
+      expect(C.routinePrizeText.call(ctx)).toBe('Arena_Routine_Prize{"badge":"Mobility 14","threshold":10,"days":14}')
+      expect(C.isRoutine.call({ ch: challenge })).toBe(false)
+    })
+
+    it('progress uses live check-in status first, the stored score as fallback', () => {
+      const base = { ch: routineCh, clockMs: NOW, myUsername: 'alice', participants: [{ entity: 'alice', score: { completed_days: ['2026-12-01'] } }] }
+      expect(C.myCompletedDays.call({ ...base, checkin: null })).toEqual(['2026-12-01'])
+      const live = { completed_days: ['2026-12-01', '2026-12-05', '2026-12-06'], checked_in_today: true, days_remaining: 9 }
+      const ctx = { ...base, checkin: live }
+      ctx.myCompletedDays = C.myCompletedDays.call(ctx)
+      expect(ctx.myCompletedDays).toEqual(live.completed_days)
+      ctx.checkedInToday = C.checkedInToday.call(ctx)
+      expect(ctx.checkedInToday).toBe(true)
+      expect(C.myDaysDone.call(ctx)).toBe(3)
+      expect(C.myStreak.call(ctx)).toBe(2)
+      ctx.myCells = C.myCells.call(ctx)
+      expect(C.myDaysLeft.call(ctx)).toBe(8) // Dec 7..14; today already done
+      const notYet = { ...base, checkin: { completed_days: ['2026-12-05'] } }
+      notYet.myCompletedDays = C.myCompletedDays.call(notYet)
+      notYet.myCells = C.myCells.call(notYet)
+      expect(C.myDaysLeft.call(notYet)).toBe(9) // today still to do
+    })
+
+    it('review: "done today" never outlives the UTC day, whatever the stored flag says', () => {
+      // fetched on Dec 5 (done), clock now Dec 6 00:30 UTC
+      const ctx = { ch: routineCh, clockMs: Date.parse('2026-12-06T00:30:00Z'), myUsername: 'a', participants: [], checkin: { completed_days: ['2026-12-05'], checked_in_today: true, days_remaining: 10 } }
+      ctx.myCompletedDays = C.myCompletedDays.call(ctx)
+      expect(C.checkedInToday.call(ctx)).toBe(false)
+      ctx.myCells = C.myCells.call(ctx)
+      expect(C.myDaysLeft.call(ctx)).toBe(9)
+    })
+
+    it('review: streaks keep their final value after the challenge ends', () => {
+      const all = Array.from({ length: 14 }, (_, i) => `2026-12-${String(i + 1).padStart(2, '0')}`)
+      const ctx = { ch: routineCh, clockMs: Date.parse('2026-12-20T12:00:00Z'), myCompletedDays: all }
+      expect(C.myStreak.call(ctx)).toBe(14)
+      const rows = C.routineRows.call({ isRoutine: true, ch: routineCh, clockMs: ctx.clockMs, myUsername: null, checkin: null, participants: [{ entity: 'pat', score: { verified: 14, completed_days: all } }] })
+      expect(rows[0].streak).toBe(14)
+    })
+
+    it('check-ins are open only inside the window of a live challenge', () => {
+      const ctx = (now, state = 'open') => ({ ch: { ...routineCh, state }, now, joinable: ['open', 'active'].includes(state) })
+      expect(C.checkinOpen.call(ctx(Date.parse('2026-11-30T23:59:00Z')))).toBe(false)
+      expect(C.checkinOpen.call(ctx(NOW))).toBe(true)
+      expect(C.checkinOpen.call(ctx(Date.parse('2026-12-15T00:00:00Z')))).toBe(false)
+      expect(C.checkinOpen.call(ctx(NOW, 'settled'))).toBe(false)
+    })
+
+    it('routine standings: ranked by days, ties share a rank, my row from live status, left excluded', () => {
+      const ctx = {
+        isRoutine: true, ch: routineCh, clockMs: NOW, myUsername: 'bob',
+        checkin: { completed_days: ['2026-12-01', '2026-12-02', '2026-12-03', '2026-12-04', '2026-12-05', '2026-12-06'] },
+        participants: [
+          { entity: 'amy', score: { verified: 6, completed_days: ['2026-12-01', '2026-12-02', '2026-12-03', '2026-12-04', '2026-12-05', '2026-12-06'] } },
+          { entity: 'bob', score: { verified: 2, completed_days: ['2026-12-01', '2026-12-02'] } },
+          { entity: 'cat', score: { verified: 3, completed_days: ['2026-12-01', '2026-12-03', '2026-12-05'] } },
+          { entity: 'gone', state: 'left', score: { verified: 9 } }
+        ]
+      }
+      const rows = C.routineRows.call(ctx)
+      expect(rows.map(r => [r.entity, r.score, r.displayRank])).toEqual([['amy', 6, 1], ['bob', 6, 1], ['cat', 3, 3]])
+      expect(rows[0].streak).toBe(6)
+      expect(rows[2].streak).toBe(1)
+      expect(rows[0].cells).toHaveLength(14)
+      expect(C.myRank.call({ routineRows: rows, myUsername: 'bob' })).toBe(1)
+      expect(C.routineRows.call({ ...ctx, isRoutine: false })).toEqual([])
+    })
+
+    describe('checkIn flow', () => {
+      beforeEach(() => { jest.useFakeTimers() })
+      afterEach(() => { jest.useRealTimers() })
+
+      const makeCtx = (statuses, broadcastOk = true) => {
+        const ctx = {
+          isLoggedIn: true, recording: false, acting: false, checkinOpen: true, checkinFailed: false,
+          actionMsg: '', pollTimer: null, pollRun: 0, ch: routineCh,
+          $store: { dispatch: jest.fn().mockResolvedValue() },
+          openLogin: jest.fn(),
+          broadcastArenaOp: jest.fn().mockResolvedValue(broadcastOk),
+          loadCheckinStatus: jest.fn()
+        }
+        statuses.forEach(st => ctx.loadCheckinStatus.mockResolvedValueOnce(st))
+        ctx.loadCheckinStatus.mockResolvedValue(statuses[statuses.length - 1] || null)
+        ctx.stopPolling = DetailPage.methods.stopPolling.bind(ctx)
+        return ctx
+      }
+      const flush = async () => { for (let i = 0; i < 5; i++) await Promise.resolve() }
+
+      it('broadcasts a checkin op, polls until checked_in_today, then refreshes the board', async () => {
+        const ctx = makeCtx([{ checked_in_today: false }, { checked_in_today: true }])
+        await DetailPage.methods.checkIn.call(ctx)
+        expect(ctx.broadcastArenaOp).toHaveBeenCalledWith('checkin', 'Arena_Checkin_Pending')
+        expect(ctx.recording).toBe(true)
+        jest.advanceTimersByTime(3000); await flush()
+        expect(ctx.recording).toBe(true)
+        jest.advanceTimersByTime(3000); await flush()
+        expect(ctx.recording).toBe(false)
+        expect(ctx.checkinFailed).toBe(false)
+        expect(ctx.$store.dispatch).toHaveBeenCalledWith('fetchArenaChallenge', 'def_mobility_14d')
+        expect(ctx.pollTimer).toBe(null)
+      })
+
+      it('a check-in sent before 00:00 UTC confirms from completed_days after midnight', async () => {
+        const realNow = Date.now
+        Date.now = () => Date.parse('2026-12-05T23:59:55Z')
+        try {
+          const ctx = makeCtx([{ checked_in_today: false, completed_days: ['2026-12-05'] }])
+          await DetailPage.methods.checkIn.call(ctx)
+          jest.advanceTimersByTime(3000); await flush()
+          expect(ctx.recording).toBe(false)
+          expect(ctx.checkinFailed).toBe(false)
+        } finally {
+          Date.now = realNow
+        }
+      })
+
+      it('review: the confirm day is taken before signing, so signing across midnight still confirms', async () => {
+        const realNow = Date.now
+        let t = Date.parse('2026-12-05T23:59:58Z')
+        Date.now = () => t
+        try {
+          const ctx = makeCtx([{ checked_in_today: false, completed_days: ['2026-12-05'] }])
+          ctx.broadcastArenaOp = jest.fn(async () => { t = Date.parse('2026-12-06T00:00:03Z'); return true })
+          await DetailPage.methods.checkIn.call(ctx)
+          jest.advanceTimersByTime(3000); await flush()
+          expect(ctx.recording).toBe(false)
+          expect(ctx.checkinFailed).toBe(false)
+        } finally {
+          Date.now = realNow
+        }
+      })
+
+      it('a rejected broadcast shows the error state without polling', async () => {
+        const ctx = makeCtx([], false)
+        await DetailPage.methods.checkIn.call(ctx)
+        expect(ctx.checkinFailed).toBe(true)
+        expect(ctx.recording).toBe(false)
+        expect(ctx.loadCheckinStatus).not.toHaveBeenCalled()
+      })
+
+      it('gives up after about a minute without confirmation', async () => {
+        const realNow = Date.now
+        let fake = 1000000
+        Date.now = () => fake
+        try {
+          const ctx = makeCtx([{ checked_in_today: false }])
+          await DetailPage.methods.checkIn.call(ctx)
+          for (let i = 0; i < 25 && ctx.recording; i++) { fake += 3000; jest.advanceTimersByTime(3000); await flush() }
+          expect(ctx.recording).toBe(false)
+          expect(ctx.checkinFailed).toBe(true)
+          expect(ctx.loadCheckinStatus.mock.calls.length).toBeLessThanOrEqual(21)
+        } finally {
+          Date.now = realNow
+        }
+      })
+
+      it('review: a poll in flight when the page is left never re-arms or touches the store', async () => {
+        let release
+        const ctx = makeCtx([])
+        ctx.pollRun = 0
+        ctx.loadCheckinStatus = jest.fn(() => new Promise(r => { release = r }))
+        await DetailPage.methods.checkIn.call(ctx)
+        jest.advanceTimersByTime(3000); await flush() // first poll is now in flight
+        expect(ctx.loadCheckinStatus).toHaveBeenCalledTimes(1)
+        ctx.stopPolling() // beforeDestroy / route change
+        release({ checked_in_today: true })
+        await flush()
+        jest.advanceTimersByTime(30000); await flush()
+        expect(ctx.loadCheckinStatus).toHaveBeenCalledTimes(1)
+        expect(ctx.$store.dispatch).not.toHaveBeenCalled()
+        expect(ctx.pollTimer).toBe(null)
+      })
+
+      it('review: a destroyed page stops polling too', async () => {
+        const ctx = makeCtx([{ checked_in_today: false }])
+        ctx.pollRun = 0
+        await DetailPage.methods.checkIn.call(ctx)
+        ctx._isDestroyed = true
+        jest.advanceTimersByTime(3000); await flush()
+        jest.advanceTimersByTime(9000); await flush()
+        expect(ctx.loadCheckinStatus).toHaveBeenCalledTimes(1)
+      })
+
+      it('beforeDestroy and a route change both stop polling', () => {
+        const ctx = { stopPolling: jest.fn() }
+        DetailPage.beforeDestroy.call(ctx)
+        expect(ctx.stopPolling).toHaveBeenCalled()
+        const nav = { stopPolling: jest.fn(), isLoggedIn: false, isRoutine: true, loadCheckinStatus: jest.fn() }
+        DetailPage.watch['$route.params.id'].call(nav)
+        expect(nav.stopPolling).toHaveBeenCalled()
+        expect(nav.checkin).toBe(null)
+        expect(nav.recording).toBe(false)
+      })
+
+      it('logged out → opens login; outside the window or mid-recording → no broadcast', async () => {
+        const out = makeCtx([]); out.isLoggedIn = false
+        await DetailPage.methods.checkIn.call(out)
+        expect(out.openLogin).toHaveBeenCalled()
+        expect(out.broadcastArenaOp).not.toHaveBeenCalled()
+        const closed = makeCtx([]); closed.checkinOpen = false
+        await DetailPage.methods.checkIn.call(closed)
+        const busy = makeCtx([]); busy.recording = true
+        await DetailPage.methods.checkIn.call(busy)
+        expect(closed.broadcastArenaOp).not.toHaveBeenCalled()
+        expect(busy.broadcastArenaOp).not.toHaveBeenCalled()
+      })
+    })
+
+    it('review: loadCheckinStatus stores the answer (with or without challenge_id), but not after navigating away', async () => {
+      const realFetch = global.fetch
+      try {
+        const body = { participant: true, checked_in_today: true, completed_days: ['2026-12-06'] }
+        global.fetch = jest.fn().mockResolvedValue({ ok: true, json: () => Promise.resolve(body) })
+        const ctx = { ch: routineCh, myUsername: 'bob', checkin: null }
+        await DetailPage.methods.loadCheckinStatus.call(ctx)
+        expect(ctx.checkin).toBe(body)
+        expect(global.fetch.mock.calls[0][0]).toMatch(/arena\/challenges\/def_mobility_14d\/checkins\/bob$/)
+        let resolve
+        global.fetch = jest.fn(() => new Promise(r => { resolve = r }))
+        const nav = { ch: routineCh, myUsername: 'bob', checkin: null }
+        const p = DetailPage.methods.loadCheckinStatus.call(nav)
+        nav.ch = { ...routineCh, id: 'other' }
+        resolve({ ok: true, json: () => Promise.resolve(body) })
+        await p
+        expect(nav.checkin).toBe(null)
+      } finally {
+        global.fetch = realFetch
+      }
+    })
+
+    it('review: check-ins open at the exact window start, even mid-day', () => {
+      const ch = { ...routineCh, window: { start: '2026-12-01T18:00:00.000Z', end: '2026-12-15T18:00:00.000Z' } }
+      expect(C.checkinOpen.call({ ch, now: Date.parse('2026-12-01T20:00:00Z'), joinable: true })).toBe(true)
+      expect(C.checkinOpen.call({ ch, now: Date.parse('2026-12-01T17:59:00Z'), joinable: true })).toBe(false)
+    })
+
+    it('review: Leave is blocked while a check-in is recording', async () => {
+      expect(C.leaveDisabled.call({ acting: false, recording: true })).toBe(true)
+      expect(C.leaveDisabled.call({ acting: true, recording: false })).toBe(true)
+      expect(C.leaveDisabled.call({ acting: false, recording: false })).toBe(false)
+      const ctx = { isLoggedIn: true, acting: false, recording: true, broadcastArenaOp: jest.fn() }
+      await DetailPage.methods.leaveChallenge.call(ctx)
+      expect(ctx.broadcastArenaOp).not.toHaveBeenCalled()
+    })
+
+    it('broadcastArenaOp shows the per-op pending message', async () => {
+      const ctx = { myUsername: 'alice', ch: routineCh, $t: k => k, $processTrxFunc: jest.fn().mockResolvedValue({ success: true }), acting: false, actionMsg: '' }
+      ctx.arenaOp = DetailPage.methods.arenaOp.bind(ctx)
+      expect(await DetailPage.methods.broadcastArenaOp.call(ctx, 'checkin', 'Arena_Checkin_Pending')).toBe(true)
+      expect(JSON.parse(ctx.$processTrxFunc.mock.calls[0][1].json)).toEqual({ op: 'checkin', v: 1, challenge_id: 'def_mobility_14d' })
+      expect(ctx.actionMsg).toBe('Arena_Checkin_Pending')
+      await DetailPage.methods.broadcastArenaOp.call(ctx, 'join')
+      expect(ctx.actionMsg).toBe('Arena_Join_Pending')
+    })
+  })
 })

@@ -151,10 +151,6 @@ module.exports = {
     bscBridgeAccount: 'actifit.bridge',
     threeSpeakApi: 'https://3speak.tv/apiv2/feeds/',
     threeSpeakApiVidCount: 'https://3speak.tv/apiv2/feeds/@_USERNAME_/count',
-    threeSpeakApiSession: 'https://studio.3speak.tv/mobile/login?username=_USERNAME_',
-    threeSpeakUploadInfo: 'https://studio.3speak.tv/mobile/api/upload_info',
-    threeSpeakUserVideoList: 'https://studio.3speak.tv/mobile/api/my-videos',
-    threeSpeakCDN: 'https://ipfs-3speak.b-cdn.net/ipfs',
     splinter_api_url_user_collections: "https://api.splinterlands.com/cards/collection/_USERNAME_",
     splinter_api_all_cards: "https://api.splinterlands.com/cards/get_details",
     hiveEngineScotParam: '?hive=1',
@@ -389,6 +385,7 @@ module.exports = {
     { src: '~/plugins/embed-loaded.js', mode: 'client' },
     // after vue-custom.js, which sets $HAS: Keychain/HiveAuth must not sign Blurt actions on Hive
     { src: '~/plugins/hive-signer-guard.js', mode: 'client' },
+    { src: '~/plugins/keychain-missing.js', mode: 'client' },
     // restores the typed-key user's stored posting key (utils/postingKeyStore.js)
     { src: '~/plugins/posting-key-restore.js', mode: 'client' },
     { src: '~/plugins/dark-mode.js' },

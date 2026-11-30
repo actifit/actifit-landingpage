@@ -26,6 +26,7 @@
             <div class="arena-card__media">
               <img :src="artUrl(ch)" :alt="ch.title || humanize(ch.type)" loading="lazy" />
               <span class="arena-card__type">{{ humanize(ch.type) }}</span>
+              <span v-if="isRoutine(ch)" class="arena-card__routine">{{ $t('Arena_Routine') }}</span>
               <span class="arena-card__state" :class="'is-' + arenaState(ch)">{{ arenaStateLabel(ch) }}</span>
             </div>
 
@@ -34,7 +35,7 @@
               <p class="arena-card__tagline">{{ cat(ch).tagline }}</p>
 
               <ul class="arena-card__meta">
-                <li><i class="fas fa-sync-alt" aria-hidden="true"></i> {{ cat(ch).recurrence }}</li>
+                <li><i class="fas fa-sync-alt" aria-hidden="true"></i> {{ isRoutine(ch) && cat(ch).recurrence === 'Seasonal' ? $t('Arena_Every_2_Weeks') : cat(ch).recurrence }}</li>
                 <li v-if="duration(ch)"><i class="fas fa-hourglass-half" aria-hidden="true"></i> {{ duration(ch) }}</li>
                 <li v-if="arenaState(ch) === 'upcoming' && starts(ch)"><i class="fas fa-play" aria-hidden="true"></i> {{ $t('Arena_Starts') }} {{ starts(ch) }}</li>
                 <li v-if="ends(ch)"><i class="fas fa-flag-checkered" aria-hidden="true"></i> {{ $t('Arena_Ends') }} {{ ends(ch) }}</li>
@@ -60,6 +61,7 @@
   import Footer from '~/components/Footer'
   import ListHeadingSection from '~/components/ListHeadingSection'
   import { catalogFor, artUrl, formatDuration, formatDate, humanize } from '~/utils/arenaCatalog'
+  import { isRoutineChallenge } from '~/utils/arenaRoutine'
   import arenaClock from '~/mixins/arenaClock'
 
   export default {
@@ -98,6 +100,7 @@
       }
     },
     methods: {
+      isRoutine: isRoutineChallenge,
       humanize,
       artUrl,
       cat (ch) {
@@ -282,5 +285,18 @@
   }
   .arena-card:hover .arena-card__cta i {
     transform: translateX(4px);
+  }
+  .arena-card__routine {
+    position: absolute;
+    top: 44px;
+    left: 12px;
+    background: #fff;
+    color: #e31337;
+    font-size: 0.68rem;
+    font-weight: 700;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    padding: 4px 10px;
+    border-radius: 20px;
   }
 </style>
