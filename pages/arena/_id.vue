@@ -452,7 +452,7 @@
       // Check-ins count only inside the window and while the challenge is live.
       checkinOpen () {
         const w = this.ch && this.ch.window
-        const t = this.clockMs
+        const t = this.now || Date.now() // exact time: a window may start mid-day
         return !!(w && this.joinable && Date.parse(w.start) <= t && t < Date.parse(w.end))
       },
       resetTime () {
@@ -539,14 +539,15 @@
       // Live check-in status for the signed-in athlete (routine challenges).
       async loadCheckinStatus () {
         if (!this.ch || !this.myUsername) return null
+        const challengeId = this.ch.id
         try {
-          const url = process.env.actiAppUrl + 'arena/challenges/' + encodeURIComponent(this.ch.id) +
+          const url = process.env.actiAppUrl + 'arena/challenges/' + encodeURIComponent(challengeId) +
             '/checkins/' + encodeURIComponent(this.myUsername)
           const res = await fetch(url, { cache: 'no-store' })
           if (!res.ok) return null
           const json = await res.json()
           // ignore a late answer for a challenge we have navigated away from
-          if (json && !json.error && this.ch && json.challenge_id === this.ch.id) this.checkin = json
+          if (json && !json.error && this.ch && this.ch.id === challengeId) this.checkin = json
           return json
         } catch (e) {
           return null

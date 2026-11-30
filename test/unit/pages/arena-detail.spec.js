@@ -219,7 +219,7 @@ describe('pages/arena/_id (detail)', () => {
     })
 
     it('check-ins are open only inside the window of a live challenge', () => {
-      const ctx = (now, state = 'open') => ({ ch: { ...routineCh, state }, clockMs: now, joinable: ['open', 'active'].includes(state) })
+      const ctx = (now, state = 'open') => ({ ch: { ...routineCh, state }, now, joinable: ['open', 'active'].includes(state) })
       expect(C.checkinOpen.call(ctx(Date.parse('2026-11-30T23:59:00Z')))).toBe(false)
       expect(C.checkinOpen.call(ctx(NOW))).toBe(true)
       expect(C.checkinOpen.call(ctx(Date.parse('2026-12-15T00:00:00Z')))).toBe(false)
@@ -354,6 +354,34 @@ describe('pages/arena/_id (detail)', () => {
         expect(closed.broadcastArenaOp).not.toHaveBeenCalled()
         expect(busy.broadcastArenaOp).not.toHaveBeenCalled()
       })
+    })
+
+    it('review: loadCheckinStatus stores the answer (with or without challenge_id), but not after navigating away', async () => {
+      const realFetch = global.fetch
+      try {
+        const body = { participant: true, checked_in_today: true, completed_days: ['2026-12-06'] }
+        global.fetch = jest.fn().mockResolvedValue({ ok: true, json: () => Promise.resolve(body) })
+        const ctx = { ch: routineCh, myUsername: 'bob', checkin: null }
+        await DetailPage.methods.loadCheckinStatus.call(ctx)
+        expect(ctx.checkin).toBe(body)
+        expect(global.fetch.mock.calls[0][0]).toMatch(/arena\/challenges\/def_mobility_14d\/checkins\/bob$/)
+        let resolve
+        global.fetch = jest.fn(() => new Promise(r => { resolve = r }))
+        const nav = { ch: routineCh, myUsername: 'bob', checkin: null }
+        const p = DetailPage.methods.loadCheckinStatus.call(nav)
+        nav.ch = { ...routineCh, id: 'other' }
+        resolve({ ok: true, json: () => Promise.resolve(body) })
+        await p
+        expect(nav.checkin).toBe(null)
+      } finally {
+        global.fetch = realFetch
+      }
+    })
+
+    it('review: check-ins open at the exact window start, even mid-day', () => {
+      const ch = { ...routineCh, window: { start: '2026-12-01T18:00:00.000Z', end: '2026-12-15T18:00:00.000Z' } }
+      expect(C.checkinOpen.call({ ch, now: Date.parse('2026-12-01T20:00:00Z'), joinable: true })).toBe(true)
+      expect(C.checkinOpen.call({ ch, now: Date.parse('2026-12-01T17:59:00Z'), joinable: true })).toBe(false)
     })
 
     it('review: Leave is blocked while a check-in is recording', async () => {
