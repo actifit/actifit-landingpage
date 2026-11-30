@@ -280,6 +280,36 @@ describe('pages/arena/_id (detail)', () => {
         expect(ctx.pollTimer).toBe(null)
       })
 
+      it('a check-in sent before 00:00 UTC confirms from completed_days after midnight', async () => {
+        const realNow = Date.now
+        Date.now = () => Date.parse('2026-12-05T23:59:55Z')
+        try {
+          const ctx = makeCtx([{ checked_in_today: false, completed_days: ['2026-12-05'] }])
+          await DetailPage.methods.checkIn.call(ctx)
+          jest.advanceTimersByTime(3000); await flush()
+          expect(ctx.recording).toBe(false)
+          expect(ctx.checkinFailed).toBe(false)
+        } finally {
+          Date.now = realNow
+        }
+      })
+
+      it('review: the confirm day is taken before signing, so signing across midnight still confirms', async () => {
+        const realNow = Date.now
+        let t = Date.parse('2026-12-05T23:59:58Z')
+        Date.now = () => t
+        try {
+          const ctx = makeCtx([{ checked_in_today: false, completed_days: ['2026-12-05'] }])
+          ctx.broadcastArenaOp = jest.fn(async () => { t = Date.parse('2026-12-06T00:00:03Z'); return true })
+          await DetailPage.methods.checkIn.call(ctx)
+          jest.advanceTimersByTime(3000); await flush()
+          expect(ctx.recording).toBe(false)
+          expect(ctx.checkinFailed).toBe(false)
+        } finally {
+          Date.now = realNow
+        }
+      })
+
       it('a rejected broadcast shows the error state without polling', async () => {
         const ctx = makeCtx([], false)
         await DetailPage.methods.checkIn.call(ctx)
