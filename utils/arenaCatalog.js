@@ -151,6 +151,7 @@ const METRIC_LABELS = {
   activity_count: 'total activity',
   goal_hit: 'daily goal hits',
   steps: 'step count',
+  routine_completion: 'days completed',
   distance: 'distance'
 }
 export function scoredByLabel (ch) {
