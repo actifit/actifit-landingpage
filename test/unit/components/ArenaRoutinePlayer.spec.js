@@ -73,4 +73,12 @@ describe('components/ArenaRoutinePlayer (#189)', () => {
     expect(c.attributes('dir')).toBe('ltr')
     expect(c.attributes('lang')).toBe('en')
   })
+
+  it('review: plays the animated loop, with the still frame for reduced motion', () => {
+    const w = make({ startIndex: 2 })
+    const src = w.find('.rp__art picture source')
+    expect(src.attributes('media')).toBe('(prefers-reduced-motion: reduce)')
+    expect(src.attributes('srcset')).toBe('/img/arena/moves/seated-windshield-wipers.svg')
+    expect(w.find('.rp__art picture img').attributes('src')).toBe('/img/arena/moves/seated-windshield-wipers.webp')
+  })
 })

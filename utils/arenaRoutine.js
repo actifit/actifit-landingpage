@@ -74,8 +74,15 @@ export const MOBILITY_ROUTINE = {
   ]
 }
 
+// Still frame (used when the viewer asks for reduced motion).
 export function moveArtUrl (move) {
   return '/img/arena/moves/' + move.key + '.svg'
+}
+
+// Animated loop of the move (animated WebP, ~4 s), so people see how it is done.
+// size 'sm' = 168 px for the 84 px move cards; default 360 px for the player.
+export function moveLoopUrl (move, size) {
+  return '/img/arena/moves/' + move.key + (size === 'sm' ? '-sm' : '') + '.webp'
 }
 
 /** True when the challenge is scored by self-reported daily check-ins. */
