@@ -14,7 +14,10 @@
       </div>
 
       <div class="rp__art">
-        <img :src="artUrl(move)" :alt="move.name" />
+        <picture>
+          <source :srcset="artUrl(move)" media="(prefers-reduced-motion: reduce)" />
+          <img :src="loopUrl(move)" :alt="move.name" />
+        </picture>
       </div>
 
       <!-- routine content is English for now: keep it LTR inside RTL pages -->
@@ -47,7 +50,7 @@
 </template>
 
 <script>
-  import { moveArtUrl } from '~/utils/arenaRoutine'
+  import { moveArtUrl, moveLoopUrl } from '~/utils/arenaRoutine'
 
   // Guided routine player (Trello #189, design "Mobile 2"). Purely client-side:
   // stepping through moves records nothing. On the last move the primary button
@@ -86,6 +89,7 @@
     },
     methods: {
       artUrl: moveArtUrl,
+      loopUrl: moveLoopUrl,
       // aria-modal: keep Tab / Shift+Tab inside the dialog
       trapTab (e) {
         const els = Array.from(this.$refs.dialog.querySelectorAll('button:not([disabled]), [href], [tabindex]:not([tabindex="-1"])'))
