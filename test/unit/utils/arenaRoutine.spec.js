@@ -1,4 +1,4 @@
-import { MOBILITY_ROUTINE, isRoutineChallenge, routineFor, dayCells, dayIndex, currentStreak, sharedRanks, localResetTime, utcDay, moveArtUrl, streakClock } from '~/utils/arenaRoutine'
+import { MOBILITY_ROUTINE, isRoutineChallenge, routineFor, dayCells, dayIndex, currentStreak, sharedRanks, localResetTime, utcDay, moveArtUrl, moveLoopUrl, streakClock } from '~/utils/arenaRoutine'
 
 const WIN = { start: '2026-12-01T00:00:00.000Z', end: '2026-12-15T00:00:00.000Z' }
 const at = s => Date.parse(s)
@@ -20,6 +20,10 @@ describe('utils/arenaRoutine', () => {
     expect(MOBILITY_ROUTINE.moves.map(m => m.reps)).toEqual(['20 each side', '20 each side', '15 reps', '10 reps', '8 each side'])
     for (const m of MOBILITY_ROUTINE.moves) {
       expect(moveArtUrl(m)).toMatch(/^\/img\/arena\/moves\/[a-z0-9-]+\.svg$/)
+      expect(moveLoopUrl(m)).toBe(moveArtUrl(m).replace(/\.svg$/, '.webp'))
+      // the animated loop and the still both ship for every move
+      expect(require('fs').existsSync(require('path').join(__dirname, '../../../static', moveLoopUrl(m)))).toBe(true)
+      expect(require('fs').existsSync(require('path').join(__dirname, '../../../static', moveArtUrl(m)))).toBe(true)
       expect(m.cues.length).toBeGreaterThan(0)
     }
     expect(MOBILITY_ROUTINE.safety).toMatch(/comfortable range/)

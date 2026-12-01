@@ -74,8 +74,14 @@ export const MOBILITY_ROUTINE = {
   ]
 }
 
+// Still frame (used when the viewer asks for reduced motion).
 export function moveArtUrl (move) {
   return '/img/arena/moves/' + move.key + '.svg'
+}
+
+// Animated loop of the move (animated WebP, ~4 s), so people see how it is done.
+export function moveLoopUrl (move) {
+  return '/img/arena/moves/' + move.key + '.webp'
 }
 
 /** True when the challenge is scored by self-reported daily check-ins. */

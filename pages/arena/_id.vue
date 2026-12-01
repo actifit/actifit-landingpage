@@ -71,7 +71,7 @@
               <ol class="arena-moves">
                 <li v-for="(m, i) in routine.moves" :key="m.key">
                   <button type="button" class="arena-move" @click="openPlayer(i)">
-                    <span class="arena-move__img"><img :src="moveArtUrl(m)" :alt="''" /></span>
+                    <span class="arena-move__img"><picture><source :srcset="moveArtUrl(m)" media="(prefers-reduced-motion: reduce)" /><img :src="moveLoopUrl(m)" :alt="''" loading="lazy" /></picture></span>
                     <b dir="ltr" lang="en">{{ i + 1 }}. {{ m.name }}</b>
                     <span dir="ltr" lang="en">{{ m.reps }}</span>
                   </button>
@@ -271,7 +271,7 @@
   import LoginModal from '~/components/LoginModal'
   import ArenaRoutinePlayer from '~/components/ArenaRoutinePlayer'
   import { catalogFor, artUrl, formatDuration, formatDate, scoredByLabel, humanize } from '~/utils/arenaCatalog'
-  import { routineFor, isRoutineChallenge, moveArtUrl, dayCells, dayIndex, currentStreak, sharedRanks, localResetTime, utcDay, streakClock } from '~/utils/arenaRoutine'
+  import { routineFor, isRoutineChallenge, moveArtUrl, moveLoopUrl, dayCells, dayIndex, currentStreak, sharedRanks, localResetTime, utcDay, streakClock } from '~/utils/arenaRoutine'
 
   // Check-in confirmation: the tailer indexes irreversible blocks, so poll the
   // status route every few seconds and give up (error state) after about a minute.
@@ -523,6 +523,7 @@
       artUrl,
       humanize,
       moveArtUrl,
+      moveLoopUrl,
       // 'mobility_14d' → 'Mobility 14'
       badgeLabel (b) {
         const s = String(b || '').replace(/_?(\d+)d$/, ' $1').replace(/_/g, ' ').trim()
