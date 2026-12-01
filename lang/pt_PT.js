@@ -1597,4 +1597,5 @@ module.exports = {
   Badges_claim_login: "A sua sessão expirou. Inicie sessão novamente para reclamar.",
   Badges_claim_previous: "Reclame primeiro o nível anterior.",
   Badges_claim_failed: "Não foi possível reclamar esta insígnia. Tente novamente.",
+  Badges_onchain_note: "Insígnia reclamada. Não foi possível escrever o registo na blockchain, mas a reclamação está guardada.",
 }

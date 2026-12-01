@@ -1596,4 +1596,5 @@ module.exports = {
   Badges_claim_login: "セッションの有効期限が切れました。受け取るには再度ログインしてください。",
   Badges_claim_previous: "先に前のレベルを受け取ってください。",
   Badges_claim_failed: "このバッジを受け取れませんでした。もう一度お試しください。",
+  Badges_onchain_note: "バッジを受け取りました。オンチェーン記録は書き込めませんでしたが、受け取りは保存されています。",
 }

@@ -1595,4 +1595,5 @@ module.exports = {
   Badges_claim_login: "Deine Sitzung ist abgelaufen. Melde dich erneut an, um es einzulösen.",
   Badges_claim_previous: "Löse zuerst die vorherige Stufe ein.",
   Badges_claim_failed: "Abzeichen konnte nicht eingelöst werden. Bitte versuche es erneut.",
+  Badges_onchain_note: "Abzeichen eingelöst. Der On-Chain-Eintrag konnte nicht geschrieben werden, die Einlösung ist aber gespeichert.",
 }

@@ -1598,4 +1598,5 @@ module.exports = {
   Badges_claim_login: "Votre session a expiré. Reconnectez-vous pour réclamer.",
   Badges_claim_previous: "Réclamez d'abord le niveau précédent.",
   Badges_claim_failed: "Impossible de réclamer ce badge. Veuillez réessayer.",
+  Badges_onchain_note: "Badge réclamé. Son enregistrement on-chain n'a pas pu être écrit, mais la réclamation est enregistrée.",
 }

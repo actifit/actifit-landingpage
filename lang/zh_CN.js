@@ -1596,4 +1596,5 @@ module.exports = {
   Badges_claim_login: "会话已过期。请重新登录后领取。",
   Badges_claim_previous: "请先领取上一等级。",
   Badges_claim_failed: "无法领取此徽章，请重试。",
+  Badges_onchain_note: "徽章已领取。链上记录未能写入，但领取已保存。",
 }

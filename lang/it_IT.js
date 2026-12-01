@@ -1597,4 +1597,5 @@ module.exports = {
   Badges_claim_login: "La sessione è scaduta. Accedi di nuovo per riscattarlo.",
   Badges_claim_previous: "Riscatta prima il livello precedente.",
   Badges_claim_failed: "Impossibile riscattare questo badge. Riprova.",
+  Badges_onchain_note: "Badge riscattato. Il record on-chain non è stato scritto, ma il riscatto è salvato.",
 }

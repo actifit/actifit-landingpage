@@ -1597,4 +1597,5 @@ module.exports = {
   Badges_claim_login: "Sesja wygasła. Zaloguj się ponownie, aby odebrać.",
   Badges_claim_previous: "Najpierw odbierz poprzedni poziom.",
   Badges_claim_failed: "Nie udało się odebrać tej odznaki. Spróbuj ponownie.",
+  Badges_onchain_note: "Odznaka odebrana. Nie udało się zapisać jej wpisu w blockchainie, ale odbiór jest zapisany.",
 }

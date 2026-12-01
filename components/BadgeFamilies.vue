@@ -1,6 +1,7 @@
 <template>
   <div class="badge-families">
     <div class="badge-title"><i class="fas fa-award" aria-hidden="true"></i> {{ $t('Badges_achievements_title') }}</div>
+    <div v-if="onchainNote" class="badge-families__note bf-onchain-note">{{ onchainNote }}</div>
     <div v-if="loadFailed" class="badge-families__note">{{ $t('Badges_load_failed') }}</div>
     <div v-else-if="!rows.length && !limitedRows.length" class="badge-families__note"><i class="fas fa-spin fa-spinner" aria-hidden="true"></i></div>
 
@@ -53,6 +54,8 @@
 </template>
 
 <script>
+import { mapGetters } from 'vuex'
+
 // Badges wave 1: the rules live on the bot (badges.js); this only shows
 // GET /badgeCatalog + GET /badgeProgress/:user and claims via GET /claimBadge.
 export default {
@@ -68,10 +71,13 @@ export default {
       loadFailed: false,
       claiming: '',
       errors: {},
-      artFailed: {}
+      artFailed: {},
+      onchainNote: ''
     }
   },
   computed: {
+    // $processTrxFunc signs as this.user.account.name (Keychain, HiveAuth, typed key)
+    ...mapGetters('steemconnect', ['user']),
     rows () {
       if (!this.catalog || !this.progress) return []
       const byId = {}
@@ -101,6 +107,7 @@ export default {
     username () {
       this.progress = null
       this.errors = {}
+      this.onchainNote = ''
       this.loadFailed = false
       this.load()
     }
@@ -130,12 +137,14 @@ export default {
     },
     async claim (badge) {
       if (!this.isOwner || this.claiming) return
+      const user = this.username
       this.claiming = badge
+      this.onchainNote = ''
       this.$set(this.errors, badge, '')
       let outcome = null
       try {
         const token = localStorage.getItem('access_token')
-        const res = await fetch(process.env.actiAppUrl + 'claimBadge/?user=' + encodeURIComponent(this.username) +
+        const res = await fetch(process.env.actiAppUrl + 'claimBadge/?user=' + encodeURIComponent(user) +
           '&badge=' + encodeURIComponent(badge), { headers: { 'x-acti-token': 'Bearer ' + token } })
         outcome = await res.json()
       } catch (e) {
@@ -144,18 +153,24 @@ export default {
       if (outcome && outcome.status === 'success') {
         // the on-chain record is best effort, as on Android: the claim is already stored
         if (!outcome.already) {
+          let written = null
           try {
-            await this.$processTrxFunc('custom_json', {
+            written = await this.$processTrxFunc('custom_json', {
               required_auths: [],
-              required_posting_auths: [this.username],
+              required_posting_auths: [user],
               id: 'actifit',
               json: JSON.stringify({ claimed_badge: badge })
             })
           } catch (e) {
             console.error(e)
           }
+          // the helper reports a failed broadcast by its return value, not by throwing
+          if (!written || written.success === false || written.error) {
+            console.error('claimed_badge record not written', written)
+            if (user === this.username) this.onchainNote = this.$t('Badges_onchain_note')
+          }
         }
-        this.$emit('claimed', { user: this.username, badge })
+        this.$emit('claimed', { user, badge })
       } else {
         this.$set(this.errors, badge, this.claimError(outcome))
       }
@@ -182,7 +197,13 @@ export default {
     },
     fmtDate (iso) {
       const d = new Date(iso)
-      return isNaN(d) ? '' : d.toLocaleDateString(undefined, { year: 'numeric', month: 'short', day: 'numeric', timeZone: 'UTC' })
+      if (isNaN(d)) return ''
+      const opts = { year: 'numeric', month: 'short', day: 'numeric', timeZone: 'UTC' }
+      try {
+        return d.toLocaleDateString((this.$i18n && this.$i18n.locale) || undefined, opts)
+      } catch (e) {
+        return d.toLocaleDateString(undefined, opts)
+      }
     }
   }
 }

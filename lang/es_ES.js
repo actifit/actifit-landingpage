@@ -1597,4 +1597,5 @@ module.exports = {
   Badges_claim_login: "Tu sesión ha caducado. Inicia sesión de nuevo para reclamarla.",
   Badges_claim_previous: "Reclama primero el nivel anterior.",
   Badges_claim_failed: "No se pudo reclamar esta insignia. Inténtalo de nuevo.",
+  Badges_onchain_note: "Insignia reclamada. No se pudo escribir su registro en la cadena, pero la reclamación está guardada.",
 }

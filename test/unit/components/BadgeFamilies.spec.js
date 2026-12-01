@@ -1,5 +1,12 @@
-import { mount } from '@vue/test-utils'
+import { mount, createLocalVue } from '@vue/test-utils'
+import Vuex from 'vuex'
 import BadgeFamilies from '~/components/BadgeFamilies.vue'
+
+const localVue = createLocalVue()
+localVue.use(Vuex)
+const storeFor = (name = 'alice') => new Vuex.Store({
+  modules: { steemconnect: { namespaced: true, getters: { user: () => ({ account: { name } }) } } }
+})
 
 const API = 'https://api.test/'
 
@@ -45,7 +52,9 @@ beforeEach(() => {
   localStorage.setItem('access_token', 'tok123')
 })
 
-const make = (props = {}, trx = jest.fn().mockResolvedValue({})) => mount(BadgeFamilies, {
+const make = (props = {}, trx = jest.fn().mockResolvedValue({ success: true })) => mount(BadgeFamilies, {
+  localVue,
+  store: storeFor(),
   propsData: { username: 'alice', isOwner: true, ...props },
   mocks: { $t: (k, p) => k + (p ? JSON.stringify(p) : ''), $processTrxFunc: trx }
 })
@@ -89,15 +98,29 @@ describe('components/BadgeFamilies (badges wave 1)', () => {
     expect(global.fetch.mock.calls.filter(c => c[0].includes('badgeProgress')).length).toBe(2)
   })
 
-  it('a failed on-chain write does not undo a stored claim; a repeat claim skips the write', async () => {
-    const trx = jest.fn().mockRejectedValue(new Error('no keychain'))
+  it.each([
+    ['returns success:false', () => Promise.resolve({ success: false, trx: null })],
+    ['returns an error (typed key)', () => Promise.resolve({ error: true, rawError: 'refused' })],
+    ['throws', () => Promise.reject(new Error('no keychain'))]
+  ])('a failed on-chain write (helper %s) keeps the stored claim and shows a soft note', async (_, impl) => {
     jest.spyOn(console, 'error').mockImplementation(() => {})
-    const w = make({}, trx)
+    const w = make({}, jest.fn(impl))
     await flush()
     await w.find('button').trigger('click')
     await flush()
     expect(w.emitted().claimed).toHaveLength(1)
     expect(w.find('.bf-error').exists()).toBe(false)
+    expect(w.find('.bf-onchain-note').text()).toBe('Badges_onchain_note')
+    console.error.mockRestore()
+  })
+
+  it('a successful on-chain write shows no note; a repeat claim skips the write', async () => {
+    jest.spyOn(console, 'error').mockImplementation(() => {})
+    const w = make()
+    await flush()
+    await w.find('button').trigger('click')
+    await flush()
+    expect(w.find('.bf-onchain-note').exists()).toBe(false)
 
     replies.claim = { status: 'success', already: true }
     const trx2 = jest.fn()
@@ -158,5 +181,68 @@ describe('components/BadgeFamilies on a profile switch', () => {
     await flush()
     expect(w.text()).toContain('Contender')
     expect(global.fetch).toHaveBeenCalledWith(API + 'badgeProgress/bob')
+  })
+})
+
+describe('components/BadgeFamilies with the real $processTrxFunc', () => {
+  // review #590: the helper signs as this.user.account.name, so the component must
+  // provide `user` (steemconnect getter) or the claimed_badge record is never written
+  beforeAll(() => { require('~/plugins/vue-custom') })
+  afterEach(() => {
+    delete window.hive_keychain
+    localStorage.removeItem('std_login')
+    localStorage.removeItem('acti_login_method')
+  })
+
+  it('a Keychain session signs the claimed_badge record as the logged-in account', async () => {
+    localStorage.setItem('std_login', '1')
+    localStorage.setItem('acti_login_method', 'keychain')
+    window.hive_keychain = {
+      requestBroadcast: jest.fn((account, ops, keyType, cb) => cb({ success: true, result: { id: 'tx1' } }))
+    }
+    jest.spyOn(console, 'log').mockImplementation(() => {})
+    const w = mount(BadgeFamilies, {
+      localVue,
+      store: storeFor('alice'),
+      propsData: { username: 'alice', isOwner: true },
+      mocks: { $t: (k) => k }
+    })
+    await flush()
+    await w.find('button').trigger('click')
+    await flush()
+    expect(window.hive_keychain.requestBroadcast).toHaveBeenCalledTimes(1)
+    const [account, ops, keyType] = window.hive_keychain.requestBroadcast.mock.calls[0]
+    expect(account).toBe('alice')
+    expect(keyType).toBe('Posting')
+    expect(ops[0][0]).toBe('custom_json')
+    expect(ops[0][1].json).toBe('{"claimed_badge":"contender_lev_1"}')
+    expect(w.find('.bf-onchain-note').exists()).toBe(false)
+    console.log.mockRestore()
+  })
+})
+
+describe('components/BadgeFamilies limited badge after its claim window', () => {
+  it('shows it as closed, with no Claim button even for the owner', async () => {
+    replies.catalog = { ...CATALOG, limited: [{ ...CATALOG.limited[0], until: '2020-12-31T23:59:59Z', claim_until: '2021-01-07T23:59:59.000Z' }] }
+    replies.progress = progress({
+      families: [{ id: 'champion', value: 2, claimedLevel: 1, next: null }],
+      limited: [{ id: 'endorphin_rush', value: 25, target: 20, open: false, claimed: false, claimable: false }]
+    })
+    const w = make()
+    await flush()
+    const card = w.find('.bf-row--limited')
+    expect(card.text()).toContain('Badges_limited_closed')
+    expect(card.find('button').exists()).toBe(false)
+  })
+
+  it('formats the dates in the UI language, in UTC', async () => {
+    const w = mount(BadgeFamilies, {
+      localVue,
+      store: storeFor(),
+      propsData: { username: 'alice', isOwner: true },
+      mocks: { $t: (k, p) => k + (p ? JSON.stringify(p) : ''), $processTrxFunc: jest.fn(), $i18n: { locale: 'de' } }
+    })
+    await flush()
+    expect(w.vm.fmtDate('2026-12-31T23:59:59Z')).toBe(new Date('2026-12-31T23:59:59Z').toLocaleDateString('de', { year: 'numeric', month: 'short', day: 'numeric', timeZone: 'UTC' }))
   })
 })

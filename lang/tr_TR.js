@@ -1595,4 +1595,5 @@ module.exports = {
   Badges_claim_login: "Oturumunuzun süresi doldu. Almak için tekrar giriş yapın.",
   Badges_claim_previous: "Önce önceki seviyeyi alın.",
   Badges_claim_failed: "Bu rozet alınamadı. Lütfen tekrar deneyin.",
+  Badges_onchain_note: "Rozet alındı. Zincir üstü kaydı yazılamadı, ancak talep kaydedildi.",
 }

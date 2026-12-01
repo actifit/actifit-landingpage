@@ -1608,5 +1608,6 @@ recent_post:'Recent Posts',
   Badges_claim_login: "Your session expired. Log in again to claim.",
   Badges_claim_previous: "Claim the previous level first.",
   Badges_claim_failed: "Could not claim this badge. Please try again.",
+  Badges_onchain_note: "Badge claimed. Its on-chain record could not be written, but the claim is saved.",
 }
 
