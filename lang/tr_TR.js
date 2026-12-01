@@ -1584,4 +1584,15 @@ module.exports = {
   seo_intro_delegators: "Bu sayfa, Actifit'e Hive Power devreden üyeleri devredilen miktara göre listeler. Devretme, stake edilmiş Hive Power'ınızı mülkiyeti aktarmadan Actifit hesabına ödünç verir: tokenleriniz sizde kalır ve devri istediğiniz zaman geri çekebilirsiniz. Devredilen güç, Actifit'in aktivite raporlarını kendi payının tek başına izin vereceğinden daha cömert ödüllendirmesini sağlar ve devredenler karşılığında ödüllerden pay alır. Liste, her devredeni ve hâlihazırda katkıda bulunduğu Hive Power'ı göstererek ödül havuzunun arkasındaki desteği herkese açık biçimde görünür kılar.",
   seo_intro_proposals: "Bu sayfa, Hive blok zincirinin Decentralized Hive Fund'ından gelen ve Actifit ile ilgili olan Hive tekliflerini izler. DHF bir topluluk hazinesidir: herkes Hive ekosistemine fayda sağlayacak bir çalışma için finansman talep eden bir teklif sunabilir ve pay sahipleri hangi tekliflerin destek alacağına Hive Power'larıyla oy vererek karar verir. Actifit'in geliştirilmesi kısmen bu mekanizmayla finanse edildi; dolayısıyla burada listelenen teklifler, topluluğun neyin inşa edileceğine nasıl karar verdiğini gösterir. Her kayıt, güncel finansman durumunu ve oy desteğini gösterir. Devam etmesini istediğiniz çalışmaya oy vermek için Hive Power'ınızı kullanın.",
   seo_intro_consultants: "Bu dizin, Actifit üzerinden erişilebilen fitness ve sağlıklı yaşam uzmanlarını listeler: topluluğa hizmet sunan antrenörler, koçlar ve uzmanlar. Actifit, üyelerin aktivitelerini uygulama üzerinden takip ettiği ve yaptıkları egzersiz için AFIT token kazandığı bir move-to-earn platformudur; bu sayfa da o topluluğu daha etkili antrenman yapmalarına yardımcı olabilecek uzmanlarla buluşturur. Her kayıt, uzmanın uzmanlık alanını ve kendisine nasıl ulaşılacağını açıklar. İster yapılandırılmış bir koçluk, ister hedeflerinize göre kurulmuş bir antrenman planı, ister toparlanma ve beslenme konusunda tavsiye arıyor olun, bu dizin bir başlangıç noktasıdır.",
+  // Badges wave 1 (components/BadgeFamilies.vue)
+  Badges_achievements_title: "Başarı rozetleri",
+  Badges_load_failed: "Rozetler şu anda yüklenemedi.",
+  Badges_limited: "Sınırlı sürüm",
+  Badges_limited_dates: "{until} tarihine kadar kazan · {claimUntil} tarihine kadar al",
+  Badges_limited_closed: "Bu sınırlı rozetin süresi doldu.",
+  Badges_level: "Seviye {level}",
+  Badges_all_levels: "Tüm seviyeler kazanıldı",
+  Badges_claim_login: "Oturumunuzun süresi doldu. Almak için tekrar giriş yapın.",
+  Badges_claim_previous: "Önce önceki seviyeyi alın.",
+  Badges_claim_failed: "Bu rozet alınamadı. Lütfen tekrar deneyin.",
 }

@@ -1585,4 +1585,15 @@ module.exports = {
   seo_intro_delegators: "本页列出向 Actifit 委托 Hive Power 的成员，按委托数量排序。委托是把你质押的 Hive Power 借给 Actifit 账户，而不转移所有权：代币仍然属于你，你可以随时撤回委托。被委托的权重让 Actifit 能够比仅靠自有份额更慷慨地奖励活动报告，委托者则作为回报获得部分奖励。列表显示每位委托者及其当前贡献的 Hive Power，使支撑奖励池的力量公开可见。如果你持有 Hive Power 并希望在获得回报的同时支持社区，委托是最直接的方式。",
   seo_intro_proposals: "本页追踪与 Actifit 相关的 Hive 提案，来源于 Hive 区块链的 Decentralized Hive Fund。DHF 是社区金库：任何人都可以提交提案，为有益于 Hive 生态的工作申请资金，持币者则用自己的 Hive Power 投票决定哪些提案获得支持。Actifit 的开发也部分通过这一机制获得资助，因此这里列出的提案体现了社区如何决定要建设什么。每个条目显示当前的资助状态和得票支持。查看列表了解正在被提议和资助的工作，并用你的 Hive Power 为你希望延续的工作投票。",
   seo_intro_consultants: "本目录列出可通过 Actifit 联系的健身与健康专业人士：为社区提供服务的教练、指导者和各领域专家。Actifit 是一个“边运动边赚取”的平台，成员通过应用记录运动并为所完成的训练赚取 AFIT 代币，而本页将这个社区与能够帮助他们更有效训练的从业者连接起来。每条信息都说明该专业人士的专长以及联系方式。无论你想要系统化的指导、围绕你目标制定的训练计划，还是关于恢复与营养的建议，这个目录都是一个起点。",
+  // Badges wave 1 (components/BadgeFamilies.vue)
+  Badges_achievements_title: "成就徽章",
+  Badges_load_failed: "暂时无法加载徽章。",
+  Badges_limited: "限定版",
+  Badges_limited_dates: "在 {until} 前获得 · 在 {claimUntil} 前领取",
+  Badges_limited_closed: "此限定徽章已结束。",
+  Badges_level: "等级 {level}",
+  Badges_all_levels: "已获得全部等级",
+  Badges_claim_login: "会话已过期。请重新登录后领取。",
+  Badges_claim_previous: "请先领取上一等级。",
+  Badges_claim_failed: "无法领取此徽章，请重试。",
 }

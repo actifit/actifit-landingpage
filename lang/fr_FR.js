@@ -1587,4 +1587,15 @@ module.exports = {
   seo_intro_delegators: "Cette page liste les membres qui délèguent du Hive Power à Actifit, classés par montant délégué. La délégation prête votre Hive Power staké au compte Actifit sans transfert de propriété : vous conservez vos jetons et pouvez retirer la délégation à tout moment. Le pouvoir délégué permet à Actifit de récompenser les rapports d'activité plus généreusement que sa propre participation ne le permettrait, et les délégataires reçoivent une part des récompenses en retour. La liste indique chaque délégataire et le Hive Power actuellement apporté, rendant publiquement visible le soutien derrière le pool de récompenses.",
   seo_intro_proposals: "Cette page suit les propositions Hive liées à Actifit, issues du Decentralized Hive Fund de la blockchain Hive. Le DHF est une trésorerie communautaire : chacun peut soumettre une proposition demandant un financement pour un travail bénéfique à l'écosystème Hive, et les détenteurs votent avec leur Hive Power pour décider quelles propositions sont soutenues. Le développement d'Actifit a été financé en partie par ce mécanisme, de sorte que les propositions listées ici montrent comment la communauté décide de ce qui est construit. Chaque entrée indique le statut de financement et le soutien des votes. Utilisez votre Hive Power pour voter pour le travail que vous souhaitez voir continuer.",
   seo_intro_consultants: "Ce répertoire liste les professionnels du fitness et du bien-être disponibles via Actifit : entraîneurs, coachs et spécialistes qui proposent leurs services à la communauté. Actifit est une plateforme move-to-earn où les membres suivent leur activité via l'application et gagnent des jetons AFIT pour l'exercice enregistré, et cette page relie cette communauté à des praticiens capables de les aider à mieux s'entraîner. Chaque fiche décrit la spécialité du professionnel et comment le contacter. Que vous cherchiez un coaching structuré, un plan d'entraînement adapté à vos objectifs, ou des conseils sur la récupération et la nutrition, ce répertoire est un point de départ.",
+  // Badges wave 1 (components/BadgeFamilies.vue)
+  Badges_achievements_title: "Badges de réussite",
+  Badges_load_failed: "Impossible de charger les badges pour le moment.",
+  Badges_limited: "Édition limitée",
+  Badges_limited_dates: "À gagner avant le {until} · à réclamer avant le {claimUntil}",
+  Badges_limited_closed: "Ce badge limité est terminé.",
+  Badges_level: "Niveau {level}",
+  Badges_all_levels: "Tous les niveaux obtenus",
+  Badges_claim_login: "Votre session a expiré. Reconnectez-vous pour réclamer.",
+  Badges_claim_previous: "Réclamez d'abord le niveau précédent.",
+  Badges_claim_failed: "Impossible de réclamer ce badge. Veuillez réessayer.",
 }

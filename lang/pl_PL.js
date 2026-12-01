@@ -1586,4 +1586,15 @@ module.exports = {
   seo_intro_delegators: "Ta strona wymienia członków delegujących Hive Power do Actifit, uporządkowanych według wielkości delegacji. Delegowanie wypożycza twoją zastakowaną moc Hive Power kontu Actifit bez przenoszenia własności: zachowujesz swoje tokeny i możesz wycofać delegację w dowolnym momencie. Delegowana moc pozwala Actifit nagradzać raporty aktywności hojniej, niż pozwalałby własny udział, a delegujący otrzymują w zamian część nagród. Lista pokazuje każdego delegującego i aktualnie wniesioną moc Hive Power, czyniąc wsparcie stojące za pulą nagród publicznie widocznym.",
   seo_intro_proposals: "Ta strona śledzi propozycje Hive istotne dla Actifit, pochodzące z Decentralized Hive Fund blockchainu Hive. DHF to skarbiec społeczności: każdy może złożyć propozycję z prośbą o finansowanie pracy przynoszącej korzyść ekosystemowi Hive, a posiadacze głosują swoją mocą Hive Power, decydując, które propozycje otrzymają wsparcie. Rozwój Actifit był częściowo finansowany tym mechanizmem, więc wymienione tu propozycje pokazują, jak społeczność decyduje, co powstaje. Każdy wpis pokazuje bieżący status finansowania i poparcie w głosach. Użyj swojej mocy Hive Power, aby zagłosować na pracę, którą chcesz widzieć kontynuowaną.",
   seo_intro_consultants: "Ten katalog wymienia specjalistów fitness i wellness dostępnych przez Actifit: trenerów, coachów i specjalistów oferujących swoje usługi społeczności. Actifit to platforma move-to-earn, w której członkowie śledzą aktywność przez aplikację i zarabiają tokeny AFIT za wykonane ćwiczenia, a ta strona łączy tę społeczność z praktykami mogącymi pomóc trenować skuteczniej. Każdy wpis opisuje specjalizację i sposób kontaktu. Niezależnie od tego, czy szukasz uporządkowanego coachingu, planu treningowego dopasowanego do twoich celów, czy porad dotyczących regeneracji i odżywiania, ten katalog jest punktem wyjścia.",
+  // Badges wave 1 (components/BadgeFamilies.vue)
+  Badges_achievements_title: "Odznaki osiągnięć",
+  Badges_load_failed: "Nie udało się teraz wczytać odznak.",
+  Badges_limited: "Edycja limitowana",
+  Badges_limited_dates: "Zdobądź do {until} · odbierz do {claimUntil}",
+  Badges_limited_closed: "Ta limitowana odznaka została zakończona.",
+  Badges_level: "Poziom {level}",
+  Badges_all_levels: "Wszystkie poziomy zdobyte",
+  Badges_claim_login: "Sesja wygasła. Zaloguj się ponownie, aby odebrać.",
+  Badges_claim_previous: "Najpierw odbierz poprzedni poziom.",
+  Badges_claim_failed: "Nie udało się odebrać tej odznaki. Spróbuj ponownie.",
 }
