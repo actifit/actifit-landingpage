@@ -80,8 +80,9 @@ export function moveArtUrl (move) {
 }
 
 // Animated loop of the move (animated WebP, ~4 s), so people see how it is done.
-export function moveLoopUrl (move) {
-  return '/img/arena/moves/' + move.key + '.webp'
+// size 'sm' = 168 px for the 84 px move cards; default 360 px for the player.
+export function moveLoopUrl (move, size) {
+  return '/img/arena/moves/' + move.key + (size === 'sm' ? '-sm' : '') + '.webp'
 }
 
 /** True when the challenge is scored by self-reported daily check-ins. */

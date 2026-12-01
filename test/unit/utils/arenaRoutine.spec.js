@@ -24,6 +24,8 @@ describe('utils/arenaRoutine', () => {
       // the animated loop and the still both ship for every move
       expect(require('fs').existsSync(require('path').join(__dirname, '../../../static', moveLoopUrl(m)))).toBe(true)
       expect(require('fs').existsSync(require('path').join(__dirname, '../../../static', moveArtUrl(m)))).toBe(true)
+      expect(moveLoopUrl(m, 'sm')).toBe(moveLoopUrl(m).replace(/\.webp$/, '-sm.webp'))
+      expect(require('fs').existsSync(require('path').join(__dirname, '../../../static', moveLoopUrl(m, 'sm')))).toBe(true)
       expect(m.cues.length).toBeGreaterThan(0)
     }
     expect(MOBILITY_ROUTINE.safety).toMatch(/comfortable range/)

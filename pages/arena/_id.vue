@@ -71,7 +71,7 @@
               <ol class="arena-moves">
                 <li v-for="(m, i) in routine.moves" :key="m.key">
                   <button type="button" class="arena-move" @click="openPlayer(i)">
-                    <span class="arena-move__img"><picture><source :srcset="moveArtUrl(m)" media="(prefers-reduced-motion: reduce)" /><img :src="moveLoopUrl(m)" :alt="''" loading="lazy" /></picture></span>
+                    <span class="arena-move__img"><picture><source :srcset="moveArtUrl(m)" media="(prefers-reduced-motion: reduce)" /><img :src="moveLoopUrl(m, 'sm')" :alt="''" loading="lazy" /></picture></span>
                     <b dir="ltr" lang="en">{{ i + 1 }}. {{ m.name }}</b>
                     <span dir="ltr" lang="en">{{ m.reps }}</span>
                   </button>
