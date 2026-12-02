@@ -374,11 +374,12 @@ export default {
       }
     }
     if (!result || !result.author) {
-      // The node answered and there is no such post: a real 404 on the server render,
-      // so crawlers do not index an empty page. A failed lookup is not an answer and
-      // still renders the page; so does any client-side navigation.
+      // The node answered and there is no such post: 410 Gone on the server render, with
+      // a short page (api/gone-page.js), so crawlers drop the URL instead of retrying it.
+      // A failed lookup is not an answer and still renders the page; so does any
+      // client-side navigation.
       if (process.server && hiveSaysMissing && !process.env.blurtMetaFallback && typeof error === 'function') {
-        error({ statusCode: 404, message: 'Post not found' });
+        error({ statusCode: 410, message: 'Post not found' });
         return;
       }
       // Unknown or non-existent post: default meta, zero further upstream cost.

@@ -29,7 +29,7 @@
     },
     computed: {
       notFound () {
-        return this.error && this.error.statusCode === 404
+        return this.error && (this.error.statusCode === 404 || this.error.statusCode === 410)
       }
     },
     head () {

@@ -58,7 +58,11 @@ module.exports = {
 
   hooks: {
     // Adds the CSP hashes of trusted inline <head> scripts (the GTM bootstrap).
-    'render:route': require('./api/csp-head-hashes').addHeadHashes,
+    // A post that does not exist answers 410 with a short page (api/gone-page.js).
+    'render:route': (url, result, context) => {
+      require('./api/csp-head-hashes').addHeadHashes(url, result)
+      require('./api/gone-page').slimGonePage(url, result, context)
+    },
     // Keeps the CSP report-uri on a sample of pages only (api/csp-report-sample.js).
     'render:beforeResponse': require('./api/csp-report-sample').sampleCspReports,
   },
