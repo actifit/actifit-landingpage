@@ -494,6 +494,8 @@
                     <button v-if="badgeClaimable(charity_badge)" @click="claimBadge(charity_badge)" class="btn btn-danger btn-sm">{{ $t('Claim_badge') }}</button>
                   </div>
                 </div>
+                <!-- Badges wave 1: rules on the bot (/badgeCatalog, /badgeProgress) -->
+                <BadgeFamilies v-if="displayUser" :username="displayUser" :is-owner="!!(user && user.account && displayUser === user.account.name)" @claimed="onBadgeFamilyClaimed" />
                 <!-- Arena challenge badges — earned by winning Arena challenges -->
                 <div v-if="arenaBadges.length" class="badge-list-item arena-badges-block">
                   <div class="badge-details w-100">
@@ -584,6 +586,7 @@ Vue.use(BadgePlugin)
 import SSC from 'sscjs'
 const hsc = new SSC(process.env.hiveEngineRpc);
 import NotifyModal from '~/components/NotifyModal'
+import BadgeFamilies from '~/components/BadgeFamilies'
 import Lodash from 'lodash';
 import { buildMeasurementsMetadata, convertMeasurementValue, MEASUREMENT_KEYS, MEASUREMENT_UNIT_OPTIONS, mergeMeasurementSources, normalizeMeasurements, normalizeMeasurementUnit, selectLatestMeasurements, waitForMeasurementSave } from '~/utils/measurements'
 
@@ -749,6 +752,7 @@ export default {
     },
   },
   components: {
+    BadgeFamilies,
     NavbarBrand,
     Footer,
     MeasureChartModal,
@@ -1773,6 +1777,9 @@ export default {
     },
     getUserActivityLevel() {
       return this.calcScore(this.rewarded_posts_rules, this.rewardedPostCount)
+    },
+    onBadgeFamilyClaimed(entry) {
+      if (!this.userHasBadge(entry.badge)) this.userBadges.push(entry);
     },
     userHasBadge(badgeType) {
       if (this.userBadges.length > 0) {

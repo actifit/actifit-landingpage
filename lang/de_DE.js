@@ -1584,4 +1584,16 @@ module.exports = {
   seo_intro_delegators: "Diese Seite listet die Mitglieder auf, die Hive Power an Actifit delegieren, sortiert nach der delegierten Menge. Eine Delegation verleiht deine gestakte Hive Power an das Actifit-Konto, ohne das Eigentum zu übertragen: Du behältst deine Token und kannst die Delegation jederzeit zurückziehen. Die delegierte Power ermöglicht es Actifit, Aktivitätsberichte großzügiger zu belohnen, als es der eigene Anteil allein erlauben würde, und Delegierende erhalten im Gegenzug einen Anteil an den Belohnungen. Die Liste zeigt jeden Delegierenden und die aktuell beigesteuerte Hive Power und macht so die Unterstützung hinter dem Belohnungspool öffentlich sichtbar.",
   seo_intro_proposals: "Diese Seite verfolgt Hive-Proposals mit Bezug zu Actifit aus dem Decentralized Hive Fund der Hive-Blockchain. Der DHF ist eine Gemeinschaftskasse: Jede und jeder kann ein Proposal einreichen und Mittel für Arbeit beantragen, die dem Hive-Ökosystem nützt, und Stakeholder stimmen mit ihrer Hive Power darüber ab, welche Proposals Unterstützung erhalten. Die Entwicklung von Actifit wurde teilweise über diesen Mechanismus finanziert, sodass die hier gelisteten Proposals zeigen, wie die Community entscheidet, was gebaut wird. Jeder Eintrag zeigt den aktuellen Finanzierungsstatus und die Stimmen. Nutze deine Hive Power, um für die Arbeit zu stimmen, die fortgesetzt werden soll.",
   seo_intro_consultants: "Dieses Verzeichnis listet Fitness- und Wellness-Fachleute, die über Actifit erreichbar sind: Trainerinnen und Trainer, Coaches und Spezialisten, die ihre Dienste der Community anbieten. Actifit ist eine Move-to-Earn-Plattform, auf der Mitglieder ihre Aktivität über die App aufzeichnen und AFIT-Token für ihr Training verdienen, und diese Seite verbindet diese Community mit Fachleuten, die beim effektiveren Training helfen können. Jeder Eintrag beschreibt das Fachgebiet und wie man Kontakt aufnimmt. Ob du strukturiertes Coaching, einen auf deine Ziele zugeschnittenen Trainingsplan oder Rat zu Regeneration und Ernährung suchst, dieses Verzeichnis ist ein Ausgangspunkt.",
+  // Badges wave 1 (components/BadgeFamilies.vue)
+  Badges_achievements_title: "Erfolgsabzeichen",
+  Badges_load_failed: "Abzeichen konnten gerade nicht geladen werden.",
+  Badges_limited: "Limitierte Edition",
+  Badges_limited_dates: "Verdienen bis {until} · einlösen bis {claimUntil}",
+  Badges_limited_closed: "Dieses limitierte Abzeichen ist beendet.",
+  Badges_level: "Stufe {level}",
+  Badges_all_levels: "Alle Stufen erreicht",
+  Badges_claim_login: "Deine Sitzung ist abgelaufen. Melde dich erneut an, um es einzulösen.",
+  Badges_claim_previous: "Löse zuerst die vorherige Stufe ein.",
+  Badges_claim_failed: "Abzeichen konnte nicht eingelöst werden. Bitte versuche es erneut.",
+  Badges_onchain_note: "Abzeichen eingelöst. Der On-Chain-Eintrag konnte nicht geschrieben werden, die Einlösung ist aber gespeichert.",
 }
