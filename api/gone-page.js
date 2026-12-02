@@ -22,6 +22,9 @@ function slimGonePage (url, result, context) {
   const err = context && context.nuxt && context.nuxt.error
   if (!result || !err || err.statusCode !== 410) return
   result.html = GONE_HTML
+  // never cached: hivemind can briefly miss a post that was just published
+  const res = context.res
+  if (res && !res.headersSent) res.setHeader('Cache-Control', 'no-store')
 }
 
 module.exports = { GONE_HTML, slimGonePage }

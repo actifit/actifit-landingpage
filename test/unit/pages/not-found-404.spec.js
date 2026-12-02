@@ -109,8 +109,10 @@ describe('missing post: 410 Gone with a short page', () => {
 
   it('replaces the app shell with the short page on a 410', () => {
     const result = page()
-    slimGonePage('/@a/b', result, { nuxt: { error: { statusCode: 410 } } })
+    const res = { headersSent: false, setHeader: jest.fn() }
+    slimGonePage('/@a/b', result, { nuxt: { error: { statusCode: 410 } }, res })
     expect(result.html).toBe(GONE_HTML)
+    expect(res.setHeader).toHaveBeenCalledWith('Cache-Control', 'no-store')
     expect(GONE_HTML.length).toBeLessThan(1000)
     expect(GONE_HTML).toMatch(/<meta name="robots" content="noindex">/)
     expect(GONE_HTML).not.toMatch(/<script/i)
