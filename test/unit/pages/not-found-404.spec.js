@@ -54,11 +54,11 @@ describe('post page (/:username/:permlink)', () => {
       .then(result => ({ result, error }))
   }
 
-  it('404s when the node says the post does not exist', async () => {
+  it('410s when the node says the post does not exist', async () => {
     // hive-js hands hivemind's -32602 "Post a/b does not exist" back as a JSON string
     getContent.mockResolvedValue('{"id":0, "result":[], "jsonrpc":"2.0"}')
     const { error } = await run()
-    expect(error).toHaveBeenCalledWith(expect.objectContaining({ statusCode: 404 }))
+    expect(error).toHaveBeenCalledWith(expect.objectContaining({ statusCode: 410 }))
   })
   it('renders the page when the lookup fails', async () => {
     getContent.mockRejectedValue(new Error('HTTP 429'))
@@ -100,5 +100,36 @@ describe('error layout', () => {
   it('says "page not found" for a 404 and something generic otherwise', () => {
     expect(ErrorLayout.computed.notFound.call({ error: { statusCode: 404 } })).toBe(true)
     expect(ErrorLayout.computed.notFound.call({ error: { statusCode: 500 } })).toBe(false)
+  })
+})
+
+describe('missing post: 410 Gone with a short page', () => {
+  const { GONE_HTML, slimGonePage } = require('~/api/gone-page')
+  const page = () => ({ html: '<html>' + 'x'.repeat(275000) + '</html>' })
+
+  it('replaces the app shell with the short page on a 410', () => {
+    const result = page()
+    const res = { headersSent: false, setHeader: jest.fn() }
+    slimGonePage('/@a/b', result, { nuxt: { error: { statusCode: 410 } }, res })
+    expect(result.html).toBe(GONE_HTML)
+    expect(res.setHeader).toHaveBeenCalledWith('Cache-Control', 'no-store')
+    expect(GONE_HTML.length).toBeLessThan(1000)
+    expect(GONE_HTML).toMatch(/<meta name="robots" content="noindex">/)
+    expect(GONE_HTML).not.toMatch(/<script/i)
+    expect(GONE_HTML).not.toMatch(/steem/i)
+  })
+  it('leaves every other page alone, including other errors', () => {
+    for (const nuxt of [{}, { error: null }, { error: { statusCode: 404 } }, { error: { statusCode: 500 } }]) {
+      const result = page()
+      slimGonePage('/x', result, { nuxt })
+      expect(result.html.length).toBeGreaterThan(275000)
+    }
+  })
+  it('is wired into the render hook after the CSP hashes', () => {
+    const src = require('fs').readFileSync(require('path').resolve(__dirname, '../../../nuxt.config.js'), 'utf8')
+    expect(src).toMatch(/addHeadHashes\(url, result\)\s+require\('\.\/api\/gone-page'\)\.slimGonePage\(url, result, context\)/)
+  })
+  it('the error layout treats 410 as not found', () => {
+    expect(ErrorLayout.computed.notFound.call({ error: { statusCode: 410 } })).toBe(true)
   })
 })
