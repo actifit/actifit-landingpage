@@ -1586,4 +1586,16 @@ module.exports = {
   seo_intro_delegators: "Esta página lista a los miembros que delegan Hive Power a Actifit, ordenados por la cantidad delegada. La delegación presta tu Hive Power en staking a la cuenta de Actifit sin transferir la propiedad: conservas tus tokens y puedes retirar la delegación en cualquier momento. El poder delegado permite a Actifit recompensar los informes de actividad con más generosidad de lo que permitiría su propia participación, y quienes delegan reciben a cambio una parte de las recompensas. El listado muestra cada delegador y el Hive Power que aporta actualmente, haciendo públicamente visible el apoyo detrás del fondo de recompensas.",
   seo_intro_proposals: "Esta página sigue las propuestas de Hive relacionadas con Actifit, procedentes del Decentralized Hive Fund de la blockchain de Hive. El DHF es una tesorería comunitaria: cualquiera puede presentar una propuesta solicitando financiación para trabajo que beneficie al ecosistema de Hive, y los participantes votan con su Hive Power para decidir qué propuestas reciben apoyo. El desarrollo de Actifit se ha financiado en parte mediante este mecanismo, así que las propuestas listadas aquí muestran cómo decide la comunidad qué se construye. Cada entrada indica el estado de financiación y el apoyo en votos. Usa tu Hive Power para votar el trabajo que quieras que continúe.",
   seo_intro_consultants: "Este directorio lista profesionales del fitness y el bienestar disponibles a través de Actifit: entrenadores, coaches y especialistas que ofrecen sus servicios a la comunidad. Actifit es una plataforma move-to-earn donde los miembros registran su actividad con la aplicación y ganan tokens AFIT por el ejercicio que realizan, y esta página conecta esa comunidad con profesionales que pueden ayudarles a entrenar mejor. Cada ficha describe la especialidad del profesional y cómo contactarlo. Tanto si buscas entrenamiento estructurado, un plan adaptado a tus objetivos o consejo sobre recuperación y nutrición, este directorio es un punto de partida.",
+  // Badges wave 1 (components/BadgeFamilies.vue)
+  Badges_achievements_title: "Insignias de logros",
+  Badges_load_failed: "No se pudieron cargar las insignias ahora.",
+  Badges_limited: "Edición limitada",
+  Badges_limited_dates: "Consíguela antes del {until} · reclámala antes del {claimUntil}",
+  Badges_limited_closed: "Esta insignia limitada ha terminado.",
+  Badges_level: "Nivel {level}",
+  Badges_all_levels: "Todos los niveles conseguidos",
+  Badges_claim_login: "Tu sesión ha caducado. Inicia sesión de nuevo para reclamarla.",
+  Badges_claim_previous: "Reclama primero el nivel anterior.",
+  Badges_claim_failed: "No se pudo reclamar esta insignia. Inténtalo de nuevo.",
+  Badges_onchain_note: "Insignia reclamada. No se pudo escribir su registro en la cadena, pero la reclamación está guardada.",
 }

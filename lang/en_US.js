@@ -1597,5 +1597,17 @@ recent_post:'Recent Posts',
   seo_intro_delegators: "This page lists the members who delegate Hive Power to Actifit, ranked by the amount delegated. Delegation lends your staked Hive Power to the Actifit account without transferring ownership: you keep your tokens and can withdraw the delegation at any time. The delegated power lets Actifit reward community activity reports more generously than its own stake alone would allow, and delegators receive a share of rewards in return. The listing shows each delegator and the Hive Power they currently contribute, making the support behind the reward pool publicly visible. If you hold Hive Power and want to back the community while earning a return, delegating is the most direct way to do it.",
   seo_intro_proposals: "This page tracks Hive proposals relevant to Actifit, drawn from the Hive blockchain Decentralized Hive Fund. The DHF is a community treasury: anyone can submit a proposal requesting funding for work that benefits the Hive ecosystem, and stakeholders vote with their Hive Power to decide which proposals receive support. Actifit development has been funded in part through this mechanism, so the proposals listed here are how the community decides what gets built. Each entry shows the proposal current funding status and vote support. Review the listing to see what is being proposed and funded, and use your Hive Power to vote for the work you want to see continue.",
   seo_intro_consultants: "This directory lists fitness and wellness professionals available through Actifit: trainers, coaches and specialists who offer their services to the community. Actifit is a move-to-earn platform where members track activity through the mobile app and earn AFIT tokens for the exercise they record, and this page connects that community with practitioners who can help them train more effectively. Each listing describes the specialism of the professional and how to reach them. Whether you are looking for structured coaching, a training plan built around your goals, or advice on recovery and nutrition, the directory is a starting point for finding someone qualified. Professionals interested in being listed can contact the Actifit team.",
+  // Badges wave 1 (components/BadgeFamilies.vue)
+  Badges_achievements_title: "Achievement Badges",
+  Badges_load_failed: "Badges could not be loaded right now.",
+  Badges_limited: "Limited edition",
+  Badges_limited_dates: "Earn by {until} · claim by {claimUntil}",
+  Badges_limited_closed: "This limited badge is closed.",
+  Badges_level: "Level {level}",
+  Badges_all_levels: "All levels earned",
+  Badges_claim_login: "Your session expired. Log in again to claim.",
+  Badges_claim_previous: "Claim the previous level first.",
+  Badges_claim_failed: "Could not claim this badge. Please try again.",
+  Badges_onchain_note: "Badge claimed. Its on-chain record could not be written, but the claim is saved.",
 }
 

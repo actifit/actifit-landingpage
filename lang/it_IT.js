@@ -1586,4 +1586,16 @@ module.exports = {
   seo_intro_delegators: "Questa pagina elenca i membri che delegano Hive Power ad Actifit, ordinati per quantità delegata. La delega presta il tuo Hive Power in staking all'account Actifit senza trasferirne la proprietà: mantieni i tuoi token e puoi ritirare la delega in qualsiasi momento. Il potere delegato consente ad Actifit di premiare i report di attività con maggiore generosità di quanto permetterebbe la sua sola quota, e chi delega riceve in cambio una parte delle ricompense. L'elenco mostra ogni delegante e l'Hive Power attualmente conferito, rendendo pubblicamente visibile il sostegno dietro il fondo ricompense.",
   seo_intro_proposals: "Questa pagina segue le proposte Hive rilevanti per Actifit, provenienti dal Decentralized Hive Fund della blockchain Hive. Il DHF è una tesoreria comunitaria: chiunque può presentare una proposta chiedendo fondi per un lavoro utile all'ecosistema Hive, e gli stakeholder votano con il proprio Hive Power per decidere quali proposte ricevono sostegno. Lo sviluppo di Actifit è stato finanziato in parte con questo meccanismo, quindi le proposte elencate qui mostrano come la comunità decide cosa viene costruito. Ogni voce indica lo stato di finanziamento e il sostegno dei voti. Usa il tuo Hive Power per votare il lavoro che vuoi veder proseguire.",
   seo_intro_consultants: "Questa directory elenca i professionisti del fitness e del benessere disponibili tramite Actifit: allenatori, coach e specialisti che offrono i loro servizi alla comunità. Actifit è una piattaforma move-to-earn dove i membri registrano l'attività tramite l'app e guadagnano token AFIT per l'esercizio svolto, e questa pagina collega quella comunità a professionisti che possono aiutarli ad allenarsi meglio. Ogni scheda descrive la specializzazione del professionista e come contattarlo. Che tu cerchi un coaching strutturato, un piano di allenamento costruito sui tuoi obiettivi o consigli su recupero e alimentazione, questa directory è un punto di partenza.",
+  // Badges wave 1 (components/BadgeFamilies.vue)
+  Badges_achievements_title: "Badge traguardo",
+  Badges_load_failed: "Impossibile caricare i badge in questo momento.",
+  Badges_limited: "Edizione limitata",
+  Badges_limited_dates: "Ottienilo entro il {until} · riscattalo entro il {claimUntil}",
+  Badges_limited_closed: "Questo badge limitato è terminato.",
+  Badges_level: "Livello {level}",
+  Badges_all_levels: "Tutti i livelli ottenuti",
+  Badges_claim_login: "La sessione è scaduta. Accedi di nuovo per riscattarlo.",
+  Badges_claim_previous: "Riscatta prima il livello precedente.",
+  Badges_claim_failed: "Impossibile riscattare questo badge. Riprova.",
+  Badges_onchain_note: "Badge riscattato. Il record on-chain non è stato scritto, ma il riscatto è salvato.",
 }
