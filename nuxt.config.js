@@ -11,6 +11,10 @@ const mainDescription = `Track your daily activity and earn crypto rewards. Acti
 
 const { I18N } = require('./config')
 
+// The server's copy of @hiveio's phishing blacklist (read from the Actifit API), which the
+// server render of a post page checks through globalThis; see server/phishingAccounts.js.
+require('./server/phishingAccounts')
+
 // true = the CSP below only reports violations; false = it blocks them.
 const CSP_REPORT_ONLY = true
 
@@ -53,9 +57,7 @@ module.exports = {
     { path: '/api/proxy', handler: '~/api/proxy.js' },
     { path: '/api/csp-report', handler: '~/api/csp-report.js' },
     // Recent community posts and their authors, for search engines (listed in robots.txt).
-    { path: '/sitemap-posts.xml', handler: '~/api/sitemap-posts.js' },
-    // @hiveio's phishing blacklist, refreshed from Hive at most every 10 minutes.
-    { path: '/api/phishing-accounts', handler: '~/api/phishing-accounts.js' }
+    { path: '/sitemap-posts.xml', handler: '~/api/sitemap-posts.js' }
   ],
 
   hooks: {

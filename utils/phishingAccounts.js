@@ -1,10 +1,10 @@
 // Accounts on @hiveio's public blacklist: phishing and fake-airdrop spreaders, mostly
-// hacked accounts (see api/phishing-accounts.js). Their posts and comments are shown
-// behind a warning by components/PhishingGuard.vue.
+// hacked accounts. Their posts and comments are shown behind a warning by
+// components/PhishingGuard.vue.
 //
-// One reactive copy for the whole tab, loaded from our own server (which reads Hive at
-// most every 10 minutes). Until it arrives, or if it cannot be loaded, nothing is flagged:
-// content is shown normally (fail open).
+// One reactive copy for the whole tab, loaded from the Actifit API's /phishingAccounts, the
+// list the apps use too (it reads Hive at most every 10 minutes). Until it arrives, or if it
+// cannot be loaded, nothing is flagged: content is shown normally (fail open).
 
 import Vue from 'vue'
 import { fetchJsonShared } from '~/utils/sharedFetch'
@@ -25,14 +25,14 @@ export function loadPhishingAccounts () {
   if (failedAt && Date.now() - failedAt < RETRY_MS) return Promise.resolve()
   // started inside a promise, so even a synchronous failure (no fetch) stays fail-open
   return Promise.resolve()
-    .then(() => fetchJsonShared('/api/phishing-accounts', TTL_MS))
+    .then(() => fetchJsonShared(process.env.actiAppUrl + 'phishingAccounts', TTL_MS))
     .then((json) => {
       failedAt = 0
       if (json === lastJson) return
       lastJson = json
       const list = json && Array.isArray(json.accounts) ? json.accounts : []
       const next = {}
-      for (const name of list) if (typeof name === 'string') next[name] = true // names checked by our server
+      for (const name of list) if (typeof name === 'string') next[name] = true // names checked by the API
       state.accounts = next
     })
     .catch(() => { failedAt = Date.now() }) // fail open
