@@ -1,14 +1,23 @@
-// "@" is direction-neutral, so in a right-to-left sentence "@hiveio" and "@{0}" can render
-// as "hiveio@". A left-to-right mark (U+200E) before each "@" keeps the handle readable.
+// "@" is direction-neutral, so in a right-to-left sentence an @handle can render as
+// "hiveio@". A left-to-right mark (U+200E) before each prose "@" keeps it readable.
 const ar = require('../../../lang/ar_AE')
 
-describe('Arabic phishing notice', () => {
-  const text = (ar.default || ar).phishing_hidden_notice
+const LRM = '‎'
+const strings = ar.default || ar
 
-  it('puts a left-to-right mark before every @handle', () => {
-    const ats = text.match(/@/g) || []
-    const marked = text.match(/‎@/g) || []
-    expect(ats.length).toBe(2)
-    expect(marked.length).toBe(ats.length)
+describe('Arabic @handles', () => {
+  it('marks both handles in the phishing notice and keeps the placeholder', () => {
+    const text = strings.phishing_hidden_notice
+    expect(text).toContain(LRM + '@hiveio')
+    expect(text).toContain(LRM + '@{0}')
+  })
+
+  it.each([
+    'wallet_no_account_on_chain',
+    'wallet_account_stale',
+    'Rank_delegation_score'
+  ])('marks the @handle in %s', (key) => {
+    expect(strings[key]).toBeDefined()
+    expect(strings[key]).toContain(LRM + '@')
   })
 })
