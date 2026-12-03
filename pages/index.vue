@@ -96,12 +96,12 @@
           <p class="lead text-muted">{{ $t('community') }}</p>
         </div>
 
-        <div v-if="!isLoadingReports && fullReports.length > 0">
+        <div v-if="!isLoadingReports && visibleReports.length > 0">
           <div class="delegator-scroller-wrapper">
               <div class="custom-scroller" ref="activityScroller">
                   <div class="custom-scroller-inner">
                       <!-- MODIFIED CARD STRUCTURE FOR CLICKABILITY -->
-                      <div v-for="(report, index) in fullReports" :key="'activity-' + index" class="activity-card-scroller-item">
+                      <div v-for="(report, index) in visibleReports" :key="'activity-' + index" class="activity-card-scroller-item">
                           <div class="activity-post-card h-100" :style="getCardBackground(report)">
                               <!-- The content container is now the link, making the whole card clickable -->
                               <a :href="$safeUrl(report.url)" target="_blank" rel="noopener noreferrer" class="activity-card-content" :title="report.title || 'View Post'">
@@ -477,6 +477,7 @@ import SteemStats from '~/components/SteemStats'
 import NotifyModal from '~/components/NotifyModal'
 import LoginModal from '~/components/LoginModal'
 import ActifitterOfMonth from '~/components/ActifitterOfMonth'
+import { isPhishingAccount } from '~/utils/phishingAccounts'
 
 export default {
   head() {
@@ -531,6 +532,8 @@ export default {
     }
   },
   computed: {
+    // without accounts on @hiveio's phishing blacklist (their excerpt and image are the bait)
+    visibleReports () { return this.fullReports.filter((r) => !isPhishingAccount(r && r.author)) },
     ...mapGetters('steemconnect', ['user']),
     ...mapGetters('steemconnect', ['stdLogin']),
     ...mapGetters(['userTokens', 'userReportCount', 'transactions', 'userRank', 'userCount', 'topDelegators', 'moderators', 'ambassadors', 'tokensDistributed', 'rewardedActivityCount', 'leaderboard', 'news', 'activeNews', 'reports', 'bchain']),
