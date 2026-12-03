@@ -61,8 +61,10 @@
           <span>{{ $t('auto_translated_content') }}</span>
           <a href="#" @click.prevent="cancelTranslation">{{ $t('click_to_view_original') }}</a>
         </div>
-        <SafeRemarkable class="modal-body" :source="displayBody" ref="remarkableContent"
-          :options="{ 'html': true, 'breaks': true, 'typographer': true }"></SafeRemarkable>
+        <PhishingGuard inset :author="report.author" :body="report.body">
+          <SafeRemarkable class="modal-body" :source="displayBody" ref="remarkableContent"
+            :options="{ 'html': true, 'breaks': true, 'typographer': true }"></SafeRemarkable>
+        </PhishingGuard>
         <div class="col-12 post-detail-footer" id="modal-footer">
           <div class="post-detail-footer__summary">
             <CardActions
@@ -215,6 +217,7 @@ import { fetchJsonShared } from '~/utils/sharedFetch'
 import Comments from '~/components/Comments'
 import CustomTextEditor from '~/components/CustomTextEditor'
 import SafeRemarkable from '~/components/SafeRemarkable.vue'
+import PhishingGuard from '~/components/PhishingGuard.vue'
 import SocialSharing from 'vue-social-sharing';
 import VueScrollTo from 'vue-scrollto'
 import { translateTextWithGemini } from '~/components/gemini-client.js';
@@ -275,6 +278,7 @@ export default {
   },
   props: ['report'],
   components: {
+    PhishingGuard,
     Comments,
     CustomTextEditor,
     SocialSharing,

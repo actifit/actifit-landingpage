@@ -50,8 +50,10 @@
           <a href="#" v-on:click.prevent="cancelTranslation">{{ $t('click_to_view_original') }}</a>
         </div>
 
-        <SafeRemarkable class="cmt-body" v-if="!editBoxOpen" :source="displayContent"
-          :options="{ 'html': true, 'breaks': true, 'typographer': true }"></SafeRemarkable>
+        <PhishingGuard v-if="!editBoxOpen" :author="author" :body="full_data.body">
+          <SafeRemarkable class="cmt-body" :source="displayContent"
+            :options="{ 'html': true, 'breaks': true, 'typographer': true }"></SafeRemarkable>
+        </PhishingGuard>
 
         <transition name="fade">
           <div class="cmt-editor" v-if="editBoxOpen">
@@ -225,6 +227,7 @@
 import UserHoverCard from './UserHoverCard.vue'
 import { translateTextWithGemini } from '~/components/gemini-client.js';
 import SafeRemarkable from '~/components/SafeRemarkable.vue';
+import PhishingGuard from '~/components/PhishingGuard.vue';
 import steem from 'steem'
 import hive from '@hiveio/hive-js'
 import { fetchJsonShared } from '~/utils/sharedFetch'
@@ -285,6 +288,7 @@ export default {
   components: {
     CustomTextEditor,
     CardActions,
+    PhishingGuard,
     SafeRemarkable,
     UserHoverCard
   },
