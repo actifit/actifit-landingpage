@@ -53,7 +53,9 @@ module.exports = {
     { path: '/api/proxy', handler: '~/api/proxy.js' },
     { path: '/api/csp-report', handler: '~/api/csp-report.js' },
     // Recent community posts and their authors, for search engines (listed in robots.txt).
-    { path: '/sitemap-posts.xml', handler: '~/api/sitemap-posts.js' }
+    { path: '/sitemap-posts.xml', handler: '~/api/sitemap-posts.js' },
+    // @hiveio's phishing blacklist, refreshed from Hive at most every 10 minutes.
+    { path: '/api/phishing-accounts', handler: '~/api/phishing-accounts.js' }
   ],
 
   hooks: {
@@ -393,7 +395,8 @@ module.exports = {
     // restores the typed-key user's stored posting key (utils/postingKeyStore.js)
     { src: '~/plugins/posting-key-restore.js', mode: 'client' },
     { src: '~/plugins/dark-mode.js' },
-    { src: '~/plugins/commonCardMixin.js', mode: 'client' }
+    { src: '~/plugins/commonCardMixin.js', mode: 'client' },
+    { src: '~/plugins/phishing-accounts.js', mode: 'client' }
   ],
 
   /*

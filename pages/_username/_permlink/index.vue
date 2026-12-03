@@ -63,8 +63,10 @@
               </div>
 
               <div class="post-body col-md-12">
-                <SafeRemarkable ref="remarkableContent" :source="proxiedBody"
-                  :options="{ 'html': true, 'breaks': true, 'typographer': true }"></SafeRemarkable>
+                <PhishingGuard :author="report.author" :body="report.body">
+                  <SafeRemarkable ref="remarkableContent" :source="proxiedBody"
+                    :options="{ 'html': true, 'breaks': true, 'typographer': true }"></SafeRemarkable>
+                </PhishingGuard>
               </div>
 
 
@@ -278,6 +280,7 @@ import CustomTextEditor from '~/components/CustomTextEditor'
 import Comments from '~/components/Comments'
 import SocialSharing from 'vue-social-sharing'
 import SafeRemarkable from '~/components/SafeRemarkable.vue'
+import PhishingGuard from '~/components/PhishingGuard.vue'
 import UserSidebar from '~/components/UserSidebar.vue'
 import EditPostModal from '~/components/EditPostModal'
 import DOMPurify from 'dompurify'
@@ -293,7 +296,7 @@ export default {
   components: {
     NavbarBrand, ChainSelection, Footer, VoteModal, NotifyModal, UserHoverCard,
     CustomTextEditor, Comments, SocialSharing, SafeRemarkable, UserSidebar, EditPostModal,
-    CardActions
+    CardActions, PhishingGuard
   },
   head() {
     const title = `${this.pageTitle} - Actifit`;
@@ -450,7 +453,21 @@ export default {
       // Server render only: the post's text for crawlers (see the ssrArticle block in the
       // template). The HTML goes on the request's ssrContext, not into the returned data,
       // so it is not sent a second time in the page's data payload.
-      if (process.server && ssrContext) {
+      // Not for an account on @hiveio's phishing blacklist: the server render shows the
+      // bait text with no warning in front of it, until the page's own guard loads.
+      // The check is published by api/phishing-accounts.js (server middleware), not
+      // required here: a require would also land in the browser bundle. (Under `nuxt dev`
+      // the server bundle runs in its own context and does not see it: this omission is
+      // only active with `nuxt build` + `nuxt start`, as in production.)
+      const phishingCheck = process.server ? globalThis.__actifitIsPhishingAccount : null;
+      const phishingAuthor = typeof phishingCheck === 'function' ? await phishingCheck(result.author) : false;
+      if (phishingAuthor) {
+        // nor the bait title, text and banner in the page's head and share previews
+        meta_spec.pageTitle = 'Post by @' + result.author;
+        meta_spec.desc = '';
+        delete meta_spec.postImg;
+      }
+      if (process.server && ssrContext && !phishingAuthor) {
         try {
           const html = renderPostBodyHtml(result.body);
           if (html) {

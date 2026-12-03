@@ -1,5 +1,5 @@
 <template>
-  <div>
+  <PhishingGuard :author="cardData.author" :body="cardData.body">
     <!--
       THIS IS THE FIX:
       We wrap the entire image section in a new div with a v-if directive.
@@ -81,11 +81,14 @@
         </a>
       </div>
     </div>
-  </div>
+  </PhishingGuard>
 </template>
 
 <script>
+import PhishingGuard from '~/components/PhishingGuard.vue'
+
 export default {
+  components: { PhishingGuard },
   props: {
     cardData: { type: Object, required: true },
     modalTarget: { type: String, required: true },
