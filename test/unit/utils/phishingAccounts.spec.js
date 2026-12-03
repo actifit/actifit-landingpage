@@ -3,14 +3,14 @@ import { clearSharedFetchCache } from '~/utils/sharedFetch'
 
 const respond = (json, ok = true) => { global.fetch = jest.fn(async () => ({ ok, status: ok ? 200 : 500, json: async () => json })) }
 
-beforeEach(() => { clearSharedFetchCache(); resetPhishingAccounts() })
+beforeEach(() => { process.env.actiAppUrl = 'https://api.test/'; clearSharedFetchCache(); resetPhishingAccounts() })
 afterEach(() => { delete global.fetch })
 
 describe('utils/phishingAccounts', () => {
   it('flags the accounts our server lists', async () => {
     respond({ accounts: ['hive.airdrop', 'karenb54'] })
     await loadPhishingAccounts()
-    expect(global.fetch).toHaveBeenCalledWith('/api/phishing-accounts')
+    expect(global.fetch).toHaveBeenCalledWith('https://api.test/phishingAccounts')
     expect(isPhishingAccount('hive.airdrop')).toBe(true)
     expect(isPhishingAccount('actifit')).toBe(false)
     expect(isPhishingAccount(undefined)).toBe(false)

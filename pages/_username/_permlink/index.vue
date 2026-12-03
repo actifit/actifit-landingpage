@@ -455,7 +455,7 @@ export default {
       // so it is not sent a second time in the page's data payload.
       // Not for an account on @hiveio's phishing blacklist: the server render shows the
       // bait text with no warning in front of it, until the page's own guard loads.
-      // The check is published by api/phishing-accounts.js (server middleware), not
+      // The check is published by server/phishingAccounts.js (loaded by nuxt.config.js), not
       // required here: a require would also land in the browser bundle. (Under `nuxt dev`
       // the server bundle runs in its own context and does not see it: this omission is
       // only active with `nuxt build` + `nuxt start`, as in production.)
