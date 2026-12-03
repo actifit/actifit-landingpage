@@ -1350,7 +1350,7 @@ module.exports = {
   hide_comment: 'إخفاء سلسلة التعليقات',
   show_comment: 'إظهار سلسلة التعليقات',
   hidden_low_reputation: 'تعليق من {0} مخفي بسبب السمعة المنخفضة',
-  phishing_hidden_notice: 'مخفي: يدرج @hiveio الحساب @{0} ضمن الحسابات التي تنشر روابط تصيد أو احتيال. ربما تم اختراق الحساب.',
+  phishing_hidden_notice: 'مخفي: يدرج \u200E@hiveio الحساب \u200E@{0} ضمن الحسابات التي تنشر روابط تصيد أو احتيال. ربما تم اختراق الحساب.',
   phishing_show_text: 'عرض النص (الروابط معطلة)',
   phishing_hide_text: 'إخفاء النص',
   Comment: 'تعليق',
