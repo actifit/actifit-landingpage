@@ -183,6 +183,7 @@ module.exports = {
   Arena_Timer_Skip_Rest: "Пропустити відпочинок",
   Arena_Timer_Set: "Підхід {n} з {total}",
   Arena_Timer_Done: "Утримання виконано",
+  Arena_Session_Closes: "Сьогоднішнє заняття закривається о {time}. Пропущене заняття не можна надолужити наступного дня.",
   Arena_You: "ви",
   Savings: "Накопичення",
   top_hive_holders_title: "Топ власників HIVE",

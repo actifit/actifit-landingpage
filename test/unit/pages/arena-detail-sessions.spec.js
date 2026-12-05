@@ -61,6 +61,13 @@ describe('pages/arena/_id: scheduled routine challenges (#203)', () => {
     expect(C.routine.call({ ...base, servedRoutine: SERVED, routineLevel: 'easy' }).moves[0].dose.value).toBe(20)
   })
 
+  it('review: the guided routine cannot open before the served routine has loaded', () => {
+    const ctx = { routine: null, playerOpen: false, playerStart: 0 }
+    M.openPlayer.call(ctx, 2)
+    expect(ctx.playerOpen).toBe(false)
+    M.openPlayer.call({ ...ctx, routine: {} }, 2)
+  })
+
   describe('loadRoutine / setLevel', () => {
     const realFetch = global.fetch
     afterEach(() => { global.fetch = realFetch; localStorage.clear() })

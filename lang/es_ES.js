@@ -183,6 +183,7 @@ module.exports = {
   Arena_Timer_Skip_Rest: "Saltar descanso",
   Arena_Timer_Set: "Serie {n} de {total}",
   Arena_Timer_Done: "Sostén completado",
+  Arena_Session_Closes: "La sesión de hoy cierra a las {time}. Una sesión perdida no se puede recuperar al día siguiente.",
   Arena_You: "tú",
   Savings: "Ahorros",
   loading_hive_engine_balances: "Cargando saldos de tokens de Hive-Engine...",

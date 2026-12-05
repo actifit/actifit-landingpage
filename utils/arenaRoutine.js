@@ -126,7 +126,16 @@ export function fromServedRoutine (served, opts = {}) {
   const levels = LEVEL_ORDER.filter(l => served.levels[l] && Array.isArray(served.levels[l].moves) && served.levels[l].moves.length)
   if (!levels.length) return null
   const level = levels.includes(opts.level) ? opts.level : (levels.includes(served.default_level) ? served.default_level : levels[0])
-  const tr = (served.i18n && opts.locale && served.i18n[opts.locale]) || null
+  const found = (served.i18n && opts.locale && served.i18n[opts.locale]) || null
+  const moves = served.levels[level].moves
+  // Use a translation only when it covers everything shown (title, safety, and
+  // every move's name, focus and cues); a half-translated routine would mark
+  // English text with the wrong language and direction.
+  const complete = t => !!t && !!t.title && (!served.safety || !!t.safety) && moves.every(m => {
+    const x = (t.moves || {})[m.key] || {}
+    return x.name && (!m.focus || x.focus) && (!(m.cues || []).length || (Array.isArray(x.cues) && x.cues.length))
+  })
+  const tr = complete(found) ? found : null
   const mt = (tr && tr.moves) || {}
   const art = (served.art && served.art.moves) || {}
   return {
@@ -137,7 +146,7 @@ export function fromServedRoutine (served, opts = {}) {
     lang: tr ? opts.locale : 'en',
     levels,
     level,
-    moves: served.levels[level].moves.map(m => {
+    moves: moves.map(m => {
       const t = mt[m.key] || {}
       return {
         key: m.key,

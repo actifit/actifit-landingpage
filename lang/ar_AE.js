@@ -183,6 +183,7 @@ module.exports = {
   Arena_Timer_Skip_Rest: "تخطَّ الراحة",
   Arena_Timer_Set: "المجموعة {n} من {total}",
   Arena_Timer_Done: "اكتمل الثبات",
+  Arena_Session_Closes: "تُغلق جلسة اليوم عند {time}. لا يمكن تعويض الجلسة الفائتة في اليوم التالي.",
   Arena_You: "أنت",
   Savings: "التوفير",
   top_hive_holders_title: "أبرز مالكي HIVE",

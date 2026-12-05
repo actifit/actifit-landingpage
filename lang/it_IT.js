@@ -183,6 +183,7 @@ module.exports = {
   Arena_Timer_Skip_Rest: "Salta il riposo",
   Arena_Timer_Set: "Serie {n} di {total}",
   Arena_Timer_Done: "Tenuta completata",
+  Arena_Session_Closes: "La sessione di oggi chiude alle {time}. Una sessione persa non si può recuperare il giorno dopo.",
   Arena_You: "tu",
   Savings: "Risparmi",
   top_hive_holders_title: "Principali detentori di HIVE",

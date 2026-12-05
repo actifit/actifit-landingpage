@@ -183,6 +183,7 @@ module.exports = {
   Arena_Timer_Skip_Rest: "Pause überspringen",
   Arena_Timer_Set: "Satz {n} von {total}",
   Arena_Timer_Done: "Halten geschafft",
+  Arena_Session_Closes: "Die heutige Einheit endet um {time}. Eine verpasste Einheit kann am nächsten Tag nicht nachgeholt werden.",
   Arena_You: "du",
   Savings: "Ersparnisse",
   top_hive_holders_title: "Top-HIVE-Halter",

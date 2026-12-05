@@ -183,6 +183,7 @@ module.exports = {
   Arena_Timer_Skip_Rest: "休憩をスキップ",
   Arena_Timer_Set: "セット {n} / {total}",
   Arena_Timer_Done: "キープ完了",
+  Arena_Session_Closes: "今日のセッションは {time} に締め切られます。逃したセッションを翌日に取り戻すことはできません。",
   Arena_You: "あなた",
   Savings: "セービング",
   top_hive_holders_title: "HIVE保有者ランキング",

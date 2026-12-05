@@ -183,6 +183,7 @@ module.exports = {
   Arena_Timer_Skip_Rest: "आराम छोड़ें",
   Arena_Timer_Set: "सेट {n} / {total}",
   Arena_Timer_Done: "होल्ड पूरा",
+  Arena_Session_Closes: "आज का सत्र {time} पर बंद होगा। छूटा हुआ सत्र अगले दिन पूरा नहीं किया जा सकता।",
   Arena_You: "आप",
   Savings: "बचत",
   top_hive_holders_title: "शीर्ष HIVE धारक",

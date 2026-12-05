@@ -106,6 +106,7 @@ module.exports = {
   Arena_Timer_Skip_Rest: 'Skip rest',
   Arena_Timer_Set: 'Set {n} of {total}',
   Arena_Timer_Done: 'Hold complete',
+  Arena_Session_Closes: "Today's session closes at {time}. A missed session can't be made up the next day.",
   Arena_You: 'you',
   Arena_Create: 'Create a challenge',
   Arena_Create_Subtitle: 'Set up your own fitness challenge — reward players with a badge, or fund an AFIT prize from your own balance.',

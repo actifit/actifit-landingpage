@@ -183,6 +183,7 @@ module.exports = {
   Arena_Timer_Skip_Rest: "跳过休息",
   Arena_Timer_Set: "第 {n} 组，共 {total} 组",
   Arena_Timer_Done: "保持完成",
+  Arena_Session_Closes: "今天的训练在 {time} 截止。错过的训练不能在第二天补做。",
   Arena_You: "你",
   Savings: "储蓄",
   top_hive_holders_title: "HIVE 持仓榜",

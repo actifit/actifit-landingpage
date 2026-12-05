@@ -69,8 +69,8 @@
                 <span class="arena-block__sub">· {{ $t('Arena_Routine_Meta', { n: routine.minutes }) }}</span>
               </h2>
               <!-- Level picker (served routines with more than one level, #203) -->
-              <div v-if="routine.levels && routine.levels.length > 1" class="arena-levels" role="group" :aria-label="$t('Arena_Level')">
-                <span class="arena-levels__label">{{ $t('Arena_Level') }}</span>
+              <div v-if="routine.levels && routine.levels.length > 1" class="arena-levels" role="group" aria-labelledby="arena-level-label">
+                <span id="arena-level-label" class="arena-levels__label">{{ $t('Arena_Level') }}</span>
                 <button v-for="l in routine.levels" :key="l" type="button" class="arena-levels__btn" :class="{ 'is-on': l === routine.level }" :aria-pressed="l === routine.level ? 'true' : 'false'" @click="setLevel(l)">{{ $t('Arena_Level_' + l) }}</button>
               </div>
               <ol class="arena-moves">
@@ -212,13 +212,15 @@
                     <template v-if="checkinFailed"><i class="fas fa-redo" aria-hidden="true"></i> {{ $t('Arena_Try_Again') }}</template>
                     <template v-else><i class="fas fa-check" aria-hidden="true"></i> {{ $t('Arena_Mark_Today_Done') }}</template>
                   </button>
-                  <p v-if="!checkinFailed" class="arena-progress__hint">{{ $t('Arena_Not_Checked_In', { time: '\u2068' + resetTime + ' (00:00 UTC)\u2069' }) }}</p>
+                  <!-- a missed session can't be made up the next day (a rest day) -->
+                  <p v-if="!checkinFailed && isScheduled" class="arena-progress__hint">{{ $t('Arena_Session_Closes', { time: '\u2068' + resetTime + ' (00:00 UTC)\u2069' }) }}</p>
+                  <p v-else-if="!checkinFailed" class="arena-progress__hint">{{ $t('Arena_Not_Checked_In', { time: '\u2068' + resetTime + ' (00:00 UTC)\u2069' }) }}</p>
                 </template>
               </template>
               <p v-else-if="isScheduled && windowOpen" class="arena-progress__hint">{{ nextSessionLabel ? $t('Arena_Rest_Day', { date: nextSessionLabel }) : $t('Arena_No_More_Sessions') }}</p>
               <p v-else class="arena-progress__hint">{{ $t('Arena_Not_Started') }}</p>
 
-              <button type="button" class="arena-guided" @click="openPlayer(0)">
+              <button v-if="routine" type="button" class="arena-guided" @click="openPlayer(0)">
                 <i class="fas fa-play" aria-hidden="true"></i> {{ $t('Arena_Routine_Start') }}
               </button>
               <button v-if="joinable" type="button" class="arena-participate__leave" :disabled="leaveDisabled" @click="leaveChallenge">{{ $t('Arena_Leave') }}</button>
@@ -440,9 +442,13 @@
         const days = (this.schedule && Array.isArray(this.schedule.days)) ? this.schedule.days : []
         const ref = { sun: 4, mon: 5, tue: 6, wed: 7, thu: 8, fri: 9, sat: 10 } // 1970-01-04 was a Sunday
         const loc = (this.$i18n && this.$i18n.locale) || undefined
-        return days.filter(d => ref[d]).sort((a, b) => ref[a] - ref[b]).map(d => {
+        const names = days.filter(d => ref[d]).sort((a, b) => ref[a] - ref[b]).map(d => {
           try { return new Date(Date.UTC(1970, 0, ref[d])).toLocaleDateString(loc, { weekday: 'short', timeZone: 'UTC' }) } catch (e) { return d }
-        }).join(', ')
+        })
+        try {
+          if (typeof Intl !== 'undefined' && Intl.ListFormat) return new Intl.ListFormat(loc, { style: 'long', type: 'conjunction' }).format(names)
+        } catch (e) { /* older browser: plain list */ }
+        return names.join(', ')
       },
       recurrenceLabel () {
         // Seasonal = the engine's 14-day cadence; say it plainly on routine pages.
@@ -590,9 +596,9 @@
       // deep-link / social-share entry point, so on a fresh load the steemconnect
       // user isn't restored yet (other pages do this in their own mounted). Without
       // it a logged-in visitor would see the logged-out UI. Then fetch their AFIT.
+      this.loadRoutine() // public content: don't wait for the session
       try { await this.$store.dispatch('steemconnect/login') } catch (e) { /* not logged in */ }
       if (this.isLoggedIn) this.loadAfitBalance()
-      this.loadRoutine()
       if (this.isLoggedIn && this.isRoutine) this.loadCheckinStatus()
     },
     methods: {
@@ -633,6 +639,7 @@
         try { localStorage.setItem('arena_level_' + this.ch.routine_id, l) } catch (e) { /* not remembered */ }
       },
       openPlayer (i) {
+        if (!this.routine) return // a served routine still loading (or failed)
         this.playerStart = i || 0
         this.playerOpen = true
       },

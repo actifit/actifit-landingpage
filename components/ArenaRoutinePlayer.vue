@@ -28,8 +28,8 @@
         <p class="rp__reps">{{ doseLabel }}</p>
       </div>
 
-      <!-- Hold timer: for a timed hold (dose.type 'hold'). Counts down the hold,
-           then the rest between sets; the athlete starts each set. -->
+      <!-- Hold timer: for a timed hold (dose.type 'hold'). The athlete starts the
+           first set; after each rest the next set starts by itself. -->
       <div v-if="isHold" class="rp__timer">
         <p class="rp__timer-phase">
           <template v-if="phase === 'rest'">{{ $t('Arena_Timer_Rest') }}</template>
@@ -95,6 +95,7 @@
         running: false,
         secondsLeft: 0,
         endsAt: 0,
+        leftMs: 0,         // kept on pause, so resuming doesn't round up
         timer: null,
         timerAnnouncement: ''
       }
@@ -115,11 +116,13 @@
       }
     },
     watch: {
-      // a new move starts with a fresh timer
-      index () { this.resetTimer() }
+      // a new move, or a different hold (level/language change), starts fresh
+      index () { this.resetTimer() },
+      holdSeconds () { this.resetTimer() }
     },
     created () {
       this.secondsLeft = this.holdSeconds
+      this.leftMs = this.holdSeconds * 1000
       // remember what had focus so closing returns the user there
       this.opener = (typeof document !== 'undefined') ? document.activeElement : null
     },
@@ -139,13 +142,14 @@
       startTimer () {
         if (this.phase === 'rest') { this.beginSet(); return }
         this.running = true
-        this.endsAt = Date.now() + this.secondsLeft * 1000
+        this.endsAt = Date.now() + this.leftMs
         this.stopTick()
         this.timer = setInterval(this.tick, 250)
       },
       pauseTimer () {
         this.running = false
         this.stopTick()
+        this.leftMs = Math.max(0, this.endsAt - Date.now())
       },
       resetTimer () {
         this.stopTick()
@@ -153,12 +157,15 @@
         this.phase = 'hold'
         this.set = 1
         this.secondsLeft = this.holdSeconds
+        this.leftMs = this.holdSeconds * 1000
         this.timerAnnouncement = ''
       },
       beginSet () {
         this.stopTick()
         this.phase = 'hold'
         this.secondsLeft = this.holdSeconds
+        this.leftMs = this.holdSeconds * 1000
+        if (this.sets > 1) this.timerAnnouncement = this.$t('Arena_Timer_Set', { n: this.set, total: this.sets })
         this.startTimer()
       },
       stopTick () {
@@ -166,7 +173,8 @@
         this.timer = null
       },
       tick () {
-        const left = Math.max(0, Math.ceil((this.endsAt - Date.now()) / 1000))
+        this.leftMs = Math.max(0, this.endsAt - Date.now())
+        const left = Math.ceil(this.leftMs / 1000)
         this.secondsLeft = left
         if (left > 0) return
         this.stopTick()
@@ -174,8 +182,8 @@
         if (this.phase === 'rest') { this.beginSet(); return }
         if (this.set < this.sets) {
           this.set++
-          this.timerAnnouncement = this.$t('Arena_Timer_Rest')
           if (this.restSeconds > 0) {
+            this.timerAnnouncement = this.$t('Arena_Timer_Rest') + ' ' + this.restSeconds + 's'
             this.phase = 'rest'
             this.secondsLeft = this.restSeconds
             this.endsAt = Date.now() + this.restSeconds * 1000
@@ -184,6 +192,8 @@
             this.running = false
             this.phase = 'hold'
             this.secondsLeft = this.holdSeconds
+            this.leftMs = this.holdSeconds * 1000
+            this.timerAnnouncement = this.$t('Arena_Timer_Set', { n: this.set, total: this.sets })
           }
           return
         }

@@ -183,6 +183,7 @@ module.exports = {
   Arena_Timer_Skip_Rest: "Dinlenmeyi atla",
   Arena_Timer_Set: "Set {n}/{total}",
   Arena_Timer_Done: "Tutuş tamamlandı",
+  Arena_Session_Closes: "Bugünkü seans {time} saatinde kapanır. Kaçırılan seans ertesi gün telafi edilemez.",
   Arena_You: "sen",
   Savings: "Birikimler",
   top_hive_holders_title: "En İyi HIVE Sahipleri",

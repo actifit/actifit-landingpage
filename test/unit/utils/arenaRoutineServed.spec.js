@@ -15,7 +15,11 @@ const SERVED = {
     easy: { moves: [{ key: 'plank', name: 'Plank', focus: 'Core', dose: { type: 'hold', value: 20 }, cues: ['Knees down'] }] },
     standard: { moves: [{ key: 'plank', name: 'Plank', focus: 'Core', dose: { type: 'hold', value: 40, sets: 2 }, cues: ['Straight line'] }] }
   },
-  i18n: { es: { title: 'Rutina', moves: { plank: { name: 'Plancha', cues: ['Línea recta'] } } } }
+  i18n: {
+    es: { title: 'Rutina', safety: 'Respira.', moves: { plank: { name: 'Plancha', focus: 'Abdomen', cues: ['Línea recta'] } } },
+    // half-translated: no safety, no focus
+    fr: { title: 'Routine', moves: { plank: { name: 'Planche', cues: ['Ligne droite'] } } }
+  }
 }
 
 const HOLD_CH = {
@@ -53,10 +57,14 @@ describe('utils/arenaRoutine: served routines and schedules (#203)', () => {
     expect(fromServedRoutine({ ...SERVED, default_level: 'nope' }).level).toBe('easy')
   })
 
-  it('fromServedRoutine: translation field by field, English for the rest', () => {
+  it('fromServedRoutine: a complete translation is used and marked; a partial one falls back to English', () => {
     const es = fromServedRoutine(SERVED, { locale: 'es' })
-    expect(es).toMatchObject({ title: 'Rutina', safety: 'Breathe.', lang: 'es' })
-    expect(es.moves[0]).toMatchObject({ name: 'Plancha', focus: 'Core', cues: ['Línea recta'] })
+    expect(es).toMatchObject({ title: 'Rutina', safety: 'Respira.', lang: 'es' })
+    expect(es.moves[0]).toMatchObject({ name: 'Plancha', focus: 'Abdomen', cues: ['Línea recta'] })
+    // review: English text must never be marked as another language
+    const fr = fromServedRoutine(SERVED, { locale: 'fr' })
+    expect(fr).toMatchObject({ title: 'Hold routine', lang: 'en' })
+    expect(fr.moves[0].name).toBe('Plank')
     expect(fromServedRoutine(SERVED, { locale: 'de' }).lang).toBe('en')
   })
 
