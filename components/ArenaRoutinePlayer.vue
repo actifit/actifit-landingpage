@@ -28,14 +28,13 @@
         <p class="rp__reps">{{ doseLabel }}</p>
       </div>
 
-      <!-- Hold timer: for a timed hold (dose.type 'hold'). The athlete starts the
-           first set; after each rest the next set starts by itself. -->
+      <!-- Hold timer: for a timed hold (dose.type 'hold'). Same plan on web,
+           Android and iOS (#203): a per-side hold is side 1, a 5 s switch, side 2;
+           after a rest the next set starts by itself; with no rest it waits for
+           Start. -->
       <div v-if="isHold" class="rp__timer">
-        <p class="rp__timer-phase">
-          <template v-if="phase === 'rest'">{{ $t('Arena_Timer_Rest') }}</template>
-          <template v-else-if="sets > 1">{{ $t('Arena_Timer_Set', { n: Math.min(set, sets), total: sets }) }}</template>
-        </p>
-        <p class="rp__timer-left" :class="{ 'is-rest': phase === 'rest' }" aria-live="off">{{ secondsLeft }}<small>s</small></p>
+        <p class="rp__timer-phase">{{ phaseLabel }}</p>
+        <p class="rp__timer-left" :class="{ 'is-rest': phase === 'rest' || phase === 'switch' }" aria-live="off">{{ secondsLeft }}<small>s</small></p>
         <p class="sr-only" aria-live="polite">{{ timerAnnouncement }}</p>
         <div class="rp__timer-actions">
           <button v-if="(!running || phase === 'rest') && phase !== 'done'" type="button" class="rp__timer-btn" @click="startTimer">
@@ -45,7 +44,7 @@
             <i class="fas fa-pause" aria-hidden="true"></i> {{ $t('Arena_Timer_Pause') }}
           </button>
           <p v-else class="rp__timer-done"><i class="fas fa-check" aria-hidden="true"></i> {{ $t('Arena_Timer_Done') }}</p>
-          <button v-if="phase !== 'hold' || running || secondsLeft !== holdSeconds || set > 1" type="button" class="rp__timer-reset" @click="resetTimer">{{ $t('Arena_Timer_Reset') }}</button>
+          <button v-if="phase !== 'hold' || running || secondsLeft !== holdSeconds || set > 1 || side > 1" type="button" class="rp__timer-reset" @click="resetTimer">{{ $t('Arena_Timer_Reset') }}</button>
         </div>
       </div>
 
@@ -77,6 +76,9 @@
 <script>
   import { moveArtUrl, moveLoopUrl, doseText } from '~/utils/arenaRoutine'
 
+  // Pause between the two sides of a per-side hold (same on Android and iOS).
+  const SWITCH_SECONDS = 5
+
   // Guided routine player (Trello #189, design "Mobile 2"). Purely client-side:
   // stepping through moves records nothing. On the last move the primary button
   // hands off to the check-in (`finish`) when the athlete can check in today.
@@ -90,8 +92,9 @@
       return {
         index: Math.min(Math.max(this.startIndex, 0), this.routine.moves.length - 1),
         // hold timer state (timed holds only)
-        phase: 'hold',     // 'hold' | 'rest' | 'done'
+        phase: 'hold',     // 'hold' | 'switch' | 'rest' | 'done'
         set: 1,
+        side: 1,           // per-side holds: 1 then 2
         running: false,
         secondsLeft: 0,
         endsAt: 0,
@@ -110,6 +113,15 @@
       holdSeconds () { return this.isHold ? this.move.dose.value : 0 },
       sets () { return (this.move.dose && this.move.dose.sets > 1) ? this.move.dose.sets : 1 },
       restSeconds () { return (this.move.dose && this.move.dose.rest_s >= 0) ? this.move.dose.rest_s : 0 },
+      perSide () { return !!(this.move.dose && this.move.dose.per_side) },
+      phaseLabel () {
+        if (this.phase === 'rest') return this.$t('Arena_Timer_Rest')
+        if (this.phase === 'switch') return this.$t('Arena_Timer_Switch')
+        const parts = []
+        if (this.sets > 1) parts.push(this.$t('Arena_Timer_Set', { n: Math.min(this.set, this.sets), total: this.sets }))
+        if (this.perSide && this.phase === 'hold') parts.push(this.$t('Arena_Timer_Side', { n: this.side }))
+        return parts.join(' · ')
+      },
       minutesLeft () {
         const per = this.routine.minutes / this.moves.length
         return Math.max(1, Math.round(per * (this.moves.length - this.index)))
@@ -156,6 +168,7 @@
         this.running = false
         this.phase = 'hold'
         this.set = 1
+        this.side = 1
         this.secondsLeft = this.holdSeconds
         this.leftMs = this.holdSeconds * 1000
         this.timerAnnouncement = ''
@@ -163,6 +176,7 @@
       beginSet () {
         this.stopTick()
         this.phase = 'hold'
+        this.side = 1
         this.secondsLeft = this.holdSeconds
         this.leftMs = this.holdSeconds * 1000
         if (this.sets > 1) this.timerAnnouncement = this.$t('Arena_Timer_Set', { n: this.set, total: this.sets })
@@ -180,6 +194,24 @@
         this.stopTick()
         try { if (typeof navigator !== 'undefined' && navigator.vibrate) navigator.vibrate(200) } catch (e) { /* no vibration */ }
         if (this.phase === 'rest') { this.beginSet(); return }
+        if (this.phase === 'switch') {
+          // switch over: side 2 starts by itself
+          this.phase = 'hold'
+          this.secondsLeft = this.holdSeconds
+          this.leftMs = this.holdSeconds * 1000
+          this.timerAnnouncement = this.$t('Arena_Timer_Side', { n: 2 })
+          this.startTimer()
+          return
+        }
+        if (this.perSide && this.side === 1) {
+          this.side = 2
+          this.phase = 'switch'
+          this.timerAnnouncement = this.$t('Arena_Timer_Switch')
+          this.secondsLeft = SWITCH_SECONDS
+          this.endsAt = Date.now() + SWITCH_SECONDS * 1000
+          this.timer = setInterval(this.tick, 250)
+          return
+        }
         if (this.set < this.sets) {
           this.set++
           if (this.restSeconds > 0) {

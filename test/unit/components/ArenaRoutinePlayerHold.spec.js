@@ -117,6 +117,29 @@ describe('components/ArenaRoutinePlayer hold timer (#203)', () => {
     w.destroy()
   })
 
+  it('parity: a per-side hold runs side 1, a 5 s switch, then side 2 by itself', async () => {
+    const sides = { ...routine, moves: [{ ...routine.moves[0], dose: { type: 'hold', value: 3, per_side: true, sets: 2, rest_s: 2 } }] }
+    const w = make({ routine: sides })
+    expect(w.find('.rp__timer-phase').text()).toBe('Arena_Timer_Set{"n":1,"total":2} · Arena_Timer_Side{"n":1}')
+    await w.find('.rp__timer-btn').trigger('click')
+    await advance(w, 3000)
+    expect(w.find('.rp__timer-phase').text()).toBe('Arena_Timer_Switch')
+    expect(w.find('.rp__timer-left').text()).toBe('5s')
+    expect(w.vm.timerAnnouncement).toBe('Arena_Timer_Switch')
+    await advance(w, 5000)
+    expect(w.find('.rp__timer-phase').text()).toBe('Arena_Timer_Set{"n":1,"total":2} · Arena_Timer_Side{"n":2}')
+    expect(w.vm.running).toBe(true)
+    await advance(w, 3000)
+    expect(w.find('.rp__timer-phase').text()).toBe('Arena_Timer_Rest')
+    await advance(w, 2000)
+    expect(w.find('.rp__timer-phase').text()).toBe('Arena_Timer_Set{"n":2,"total":2} · Arena_Timer_Side{"n":1}')
+    await advance(w, 3000) // side 1
+    await advance(w, 5000) // switch
+    await advance(w, 3000) // side 2
+    expect(w.find('.rp__timer-done').exists()).toBe(true)
+    w.destroy()
+  })
+
   it('closing mid-hold stops the timer', () => {
     const w = make()
     w.find('.rp__timer-btn').trigger('click')

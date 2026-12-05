@@ -221,7 +221,9 @@
               </template>
               <template v-else-if="sessionClosing">
                 <p v-if="checkedInToday" class="arena-checkin is-done"><i class="fas fa-check" aria-hidden="true"></i> {{ $t('Arena_Done_Today') }}</p>
-                <p class="arena-progress__hint">{{ checkedInToday ? (nextSessionLabel ? $t('Arena_Next_Session', { date: nextSessionLabel }) : $t('Arena_Last_Session_Done')) : $t('Arena_Session_Closed') }}</p>
+                <p v-if="!checkedInToday" class="arena-progress__hint">{{ $t('Arena_Checkin_Paused', { time: '\u2068' + resetTime + '\u2069' }) }}</p>
+                <p v-else-if="isScheduled" class="arena-progress__hint">{{ nextSessionLabel ? $t('Arena_Next_Session', { date: nextSessionLabel }) : $t('Arena_Last_Session_Done') }}</p>
+                <p v-else class="arena-progress__hint">{{ $t('Arena_Next_Checkin', { time: '\u2068' + resetTime + '\u2069' }) }}</p>
               </template>
               <p v-else-if="isScheduled && windowOpen" class="arena-progress__hint">{{ nextSessionLabel ? $t('Arena_Rest_Day', { date: nextSessionLabel }) : $t('Arena_No_More_Sessions') }}</p>
               <p v-else class="arena-progress__hint">{{ $t('Arena_Not_Started') }}</p>
@@ -525,14 +527,15 @@
         const w = this.ch && this.ch.window
         const t = this.now || Date.now() // exact time: a window may start mid-day
         const inWindow = !!(w && this.joinable && Date.parse(w.start) <= t && t < Date.parse(w.end))
-        if (!inWindow) return false
-        if (!isScheduledChallenge(this.ch)) return true
-        return isScheduledDay(this.ch.schedule, t) && !inSessionCutoff(t)
+        if (!inWindow || inSessionCutoff(t)) return false
+        return !isScheduledChallenge(this.ch) || isScheduledDay(this.ch.schedule, t)
       },
-      // The last minute of a session day: check-ins are closed (see inSessionCutoff).
+      // The last minute before 00:00 UTC of a check-in day: check-ins pause (see
+      // inSessionCutoff).
       sessionClosing () {
         const t = this.now || Date.now()
-        return !!(this.windowOpen && isScheduledChallenge(this.ch) && isScheduledDay(this.ch.schedule, t) && inSessionCutoff(t))
+        if (!this.windowOpen || !isRoutineChallenge(this.ch) || !inSessionCutoff(t)) return false
+        return !isScheduledChallenge(this.ch) || isScheduledDay(this.ch.schedule, t)
       },
       // The next session after today, in the viewer's language ("Wed, 6 Jan"), or ''.
       nextSessionLabel () {
