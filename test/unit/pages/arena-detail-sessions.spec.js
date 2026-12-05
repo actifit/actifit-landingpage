@@ -27,9 +27,29 @@ describe('pages/arena/_id: scheduled routine challenges (#203)', () => {
     const ctx = now => ({ ch: HOLD, now, joinable: true })
     expect(C.checkinOpen.call(ctx(Date.parse('2027-01-04T10:00:00Z')))).toBe(true) // Mon
     expect(C.checkinOpen.call(ctx(Date.parse('2027-01-05T10:00:00Z')))).toBe(false) // Tue
-    expect(C.checkinOpen.call(ctx(Date.parse('2027-01-08T23:59:00Z')))).toBe(true) // Fri
+    expect(C.checkinOpen.call(ctx(Date.parse('2027-01-08T23:58:59Z')))).toBe(true) // Fri, 61 s before midnight
+    // parity rule: the last 60 s of a session day are closed (could land in a rest-day block)
+    expect(C.checkinOpen.call(ctx(Date.parse('2027-01-08T23:59:00Z')))).toBe(false)
+    expect(C.checkinOpen.call(ctx(Date.parse('2027-01-08T23:59:59Z')))).toBe(false)
     expect(C.checkinOpen.call(ctx(Date.parse('2027-02-01T10:00:00Z')))).toBe(false) // after the end (a Mon)
     expect(C.windowOpen.call(ctx(Date.parse('2027-01-05T10:00:00Z')))).toBe(true)
+  })
+
+  it('the last-minute cutoff applies to scheduled challenges only, and shows a closed note', () => {
+    const at = (now, ch = HOLD) => ({ ch, now, joinable: true, windowOpen: C.windowOpen.call({ ch, now, joinable: true }) })
+    const late = Date.parse('2027-01-04T23:59:30Z') // Mon
+    expect(C.sessionClosing.call(at(late))).toBe(true)
+    expect(C.sessionClosing.call(at(Date.parse('2027-01-04T23:58:00Z')))).toBe(false)
+    expect(C.sessionClosing.call(at(Date.parse('2027-01-05T23:59:30Z')))).toBe(false) // Tue: rest day, not a session
+    const daily = { ...HOLD, scoring: { metric: 'routine_completion' }, schedule: undefined, routine_id: undefined }
+    expect(C.checkinOpen.call(at(late, daily))).toBe(true) // a daily check-in at 23:59 just counts that day
+  })
+
+  it('the failed-routine note retries the fetch', () => {
+    const ctx = { routineFailed: true, loadRoutine: jest.fn() }
+    M.retryRoutine.call(ctx)
+    expect(ctx.routineFailed).toBe(false)
+    expect(ctx.loadRoutine).toHaveBeenCalled()
   })
 
   it('cells, session number, streak and next session on a rest day', () => {

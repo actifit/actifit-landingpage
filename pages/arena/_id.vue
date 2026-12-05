@@ -85,7 +85,9 @@
               <p v-if="routine.safety" class="arena-safety"><i class="fas fa-exclamation-triangle" aria-hidden="true"></i> <span :dir="contentDir" :lang="contentLang">{{ routine.safety }}</span></p>
             </section>
             <section v-else-if="isRoutine && ch.routine_id && routineFailed" class="arena-block">
-              <p class="text-muted" role="status">{{ $t('Arena_Routine_Unavailable') }}</p>
+              <button type="button" class="arena-routine-retry" @click="retryRoutine">
+                <i class="fas fa-redo" aria-hidden="true"></i> {{ $t('Arena_Routine_Unavailable') }}
+              </button>
             </section>
 
             <!-- Prizes -->
@@ -217,6 +219,10 @@
                   <p v-else-if="!checkinFailed" class="arena-progress__hint">{{ $t('Arena_Not_Checked_In', { time: '\u2068' + resetTime + ' (00:00 UTC)\u2069' }) }}</p>
                 </template>
               </template>
+              <template v-else-if="sessionClosing">
+                <p v-if="checkedInToday" class="arena-checkin is-done"><i class="fas fa-check" aria-hidden="true"></i> {{ $t('Arena_Done_Today') }}</p>
+                <p class="arena-progress__hint">{{ checkedInToday ? (nextSessionLabel ? $t('Arena_Next_Session', { date: nextSessionLabel }) : $t('Arena_Last_Session_Done')) : $t('Arena_Session_Closed') }}</p>
+              </template>
               <p v-else-if="isScheduled && windowOpen" class="arena-progress__hint">{{ nextSessionLabel ? $t('Arena_Rest_Day', { date: nextSessionLabel }) : $t('Arena_No_More_Sessions') }}</p>
               <p v-else class="arena-progress__hint">{{ $t('Arena_Not_Started') }}</p>
 
@@ -284,7 +290,7 @@
   import LoginModal from '~/components/LoginModal'
   import ArenaRoutinePlayer from '~/components/ArenaRoutinePlayer'
   import { catalogFor, artUrl, formatDuration, formatDate, scoredByLabel, humanize } from '~/utils/arenaCatalog'
-  import { routineFor, isRoutineChallenge, isScheduledChallenge, isScheduledDay, fromServedRoutine, doseText, routineCells, currentSessionStreak, moveArtUrl, moveLoopUrl, dayCells, dayIndex, currentStreak, sharedRanks, localResetTime, utcDay, streakClock } from '~/utils/arenaRoutine'
+  import { routineFor, isRoutineChallenge, isScheduledChallenge, isScheduledDay, inSessionCutoff, fromServedRoutine, doseText, routineCells, currentSessionStreak, moveArtUrl, moveLoopUrl, dayCells, dayIndex, currentStreak, sharedRanks, localResetTime, utcDay, streakClock } from '~/utils/arenaRoutine'
 
   // Check-in confirmation: the tailer indexes irreversible blocks, so poll the
   // status route every few seconds and give up (error state) after about a minute.
@@ -519,7 +525,14 @@
         const w = this.ch && this.ch.window
         const t = this.now || Date.now() // exact time: a window may start mid-day
         const inWindow = !!(w && this.joinable && Date.parse(w.start) <= t && t < Date.parse(w.end))
-        return inWindow && (!isScheduledChallenge(this.ch) || isScheduledDay(this.ch.schedule, t))
+        if (!inWindow) return false
+        if (!isScheduledChallenge(this.ch)) return true
+        return isScheduledDay(this.ch.schedule, t) && !inSessionCutoff(t)
+      },
+      // The last minute of a session day: check-ins are closed (see inSessionCutoff).
+      sessionClosing () {
+        const t = this.now || Date.now()
+        return !!(this.windowOpen && isScheduledChallenge(this.ch) && isScheduledDay(this.ch.schedule, t) && inSessionCutoff(t))
       },
       // The next session after today, in the viewer's language ("Wed, 6 Jan"), or ''.
       nextSessionLabel () {
@@ -633,6 +646,10 @@
         } catch (e) {
           if (this.ch && this.ch.routine_id === id) this.routineFailed = true
         }
+      },
+      retryRoutine () {
+        this.routineFailed = false
+        this.loadRoutine()
       },
       setLevel (l) {
         this.routineLevel = l
@@ -1118,6 +1135,8 @@
   .arena-move span { color: #6b7280; font-size: 0.88rem; }
   .arena-safety { margin-top: 12px; font-size: 0.92rem; }
   .arena-safety i { color: #c25e00; margin-right: 4px; }
+  .arena-routine-retry { border: 0; background: none; color: #e31337; font-weight: 700; padding: 0; text-align: start; }
+  .arena-routine-retry:focus-visible { outline: 2px solid #e31337; outline-offset: 2px; }
   .arena-levels { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin: 0 0 12px; }
   .arena-levels__label { font-weight: 700; font-size: 0.9rem; margin-right: 4px; }
   .arena-levels__btn { border: 2px solid #e31337; background: #fff; color: #e31337; border-radius: 999px; padding: 4px 14px; font-weight: 700; font-size: 0.88rem; }

@@ -194,6 +194,16 @@ export function sessionCells (win, schedule, completedDays, nowMs) {
     .map((c, i) => ({ ...c, n: i + 1 }))
 }
 
+// Check-ins on a scheduled challenge close this long before 00:00 UTC: a tap in
+// the last minute could be indexed in the next (rest) day's block, which the bot
+// refuses. Same rule on web, Android and iOS (Trello #203 parity).
+export const SESSION_CUTOFF_MS = 60 * 1000
+
+/** True in the last SESSION_CUTOFF_MS before the next 00:00 UTC. */
+export function inSessionCutoff (nowMs) {
+  return Number.isFinite(nowMs) && (Math.floor(nowMs / DAY_MS) + 1) * DAY_MS - nowMs <= SESSION_CUTOFF_MS
+}
+
 /** The page's cells for a routine challenge: one per UTC day, or one per
  *  scheduled session on a routine_sessions challenge. */
 export function routineCells (ch, completedDays, nowMs) {

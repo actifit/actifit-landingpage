@@ -1,6 +1,6 @@
 import {
   MOBILITY_ROUTINE, isRoutineChallenge, isScheduledChallenge, routineFor, fromServedRoutine, doseText,
-  moveArtUrl, moveLoopUrl, isScheduledDay, sessionCells, currentSessionStreak, routineCells
+  moveArtUrl, moveLoopUrl, isScheduledDay, sessionCells, currentSessionStreak, routineCells, inSessionCutoff
 } from '~/utils/arenaRoutine'
 
 // Trello #203: routine content served by the bot (GET /arena/routines/:id) and
@@ -114,5 +114,13 @@ describe('utils/arenaRoutine: served routines and schedules (#203)', () => {
     expect(currentSessionStreak(cellsAt(done, Date.parse('2027-01-13T09:00:00Z')), Date.parse('2027-01-13T09:00:00Z'))).toBe(4)
     expect(currentSessionStreak(cellsAt(done, Date.parse('2027-01-14T09:00:00Z')), Date.parse('2027-01-14T09:00:00Z'))).toBe(0)
     expect(currentSessionStreak([], Date.now())).toBe(0)
+  })
+
+  it('inSessionCutoff: the last 60 s before 00:00 UTC', () => {
+    expect(inSessionCutoff(Date.parse('2027-01-04T23:58:59.999Z'))).toBe(false)
+    expect(inSessionCutoff(Date.parse('2027-01-04T23:59:00Z'))).toBe(true)
+    expect(inSessionCutoff(Date.parse('2027-01-04T23:59:59.999Z'))).toBe(true)
+    expect(inSessionCutoff(Date.parse('2027-01-05T00:00:00Z'))).toBe(false)
+    expect(inSessionCutoff(NaN)).toBe(false)
   })
 })
