@@ -65,19 +65,27 @@
             <!-- Today's routine (routine challenges only) -->
             <section v-if="routine" class="arena-block">
               <h2 class="arena-block__h">
-                {{ $t('Arena_Todays_Routine') }}
+                {{ isScheduled ? $t('Arena_Session_Routine') : $t('Arena_Todays_Routine') }}
                 <span class="arena-block__sub">· {{ $t('Arena_Routine_Meta', { n: routine.minutes }) }}</span>
               </h2>
+              <!-- Level picker (served routines with more than one level, #203) -->
+              <div v-if="routine.levels && routine.levels.length > 1" class="arena-levels" role="group" :aria-label="$t('Arena_Level')">
+                <span class="arena-levels__label">{{ $t('Arena_Level') }}</span>
+                <button v-for="l in routine.levels" :key="l" type="button" class="arena-levels__btn" :class="{ 'is-on': l === routine.level }" :aria-pressed="l === routine.level ? 'true' : 'false'" @click="setLevel(l)">{{ $t('Arena_Level_' + l) }}</button>
+              </div>
               <ol class="arena-moves">
                 <li v-for="(m, i) in routine.moves" :key="m.key">
                   <button type="button" class="arena-move" @click="openPlayer(i)">
                     <span class="arena-move__img"><picture><source :srcset="moveArtUrl(m)" media="(prefers-reduced-motion: reduce)" /><img :src="moveLoopUrl(m, 'sm')" :alt="''" loading="lazy" /></picture></span>
-                    <b dir="ltr" lang="en">{{ i + 1 }}. {{ m.name }}</b>
-                    <span dir="ltr" lang="en">{{ m.reps }}</span>
+                    <b :dir="contentDir" :lang="contentLang">{{ i + 1 }}. {{ m.name }}</b>
+                    <span :dir="contentDir" :lang="contentLang">{{ doseLabel(m) }}</span>
                   </button>
                 </li>
               </ol>
-              <p class="arena-safety"><i class="fas fa-exclamation-triangle" aria-hidden="true"></i> <span dir="ltr" lang="en">{{ routine.safety }}</span></p>
+              <p v-if="routine.safety" class="arena-safety"><i class="fas fa-exclamation-triangle" aria-hidden="true"></i> <span :dir="contentDir" :lang="contentLang">{{ routine.safety }}</span></p>
+            </section>
+            <section v-else-if="isRoutine && ch.routine_id && routineFailed" class="arena-block">
+              <p class="text-muted" role="status">{{ $t('Arena_Routine_Unavailable') }}</p>
             </section>
 
             <!-- Prizes -->
@@ -105,7 +113,7 @@
             <section class="arena-block">
               <h2 class="arena-block__h">
                 {{ $t('Arena_Standings') }}
-                <span v-if="isRoutine" class="arena-block__sub">· {{ $t('Arena_Ranked_By_Days') }}</span>
+                <span v-if="isRoutine" class="arena-block__sub">· {{ isScheduled ? $t('Arena_Ranked_By_Sessions') : $t('Arena_Ranked_By_Days') }}</span>
               </h2>
               <div v-if="isRoutine && routineRows.length" class="arena-standings-wrap">
                 <table class="arena-standings">
@@ -113,9 +121,9 @@
                     <tr>
                       <th class="c-rank">{{ $t('Arena_Rank') }}</th>
                       <th>{{ $t('Arena_Athlete') }}</th>
-                      <th class="c-cal">{{ $t('Arena_Last_Days', { n: windowCells.length }) }}</th>
+                      <th class="c-cal">{{ isScheduled ? $t('Arena_Sessions_N', { n: windowCells.length }) : $t('Arena_Last_Days', { n: windowCells.length }) }}</th>
                       <th class="c-score">{{ $t('Arena_Streak') }}</th>
-                      <th class="c-score">{{ $t('Arena_Days') }}</th>
+                      <th class="c-score">{{ isScheduled ? $t('Arena_Sessions') : $t('Arena_Days') }}</th>
                     </tr>
                   </thead>
                   <tbody>
@@ -171,11 +179,12 @@
             <div v-if="isRoutine && joined" class="arena-participate arena-progress">
               <h2 class="arena-participate__h">{{ $t('Arena_Your_Progress') }}</h2>
               <p class="arena-progress__sub">
-                <template v-if="todayIndex > 0">{{ $t('Arena_Progress_Day', { n: todayIndex, total: windowCells.length }) }}</template>
+                <template v-if="isScheduled && todayIndex > 0">{{ $t('Arena_Progress_Session', { n: todayIndex, total: windowCells.length }) }}</template>
+                <template v-else-if="todayIndex > 0">{{ $t('Arena_Progress_Day', { n: todayIndex, total: windowCells.length }) }}</template>
                 <template v-else-if="starts">{{ $t('Arena_Progress_Starts', { date: starts }) }}</template>
                 <template v-if="myRank"> · {{ $t('Arena_Progress_Rank', { rank: myRank }) }}</template>
               </p>
-              <ol class="day-grid" :aria-label="$t('Arena_Last_Days', { n: myCells.length })">
+              <ol class="day-grid" :aria-label="isScheduled ? $t('Arena_Sessions_N', { n: myCells.length }) : $t('Arena_Last_Days', { n: myCells.length })">
                 <li v-for="c in myCells" :key="c.day" :class="['is-' + c.state, { 'is-spin': recording && c.state === 'today' }]" :title="c.day">
                   <i v-if="c.state === 'done'" class="fas fa-check" aria-hidden="true"></i>
                   <span v-else-if="c.state === 'missed'">·</span>
@@ -183,9 +192,9 @@
                 </li>
               </ol>
               <div class="progress-stats">
-                <div><b>{{ myDaysDone }}</b><span>{{ $t('Arena_Days_Done') }}</span></div>
+                <div><b>{{ myDaysDone }}</b><span>{{ isScheduled ? $t('Arena_Sessions_Done') : $t('Arena_Days_Done') }}</span></div>
                 <div><b>🔥 {{ myStreak }}</b><span>{{ $t('Arena_Streak') }}</span></div>
-                <div><b>{{ myDaysLeft }}</b><span>{{ checkedInToday ? $t('Arena_Days_To_Go') : $t('Arena_Days_Left') }}</span></div>
+                <div><b>{{ myDaysLeft }}</b><span>{{ isScheduled ? $t('Arena_Sessions_Left') : (checkedInToday ? $t('Arena_Days_To_Go') : $t('Arena_Days_Left')) }}</span></div>
               </div>
 
               <template v-if="checkinOpen">
@@ -194,7 +203,8 @@
                 </button>
                 <template v-else-if="checkedInToday">
                   <p class="arena-checkin is-done"><i class="fas fa-check" aria-hidden="true"></i> {{ $t('Arena_Done_Today') }}</p>
-                  <p class="arena-progress__hint">{{ $t('Arena_Next_Checkin', { time: '\u2068' + resetTime + '\u2069' }) }}</p>
+                  <p v-if="isScheduled" class="arena-progress__hint">{{ nextSessionLabel ? $t('Arena_Next_Session', { date: nextSessionLabel }) : $t('Arena_Last_Session_Done') }}</p>
+                  <p v-else class="arena-progress__hint">{{ $t('Arena_Next_Checkin', { time: '\u2068' + resetTime + '\u2069' }) }}</p>
                 </template>
                 <template v-else>
                   <p v-if="checkinFailed" class="arena-checkin-error" role="alert"><i class="fas fa-exclamation-triangle" aria-hidden="true"></i> {{ $t('Arena_Checkin_Failed') }}</p>
@@ -205,6 +215,7 @@
                   <p v-if="!checkinFailed" class="arena-progress__hint">{{ $t('Arena_Not_Checked_In', { time: '\u2068' + resetTime + ' (00:00 UTC)\u2069' }) }}</p>
                 </template>
               </template>
+              <p v-else-if="isScheduled && windowOpen" class="arena-progress__hint">{{ nextSessionLabel ? $t('Arena_Rest_Day', { date: nextSessionLabel }) : $t('Arena_No_More_Sessions') }}</p>
               <p v-else class="arena-progress__hint">{{ $t('Arena_Not_Started') }}</p>
 
               <button type="button" class="arena-guided" @click="openPlayer(0)">
@@ -216,7 +227,7 @@
 
             <div v-else class="arena-participate">
               <h2 class="arena-participate__h">{{ $t('Arena_Participate') }}</h2>
-              <p class="arena-participate__p">{{ isRoutine && routine ? $t('Arena_Routine_Join_Copy', { n: routine.minutes, days: windowCells.length }) : cat.howItWorks }}</p>
+              <p class="arena-participate__p">{{ isRoutine && routine ? (isScheduled ? $t('Arena_Sessions_Join_Copy', { n: routine.minutes, days: scheduleDaysLabel, sessions: windowCells.length }) : $t('Arena_Routine_Join_Copy', { n: routine.minutes, days: windowCells.length })) : cat.howItWorks }}</p>
 
               <!-- Already a participant (show even after close; Leave only while joinable) -->
               <template v-if="joined">
@@ -271,7 +282,7 @@
   import LoginModal from '~/components/LoginModal'
   import ArenaRoutinePlayer from '~/components/ArenaRoutinePlayer'
   import { catalogFor, artUrl, formatDuration, formatDate, scoredByLabel, humanize } from '~/utils/arenaCatalog'
-  import { routineFor, isRoutineChallenge, moveArtUrl, moveLoopUrl, dayCells, dayIndex, currentStreak, sharedRanks, localResetTime, utcDay, streakClock } from '~/utils/arenaRoutine'
+  import { routineFor, isRoutineChallenge, isScheduledChallenge, isScheduledDay, fromServedRoutine, doseText, routineCells, currentSessionStreak, moveArtUrl, moveLoopUrl, dayCells, dayIndex, currentStreak, sharedRanks, localResetTime, utcDay, streakClock } from '~/utils/arenaRoutine'
 
   // Check-in confirmation: the tailer indexes irreversible blocks, so poll the
   // status route every few seconds and give up (error state) after about a minute.
@@ -346,7 +357,11 @@
         pollRun: 0,           // bumped to cancel an in-flight poll (navigation/destroy)
         todayKey: null,       // current UTC day; changes once a day, not every second
         playerOpen: false,
-        playerStart: 0
+        playerStart: 0,
+        // Served routine content (#203): GET /arena/routines/:id for ch.routine_id
+        servedRoutine: null,
+        routineFailed: false,
+        routineLevel: null
 
       }
     },
@@ -399,8 +414,35 @@
       isRoutine () {
         return isRoutineChallenge(this.ch)
       },
+      isScheduled () {
+        return isScheduledChallenge(this.ch)
+      },
+      schedule () {
+        return (this.ch && this.ch.schedule) || null
+      },
+      // Bundled Mobility for the pre-#203 daily challenges; otherwise the routine
+      // the bot serves for ch.routine_id (null until it has loaded).
       routine () {
+        if (this.ch && this.ch.routine_id) {
+          return fromServedRoutine(this.servedRoutine, { level: this.routineLevel, locale: this.$i18n && this.$i18n.locale })
+        }
         return routineFor(this.ch)
+      },
+      // The language the routine text is in: English (LTR) unless translated.
+      contentLang () {
+        return (this.routine && this.routine.lang) || 'en'
+      },
+      contentDir () {
+        return this.contentLang === 'en' ? 'ltr' : null
+      },
+      // "Mon, Wed, Fri" in the viewer's language (schedule days are UTC weekdays).
+      scheduleDaysLabel () {
+        const days = (this.schedule && Array.isArray(this.schedule.days)) ? this.schedule.days : []
+        const ref = { sun: 4, mon: 5, tue: 6, wed: 7, thu: 8, fri: 9, sat: 10 } // 1970-01-04 was a Sunday
+        const loc = (this.$i18n && this.$i18n.locale) || undefined
+        return days.filter(d => ref[d]).sort((a, b) => ref[a] - ref[b]).map(d => {
+          try { return new Date(Date.UTC(1970, 0, ref[d])).toLocaleDateString(loc, { weekday: 'short', timeZone: 'UTC' }) } catch (e) { return d }
+        }).join(', ')
       },
       recurrenceLabel () {
         // Seasonal = the engine's 14-day cadence; say it plainly on routine pages.
@@ -412,7 +454,7 @@
       routinePrizeText () {
         const threshold = Number(this.ch && this.ch.scoring && this.ch.scoring.threshold) || 0
         const badge = this.offeredBadges.length ? this.badgeLabel(this.offeredBadges[0]) : this.$t('Arena_Routine')
-        return this.$t('Arena_Routine_Prize', { badge, threshold, days: this.windowCells.length })
+        return this.$t(this.isScheduled ? 'Arena_Sessions_Prize' : 'Arena_Routine_Prize', { badge, threshold, days: this.windowCells.length })
       },
       // Day-granular clock for everything routine: it only changes when the UTC
       // day does, so the calendars and standings are not recomputed every second.
@@ -420,8 +462,9 @@
         const day = this.todayKey || utcDay(this.now || Date.now())
         return Date.parse(day) + 12 * 3600000
       },
+      // One cell per UTC day, or per scheduled session on a routine_sessions challenge.
       windowCells () {
-        return dayCells(this.ch && this.ch.window, [], this.clockMs)
+        return routineCells(this.ch, [], this.clockMs)
       },
       myCompletedDays () {
         if (this.checkin && Array.isArray(this.checkin.completed_days)) return this.checkin.completed_days
@@ -429,9 +472,15 @@
         return (p && p.score && Array.isArray(p.score.completed_days)) ? p.score.completed_days : []
       },
       myCells () {
-        return dayCells(this.ch && this.ch.window, this.myCompletedDays, this.clockMs)
+        return routineCells(this.ch, this.myCompletedDays, this.clockMs)
       },
+      // Day n of the window; on a scheduled challenge, the session number of the
+      // latest session on or before today (0 before the first).
       todayIndex () {
+        if (isScheduledChallenge(this.ch)) {
+          const today = utcDay(this.clockMs)
+          return routineCells(this.ch, [], this.clockMs).filter(c => c.day <= today).length
+        }
         return dayIndex(this.ch && this.ch.window, this.clockMs)
       },
       // Derived from the day list, never from a stored flag: a flag fetched before
@@ -443,17 +492,37 @@
         return this.myCompletedDays.length
       },
       myStreak () {
-        return currentStreak(this.myCompletedDays, streakClock(this.ch && this.ch.window, this.clockMs))
+        const sClock = streakClock(this.ch && this.ch.window, this.clockMs)
+        return isScheduledChallenge(this.ch)
+          ? currentSessionStreak(routineCells(this.ch, this.myCompletedDays, this.clockMs), sClock)
+          : currentStreak(this.myCompletedDays, sClock)
       },
       // Days still to do: the rest of the window, plus today while it is not done.
       myDaysLeft () {
         return this.myCells.filter(c => c.state === 'future' || c.state === 'today').length
       },
-      // Check-ins count only inside the window and while the challenge is live.
-      checkinOpen () {
+      // Inside the window and the challenge is live.
+      windowOpen () {
         const w = this.ch && this.ch.window
         const t = this.now || Date.now() // exact time: a window may start mid-day
         return !!(w && this.joinable && Date.parse(w.start) <= t && t < Date.parse(w.end))
+      },
+      // Check-ins count only inside the window, and on a scheduled challenge only on
+      // a session day (the bot refuses the rest).
+      checkinOpen () {
+        const w = this.ch && this.ch.window
+        const t = this.now || Date.now() // exact time: a window may start mid-day
+        const inWindow = !!(w && this.joinable && Date.parse(w.start) <= t && t < Date.parse(w.end))
+        return inWindow && (!isScheduledChallenge(this.ch) || isScheduledDay(this.ch.schedule, t))
+      },
+      // The next session after today, in the viewer's language ("Wed, 6 Jan"), or ''.
+      nextSessionLabel () {
+        const today = utcDay(this.clockMs)
+        const next = this.windowCells.find(c => c.day > today)
+        if (!next) return ''
+        try {
+          return new Date(next.day + 'T00:00:00Z').toLocaleDateString((this.$i18n && this.$i18n.locale) || undefined, { weekday: 'short', day: 'numeric', month: 'short', timeZone: 'UTC' })
+        } catch (e) { return next.day }
       },
       resetTime () {
         return localResetTime(this.clockMs)
@@ -471,7 +540,9 @@
             const days = mine ? this.checkin.completed_days : ((p.score && Array.isArray(p.score.completed_days)) ? p.score.completed_days : [])
             const hasDays = mine || (p.score && Array.isArray(p.score.completed_days))
             const score = hasDays ? days.length : (Number(p.score && p.score.verified) || 0)
-            return { entity: p.entity, score, streak: currentStreak(days, sClock), cells: dayCells(this.ch.window, days, this.clockMs) }
+            const cells = routineCells(this.ch, days, this.clockMs)
+            const streak = isScheduledChallenge(this.ch) ? currentSessionStreak(cells, sClock) : currentStreak(days, sClock)
+            return { entity: p.entity, score, streak, cells }
           })
           .sort((a, b) => (b.score - a.score) || (a.entity < b.entity ? -1 : 1))
         return sharedRanks(rows)
@@ -504,6 +575,10 @@
         this.recording = false
         this.checkinFailed = false
         this.playerOpen = false
+        this.servedRoutine = null
+        this.routineFailed = false
+        this.routineLevel = null
+        this.loadRoutine()
         if (this.isLoggedIn && this.isRoutine) this.loadCheckinStatus()
       }
     },
@@ -517,6 +592,7 @@
       // it a logged-in visitor would see the logged-out UI. Then fetch their AFIT.
       try { await this.$store.dispatch('steemconnect/login') } catch (e) { /* not logged in */ }
       if (this.isLoggedIn) this.loadAfitBalance()
+      this.loadRoutine()
       if (this.isLoggedIn && this.isRoutine) this.loadCheckinStatus()
     },
     methods: {
@@ -528,6 +604,33 @@
       badgeLabel (b) {
         const s = String(b || '').replace(/_?(\d+)d$/, ' $1').replace(/_/g, ' ').trim()
         return s.charAt(0).toUpperCase() + s.slice(1)
+      },
+      doseLabel (m) {
+        return doseText(m, (k, v) => this.$t(k, v))
+      },
+      // Routine content served by the bot for ch.routine_id (#203). The level the
+      // athlete picked is remembered per routine in this browser.
+      async loadRoutine () {
+        const ch = this.ch
+        if (!ch || !ch.routine_id || !isRoutineChallenge(ch)) return
+        const id = ch.routine_id
+        try {
+          const saved = localStorage.getItem('arena_level_' + id)
+          if (saved) this.routineLevel = saved
+        } catch (e) { /* storage blocked: default level */ }
+        try {
+          const res = await fetch(process.env.actiAppUrl + 'arena/routines/' + encodeURIComponent(id))
+          if (!res.ok) throw new Error('HTTP ' + res.status)
+          const json = await res.json()
+          // ignore a late answer for a challenge we have navigated away from
+          if (this.ch && this.ch.routine_id === id) { this.servedRoutine = json; this.routineFailed = false }
+        } catch (e) {
+          if (this.ch && this.ch.routine_id === id) this.routineFailed = true
+        }
+      },
+      setLevel (l) {
+        this.routineLevel = l
+        try { localStorage.setItem('arena_level_' + this.ch.routine_id, l) } catch (e) { /* not remembered */ }
       },
       openPlayer (i) {
         this.playerStart = i || 0
@@ -1008,6 +1111,11 @@
   .arena-move span { color: #6b7280; font-size: 0.88rem; }
   .arena-safety { margin-top: 12px; font-size: 0.92rem; }
   .arena-safety i { color: #c25e00; margin-right: 4px; }
+  .arena-levels { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin: 0 0 12px; }
+  .arena-levels__label { font-weight: 700; font-size: 0.9rem; margin-right: 4px; }
+  .arena-levels__btn { border: 2px solid #e31337; background: #fff; color: #e31337; border-radius: 999px; padding: 4px 14px; font-weight: 700; font-size: 0.88rem; }
+  .arena-levels__btn.is-on { background: #e31337; color: #fff; }
+  .arena-levels__btn:focus-visible { outline: 2px solid #e31337; outline-offset: 2px; }
   .arena-routine-prize { display: flex; gap: 14px; align-items: center; background: #fdecef; border-radius: 14px; padding: 14px 16px; }
   .arena-routine-prize p { margin: 0; }
   .arena-routine-prize__medal { flex: 0 0 48px; height: 48px; border-radius: 50%; background: #e31337; color: #fff; display: flex; align-items: center; justify-content: center; font-size: 1.3rem; }

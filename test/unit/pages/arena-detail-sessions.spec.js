@@ -1,0 +1,104 @@
+import DetailPage from '~/pages/arena/_id.vue'
+
+// Trello #203: a scheduled routine challenge (routine_sessions, Mon/Wed/Fri) whose
+// routine is served by the bot for ch.routine_id.
+const C = DetailPage.computed
+const M = DetailPage.methods
+const t = (k, p) => k + (p ? JSON.stringify(p) : '')
+const HOLD = {
+  id: 'def_hold_strong', state: 'open', routine_id: 'hold_strong_v1', origin_tier: 'official',
+  scoring: { metric: 'routine_sessions', rule: 'threshold', threshold: 10 },
+  schedule: { days: ['mon', 'wed', 'fri'], sessions: 12 },
+  rewards: { afit: 0, badges: ['hold_strong'] },
+  window: { start: '2027-01-04T00:00:00.000Z', end: '2027-02-01T00:00:00.000Z' }
+}
+const SERVED = {
+  id: 'hold_strong_v1', title: 'Hold Strong', minutes: 10, safety: 'Breathe.', default_level: 'standard',
+  art: { base: 'https://actifit.io/img/arena/moves/', moves: {} },
+  levels: {
+    easy: { moves: [{ key: 'plank', name: 'Plank', dose: { type: 'hold', value: 20 }, cues: [] }] },
+    standard: { moves: [{ key: 'plank', name: 'Plank', dose: { type: 'hold', value: 40 }, cues: [] }] }
+  },
+  i18n: {}
+}
+
+describe('pages/arena/_id: scheduled routine challenges (#203)', () => {
+  it('check-ins open only on a session day inside the window', () => {
+    const ctx = now => ({ ch: HOLD, now, joinable: true })
+    expect(C.checkinOpen.call(ctx(Date.parse('2027-01-04T10:00:00Z')))).toBe(true) // Mon
+    expect(C.checkinOpen.call(ctx(Date.parse('2027-01-05T10:00:00Z')))).toBe(false) // Tue
+    expect(C.checkinOpen.call(ctx(Date.parse('2027-01-08T23:59:00Z')))).toBe(true) // Fri
+    expect(C.checkinOpen.call(ctx(Date.parse('2027-02-01T10:00:00Z')))).toBe(false) // after the end (a Mon)
+    expect(C.windowOpen.call(ctx(Date.parse('2027-01-05T10:00:00Z')))).toBe(true)
+  })
+
+  it('cells, session number, streak and next session on a rest day', () => {
+    const clockMs = Date.parse('2027-01-12T12:00:00Z') // Tue
+    const ctx = { ch: HOLD, clockMs, $i18n: { locale: 'en' }, myCompletedDays: ['2027-01-04', '2027-01-06', '2027-01-08', '2027-01-11'] }
+    ctx.windowCells = C.windowCells.call(ctx)
+    expect(ctx.windowCells).toHaveLength(12)
+    expect(C.todayIndex.call(ctx)).toBe(4) // Mon 11 was session 4
+    expect(C.myStreak.call(ctx)).toBe(4)
+    ctx.myCells = C.myCells.call(ctx)
+    expect(C.myDaysLeft.call(ctx)).toBe(8)
+    expect(C.nextSessionLabel.call(ctx)).toMatch(/13/)
+    const last = { ...ctx, clockMs: Date.parse('2027-01-29T12:00:00Z') }
+    last.windowCells = C.windowCells.call(last)
+    expect(C.nextSessionLabel.call(last)).toBe('')
+  })
+
+  it('prize and join copy talk about sessions', () => {
+    const ctx = { ch: HOLD, $t: t, isScheduled: true, offeredBadges: ['hold_strong'], badgeLabel: M.badgeLabel, windowCells: new Array(12) }
+    expect(C.routinePrizeText.call(ctx)).toBe('Arena_Sessions_Prize{"badge":"Hold strong","threshold":10,"days":12}')
+    const days = C.scheduleDaysLabel.call({ schedule: HOLD.schedule, $i18n: { locale: 'en' } })
+    expect(days.split(', ')).toHaveLength(3)
+  })
+
+  it('routine comes from the served payload at the chosen level; none until it loads', () => {
+    const base = { ch: HOLD, $i18n: { locale: 'en' }, routineLevel: null }
+    expect(C.routine.call({ ...base, servedRoutine: null })).toBeNull()
+    expect(C.routine.call({ ...base, servedRoutine: SERVED }).moves[0].dose.value).toBe(40)
+    expect(C.routine.call({ ...base, servedRoutine: SERVED, routineLevel: 'easy' }).moves[0].dose.value).toBe(20)
+  })
+
+  describe('loadRoutine / setLevel', () => {
+    const realFetch = global.fetch
+    afterEach(() => { global.fetch = realFetch; localStorage.clear() })
+
+    it('fetches /arena/routines/:id, restores the remembered level, ignores a late answer', async () => {
+      localStorage.setItem('arena_level_hold_strong_v1', 'easy')
+      global.fetch = jest.fn().mockResolvedValue({ ok: true, json: () => Promise.resolve(SERVED) })
+      const ctx = { ch: HOLD, servedRoutine: null, routineFailed: false, routineLevel: null }
+      await M.loadRoutine.call(ctx)
+      expect(global.fetch.mock.calls[0][0]).toMatch(/arena\/routines\/hold_strong_v1$/)
+      expect(ctx.servedRoutine).toBe(SERVED)
+      expect(ctx.routineLevel).toBe('easy')
+
+      let resolve
+      global.fetch = jest.fn(() => new Promise(r => { resolve = r }))
+      const moved = { ch: HOLD, servedRoutine: null, routineFailed: false, routineLevel: null }
+      const p = M.loadRoutine.call(moved)
+      moved.ch = { ...HOLD, routine_id: 'other_v1' }
+      resolve({ ok: true, json: () => Promise.resolve(SERVED) })
+      await p
+      expect(moved.servedRoutine).toBeNull()
+    })
+
+    it('a failed fetch shows the unavailable note; no routine_id means no fetch', async () => {
+      global.fetch = jest.fn().mockResolvedValue({ ok: false, status: 404 })
+      const ctx = { ch: HOLD, servedRoutine: null, routineFailed: false, routineLevel: null }
+      await M.loadRoutine.call(ctx)
+      expect(ctx.routineFailed).toBe(true)
+      global.fetch = jest.fn()
+      await M.loadRoutine.call({ ch: { ...HOLD, routine_id: undefined } })
+      expect(global.fetch).not.toHaveBeenCalled()
+    })
+
+    it('setLevel remembers the choice per routine', () => {
+      const ctx = { ch: HOLD, routineLevel: null }
+      M.setLevel.call(ctx, 'easy')
+      expect(ctx.routineLevel).toBe('easy')
+      expect(localStorage.getItem('arena_level_hold_strong_v1')).toBe('easy')
+    })
+  })
+})

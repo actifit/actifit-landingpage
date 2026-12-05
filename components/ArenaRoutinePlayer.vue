@@ -20,15 +20,40 @@
         </picture>
       </div>
 
-      <!-- routine content is English for now: keep it LTR inside RTL pages -->
-      <div class="rp__content" dir="ltr" lang="en">
+      <!-- English routine text stays LTR inside RTL pages; a translated routine
+           (served by the bot, #203) follows the page direction -->
+      <div class="rp__content" :dir="lang === 'en' ? 'ltr' : null" :lang="lang">
         <p class="rp__focus">{{ move.focus }}</p>
         <h2 class="rp__name">{{ move.name }}</h2>
-        <p class="rp__reps">{{ move.reps }}</p>
+        <p class="rp__reps">{{ doseLabel }}</p>
+      </div>
+
+      <!-- Hold timer: for a timed hold (dose.type 'hold'). Counts down the hold,
+           then the rest between sets; the athlete starts each set. -->
+      <div v-if="isHold" class="rp__timer">
+        <p class="rp__timer-phase">
+          <template v-if="phase === 'rest'">{{ $t('Arena_Timer_Rest') }}</template>
+          <template v-else-if="sets > 1">{{ $t('Arena_Timer_Set', { n: Math.min(set, sets), total: sets }) }}</template>
+        </p>
+        <p class="rp__timer-left" :class="{ 'is-rest': phase === 'rest' }" aria-live="off">{{ secondsLeft }}<small>s</small></p>
+        <p class="sr-only" aria-live="polite">{{ timerAnnouncement }}</p>
+        <div class="rp__timer-actions">
+          <button v-if="(!running || phase === 'rest') && phase !== 'done'" type="button" class="rp__timer-btn" @click="startTimer">
+            <i class="fas fa-play" aria-hidden="true"></i> {{ phase === 'rest' ? $t('Arena_Timer_Skip_Rest') : $t('Arena_Timer_Start') }}
+          </button>
+          <button v-else-if="running" type="button" class="rp__timer-btn" @click="pauseTimer">
+            <i class="fas fa-pause" aria-hidden="true"></i> {{ $t('Arena_Timer_Pause') }}
+          </button>
+          <p v-else class="rp__timer-done"><i class="fas fa-check" aria-hidden="true"></i> {{ $t('Arena_Timer_Done') }}</p>
+          <button v-if="phase !== 'hold' || running || secondsLeft !== holdSeconds || set > 1" type="button" class="rp__timer-reset" @click="resetTimer">{{ $t('Arena_Timer_Reset') }}</button>
+        </div>
+      </div>
+
+      <div class="rp__content" :dir="lang === 'en' ? 'ltr' : null" :lang="lang">
         <ul class="rp__cues">
           <li v-for="c in move.cues" :key="c">{{ c }}</li>
         </ul>
-        <p class="rp__safety"><i class="fas fa-exclamation-triangle" aria-hidden="true"></i> {{ routine.safety }}</p>
+        <p v-if="routine.safety" class="rp__safety"><i class="fas fa-exclamation-triangle" aria-hidden="true"></i> {{ routine.safety }}</p>
       </div>
 
       <div class="rp__actions">
@@ -50,7 +75,7 @@
 </template>
 
 <script>
-  import { moveArtUrl, moveLoopUrl } from '~/utils/arenaRoutine'
+  import { moveArtUrl, moveLoopUrl, doseText } from '~/utils/arenaRoutine'
 
   // Guided routine player (Trello #189, design "Mobile 2"). Purely client-side:
   // stepping through moves records nothing. On the last move the primary button
@@ -62,18 +87,39 @@
       canCheckIn: { type: Boolean, default: false }
     },
     data () {
-      return { index: Math.min(Math.max(this.startIndex, 0), this.routine.moves.length - 1) }
+      return {
+        index: Math.min(Math.max(this.startIndex, 0), this.routine.moves.length - 1),
+        // hold timer state (timed holds only)
+        phase: 'hold',     // 'hold' | 'rest' | 'done'
+        set: 1,
+        running: false,
+        secondsLeft: 0,
+        endsAt: 0,
+        timer: null,
+        timerAnnouncement: ''
+      }
     },
     computed: {
       moves () { return this.routine.moves },
       move () { return this.moves[this.index] },
       isLast () { return this.index === this.moves.length - 1 },
+      lang () { return this.routine.lang || 'en' },
+      doseLabel () { return doseText(this.move, (k, v) => this.$t(k, v)) },
+      isHold () { return !!(this.move.dose && this.move.dose.type === 'hold' && this.move.dose.value > 0) },
+      holdSeconds () { return this.isHold ? this.move.dose.value : 0 },
+      sets () { return (this.move.dose && this.move.dose.sets > 1) ? this.move.dose.sets : 1 },
+      restSeconds () { return (this.move.dose && this.move.dose.rest_s >= 0) ? this.move.dose.rest_s : 0 },
       minutesLeft () {
         const per = this.routine.minutes / this.moves.length
         return Math.max(1, Math.round(per * (this.moves.length - this.index)))
       }
     },
+    watch: {
+      // a new move starts with a fresh timer
+      index () { this.resetTimer() }
+    },
     created () {
+      this.secondsLeft = this.holdSeconds
       // remember what had focus so closing returns the user there
       this.opener = (typeof document !== 'undefined') ? document.activeElement : null
     },
@@ -84,10 +130,67 @@
       if (this.$refs.dialog) this.$refs.dialog.focus()
     },
     beforeDestroy () {
+      this.stopTick()
       if (this.$el && this.$el.parentNode) this.$el.parentNode.removeChild(this.$el)
       if (this.opener && typeof this.opener.focus === 'function' && document.body.contains(this.opener)) this.opener.focus()
     },
     methods: {
+      // Wall-clock based, so a throttled background tab still ends on time.
+      startTimer () {
+        if (this.phase === 'rest') { this.beginSet(); return }
+        this.running = true
+        this.endsAt = Date.now() + this.secondsLeft * 1000
+        this.stopTick()
+        this.timer = setInterval(this.tick, 250)
+      },
+      pauseTimer () {
+        this.running = false
+        this.stopTick()
+      },
+      resetTimer () {
+        this.stopTick()
+        this.running = false
+        this.phase = 'hold'
+        this.set = 1
+        this.secondsLeft = this.holdSeconds
+        this.timerAnnouncement = ''
+      },
+      beginSet () {
+        this.stopTick()
+        this.phase = 'hold'
+        this.secondsLeft = this.holdSeconds
+        this.startTimer()
+      },
+      stopTick () {
+        if (this.timer) clearInterval(this.timer)
+        this.timer = null
+      },
+      tick () {
+        const left = Math.max(0, Math.ceil((this.endsAt - Date.now()) / 1000))
+        this.secondsLeft = left
+        if (left > 0) return
+        this.stopTick()
+        try { if (typeof navigator !== 'undefined' && navigator.vibrate) navigator.vibrate(200) } catch (e) { /* no vibration */ }
+        if (this.phase === 'rest') { this.beginSet(); return }
+        if (this.set < this.sets) {
+          this.set++
+          this.timerAnnouncement = this.$t('Arena_Timer_Rest')
+          if (this.restSeconds > 0) {
+            this.phase = 'rest'
+            this.secondsLeft = this.restSeconds
+            this.endsAt = Date.now() + this.restSeconds * 1000
+            this.timer = setInterval(this.tick, 250)
+          } else {
+            this.running = false
+            this.phase = 'hold'
+            this.secondsLeft = this.holdSeconds
+          }
+          return
+        }
+        this.running = false
+        this.phase = 'done'
+        this.timerAnnouncement = this.$t('Arena_Timer_Done')
+      },
       artUrl: moveArtUrl,
       loopUrl: moveLoopUrl,
       // aria-modal: keep Tab / Shift+Tab inside the dialog
@@ -142,6 +245,16 @@
   .rp__reps { font-weight: 700; margin: 0 0 10px; }
   .rp__cues { padding-left: 20px; color: #333; margin-bottom: 12px; }
   .rp__cues li { margin-bottom: 4px; }
+  .rp__timer { background: #f6f7f9; border-radius: 14px; padding: 12px; text-align: center; margin: 0 0 12px; }
+  .rp__timer-phase { min-height: 1.2em; margin: 0; font-weight: 700; color: #4a4f5a; font-size: 0.9rem; }
+  .rp__timer-left { font-size: 2.6rem; font-weight: 800; margin: 0; font-variant-numeric: tabular-nums; color: #e31337; }
+  .rp__timer-left.is-rest { color: #4a4f5a; }
+  .rp__timer-left small { font-size: 1rem; margin-left: 2px; }
+  .rp__timer-actions { display: flex; justify-content: center; align-items: center; gap: 10px; }
+  .rp__timer-btn { border: 2px solid #e31337; background: #e31337; color: #fff; border-radius: 12px; padding: 8px 18px; font-weight: 700; }
+  .rp__timer-reset { border: 0; background: none; color: #4a4f5a; text-decoration: underline; padding: 8px 4px; }
+  .rp__timer-done { margin: 0; font-weight: 700; color: #1d7a3a; }
+  .rp__timer-btn:focus-visible, .rp__timer-reset:focus-visible { outline: 2px solid #e31337; outline-offset: 2px; }
   .rp__safety { background: #fff4d6; border-radius: 12px; padding: 10px 12px; margin: 0 0 16px; font-size: 0.92rem; }
   .rp__safety i { color: #c25e00; margin-right: 4px; }
   .rp__actions { display: flex; gap: 10px; position: sticky; bottom: -20px; background: #fff; padding: 10px 0 4px; }

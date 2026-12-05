@@ -502,7 +502,7 @@
                     <div class="badge-title"><i class="fas fa-trophy" aria-hidden="true"></i> {{ $t('arena_badges_title') }}</div>
                     <div class="arena-badge-grid">
                       <a v-for="(b, i) in arenaBadges" :key="'ab-' + i" :href="'/arena/' + b.challenge_id" class="arena-badge-earned">
-                        <span class="arena-badge-earned__medal"><i class="fas fa-medal" aria-hidden="true"></i></span>
+                        <span class="arena-badge-earned__medal"><img v-if="/^[a-z0-9_]{1,60}$/.test(b.badge) && !missingBadgeArt[b.badge]" class="arena-badge-earned__img" :src="'/img/badges/' + b.badge + '.png'" alt="" loading="lazy" @error="$set(missingBadgeArt, b.badge, true)"><i v-else class="fas fa-medal" aria-hidden="true"></i></span>
                         <span class="arena-badge-earned__name">{{ b.badge }}</span>
                         <span class="arena-badge-earned__meta">{{ b.title }}<template v-if="b.rank"> · #{{ b.rank }}</template></span>
                         <span v-if="b.origin_tier !== 'official'" class="arena-badge-earned__tag" :title="$t('Arena_Badge_Community_Note')">{{ $t('Arena_Badge_Community') }}</span>
@@ -615,6 +615,7 @@ export default {
     return {
       activeTab: 'about',
       arenaBadges: [], // collectible badges earned in The Arena (GET /arena/badges/:user)
+      missingBadgeArt: {}, // arena badge ids with no /img/badges/<id>.png: show the medal icon
       showModal: false,
       report: '',
       displayUser: '',
@@ -2523,6 +2524,7 @@ html.dark-mode .text-dark {
 .arena-badge-earned:hover,
 .arena-badge-earned:focus { transform: translateY(-3px); background: rgba(255, 255, 255, 0.28); color: #fff; text-decoration: none; }
 .arena-badge-earned__medal { font-size: 1.7rem; color: #ffd54a; margin-bottom: 6px; }
+.arena-badge-earned__img { width: 56px; height: 56px; display: block; }
 .arena-badge-earned__name { font-weight: 700; font-size: 0.95rem; line-height: 1.2; }
 .arena-badge-earned__meta { font-size: 0.75rem; opacity: 0.85; margin-top: 4px; }
 .arena-badge-earned__tag {
