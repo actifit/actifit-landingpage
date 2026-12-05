@@ -186,7 +186,7 @@ module.exports = {
   Arena_Timer_Switch: "Cambia de lado",
   Arena_Timer_Side: "Lado {n} de 2",
   Arena_Session_Closes: "La sesión de hoy cierra a las {time}. Una sesión perdida no se puede recuperar al día siguiente.",
-  Arena_Checkin_Paused: "El check-in se pausa en el último minuto antes de las 00:00 UTC · vuelve a las {time}",
+  Arena_Session_Closed: "El check-in de la sesión de hoy ya cerró.",
   Arena_You: "tú",
   Savings: "Ahorros",
   loading_hive_engine_balances: "Cargando saldos de tokens de Hive-Engine...",

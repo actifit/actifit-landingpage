@@ -30,8 +30,7 @@
 
       <!-- Hold timer: for a timed hold (dose.type 'hold'). Same plan on web,
            Android and iOS (#203): a per-side hold is side 1, a 5 s switch, side 2;
-           after a rest the next set starts by itself; with no rest it waits for
-           Start. -->
+           the next set starts by itself, after the rest if there is one. -->
       <div v-if="isHold" class="rp__timer">
         <p class="rp__timer-phase">{{ phaseLabel }}</p>
         <p class="rp__timer-left" :class="{ 'is-rest': phase === 'rest' || phase === 'switch' }" aria-live="off">{{ secondsLeft }}<small>s</small></p>
@@ -221,11 +220,7 @@
             this.endsAt = Date.now() + this.restSeconds * 1000
             this.timer = setInterval(this.tick, 250)
           } else {
-            this.running = false
-            this.phase = 'hold'
-            this.secondsLeft = this.holdSeconds
-            this.leftMs = this.holdSeconds * 1000
-            this.timerAnnouncement = this.$t('Arena_Timer_Set', { n: this.set, total: this.sets })
+            this.beginSet() // no rest: straight into the next set (announced)
           }
           return
         }

@@ -101,15 +101,14 @@ describe('components/ArenaRoutinePlayer hold timer (#203)', () => {
     w.destroy()
   })
 
-  it('review: no rest → the next set waits for Start and is announced; a level change resets the timer', async () => {
+  it('parity: no rest → the next set starts by itself and is announced; a level change resets the timer', async () => {
     const noRest = { ...routine, moves: [{ ...routine.moves[0], dose: { type: 'hold', value: 2, sets: 2, rest_s: 0 } }] }
     const w = make({ routine: noRest })
     await w.find('.rp__timer-btn').trigger('click')
     await advance(w, 2000)
-    expect(w.vm.running).toBe(false)
+    expect(w.vm.running).toBe(true)
     expect(w.find('.rp__timer-phase').text()).toBe('Arena_Timer_Set{"n":2,"total":2}')
     expect(w.vm.timerAnnouncement).toBe('Arena_Timer_Set{"n":2,"total":2}')
-    await w.find('.rp__timer-btn').trigger('click')
     await advance(w, 1000)
     await w.setProps({ routine: { ...noRest, moves: [{ ...noRest.moves[0], dose: { type: 'hold', value: 9 } }] } })
     expect(w.vm.running).toBe(false)

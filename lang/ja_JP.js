@@ -186,7 +186,7 @@ module.exports = {
   Arena_Timer_Switch: "反対側へ",
   Arena_Timer_Side: "{n} / 2 側",
   Arena_Session_Closes: "今日のセッションは {time} に締め切られます。逃したセッションを翌日に取り戻すことはできません。",
-  Arena_Checkin_Paused: "00:00 UTC 前の最後の1分間はチェックインを停止します · {time} に再開",
+  Arena_Session_Closed: "今日のセッションのチェックインは締め切られました。",
   Arena_You: "あなた",
   Savings: "セービング",
   top_hive_holders_title: "HIVE保有者ランキング",

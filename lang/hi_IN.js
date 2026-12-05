@@ -186,7 +186,7 @@ module.exports = {
   Arena_Timer_Switch: "तरफ़ बदलें",
   Arena_Timer_Side: "तरफ़ {n} / 2",
   Arena_Session_Closes: "आज का सत्र {time} पर बंद होगा। छूटा हुआ सत्र अगले दिन पूरा नहीं किया जा सकता।",
-  Arena_Checkin_Paused: "00:00 UTC से पहले के आख़िरी मिनट में चेक-इन रुके रहते हैं · {time} पर फिर खुलेंगे",
+  Arena_Session_Closed: "आज के सत्र के चेक-इन बंद हो गए हैं।",
   Arena_You: "आप",
   Savings: "बचत",
   top_hive_holders_title: "शीर्ष HIVE धारक",

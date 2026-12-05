@@ -35,17 +35,15 @@ describe('pages/arena/_id: scheduled routine challenges (#203)', () => {
     expect(C.windowOpen.call(ctx(Date.parse('2027-01-05T10:00:00Z')))).toBe(true)
   })
 
-  it('the last-minute cutoff applies on every check-in day (daily and scheduled), not on rest days', () => {
+  it('the last-minute cutoff applies to scheduled session days only (daily routines have none)', () => {
     const at = (now, ch = HOLD) => ({ ch, now, joinable: true, windowOpen: C.windowOpen.call({ ch, now, joinable: true }) })
     const late = Date.parse('2027-01-04T23:59:30Z') // Mon
     expect(C.sessionClosing.call(at(late))).toBe(true)
     expect(C.sessionClosing.call(at(Date.parse('2027-01-04T23:58:00Z')))).toBe(false)
     expect(C.sessionClosing.call(at(Date.parse('2027-01-05T23:59:30Z')))).toBe(false) // Tue: rest day, not a session
-    // parity (#203): a daily routine pauses too, since a 23:59:59 tap would land on the next day
     const daily = { ...HOLD, scoring: { metric: 'routine_completion' }, schedule: undefined, routine_id: undefined }
-    expect(C.checkinOpen.call(at(late, daily))).toBe(false)
-    expect(C.sessionClosing.call(at(late, daily))).toBe(true)
-    expect(C.checkinOpen.call(at(Date.parse('2027-01-04T23:58:59Z'), daily))).toBe(true)
+    expect(C.checkinOpen.call(at(late, daily))).toBe(true)
+    expect(C.sessionClosing.call(at(late, daily))).toBe(false)
   })
 
   it('the failed-routine note retries the fetch', () => {

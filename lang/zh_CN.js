@@ -186,7 +186,7 @@ module.exports = {
   Arena_Timer_Switch: "换边",
   Arena_Timer_Side: "第 {n} 侧，共 2 侧",
   Arena_Session_Closes: "今天的训练在 {time} 截止。错过的训练不能在第二天补做。",
-  Arena_Checkin_Paused: "UTC 00:00 前最后一分钟暂停打卡 · {time} 恢复",
+  Arena_Session_Closed: "今天训练的打卡已截止。",
   Arena_You: "你",
   Savings: "储蓄",
   top_hive_holders_title: "HIVE 持仓榜",

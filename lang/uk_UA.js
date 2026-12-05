@@ -186,7 +186,7 @@ module.exports = {
   Arena_Timer_Switch: "Змініть бік",
   Arena_Timer_Side: "Бік {n} з 2",
   Arena_Session_Closes: "Сьогоднішнє заняття закривається о {time}. Пропущене заняття не можна надолужити наступного дня.",
-  Arena_Checkin_Paused: "Відмітки призупинено в останню хвилину перед 00:00 UTC · знову о {time}",
+  Arena_Session_Closed: "Відмітки для сьогоднішнього заняття закрито.",
   Arena_You: "ви",
   Savings: "Накопичення",
   top_hive_holders_title: "Топ власників HIVE",

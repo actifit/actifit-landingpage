@@ -109,7 +109,7 @@ module.exports = {
   Arena_Timer_Switch: "Switch sides",
   Arena_Timer_Side: "Side {n} of 2",
   Arena_Session_Closes: "Today's session closes at {time}. A missed session can't be made up the next day.",
-  Arena_Checkin_Paused: "Check-ins pause in the last minute before 00:00 UTC · back at {time}",
+  Arena_Session_Closed: "Check-ins for today's session have closed.",
   Arena_You: 'you',
   Arena_Create: 'Create a challenge',
   Arena_Create_Subtitle: 'Set up your own fitness challenge — reward players with a badge, or fund an AFIT prize from your own balance.',

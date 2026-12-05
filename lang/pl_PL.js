@@ -186,7 +186,7 @@ module.exports = {
   Arena_Timer_Switch: "Zmień stronę",
   Arena_Timer_Side: "Strona {n} z 2",
   Arena_Session_Closes: "Dzisiejsza sesja kończy się o {time}. Pominiętej sesji nie można nadrobić następnego dnia.",
-  Arena_Checkin_Paused: "Meldowanie wstrzymane w ostatniej minucie przed 00:00 UTC · wraca o {time}",
+  Arena_Session_Closed: "Meldowanie się na dzisiejszą sesję jest już zamknięte.",
   Arena_You: "ty",
   Savings: "Oszczędności",
   top_hive_holders_title: "Najwięksi posiadacze HIVE",

@@ -186,7 +186,7 @@ module.exports = {
   Arena_Timer_Switch: "Taraf değiştir",
   Arena_Timer_Side: "Taraf {n}/2",
   Arena_Session_Closes: "Bugünkü seans {time} saatinde kapanır. Kaçırılan seans ertesi gün telafi edilemez.",
-  Arena_Checkin_Paused: "Check-in, 00:00 UTC'den önceki son dakikada duraklar · {time} itibarıyla açılır",
+  Arena_Session_Closed: "Bugünkü seansın check-in'i kapandı.",
   Arena_You: "sen",
   Savings: "Birikimler",
   top_hive_holders_title: "En İyi HIVE Sahipleri",
