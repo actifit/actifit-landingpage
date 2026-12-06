@@ -84,7 +84,7 @@
               </ol>
               <p v-if="routine.safety" class="arena-safety"><i class="fas fa-exclamation-triangle" aria-hidden="true"></i> <span :dir="contentDir" :lang="contentLang">{{ routine.safety }}</span></p>
             </section>
-            <section v-else-if="isRoutine && ch.routine_id && routineFailed" class="arena-block">
+            <section v-else-if="isRoutine && ch.routine_id && routineFailed" class="arena-block" role="status">
               <button type="button" class="arena-routine-retry" @click="retryRoutine">
                 <i class="fas fa-redo" aria-hidden="true"></i> {{ $t('Arena_Routine_Unavailable') }}
               </button>
@@ -199,11 +199,14 @@
                 <div><b>{{ myDaysLeft }}</b><span>{{ isScheduled ? $t('Arena_Sessions_Left') : (checkedInToday ? $t('Arena_Days_To_Go') : $t('Arena_Days_Left')) }}</span></div>
               </div>
 
-              <template v-if="checkinOpen">
-                <button v-if="recording" type="button" class="arena-checkin is-recording" disabled>
-                  <i class="fas fa-circle-notch fa-spin" aria-hidden="true"></i> {{ $t('Arena_Recording') }}
-                </button>
-                <template v-else-if="checkedInToday">
+              <!-- a check-in that failed after the session closed must still be reported -->
+              <p v-if="checkinFailed && !recording && !checkinOpen" class="arena-checkin-error" role="alert"><i class="fas fa-exclamation-triangle" aria-hidden="true"></i> {{ $t('Arena_Checkin_Failed') }}</p>
+              <!-- a check-in still confirming keeps its spinner even if the session closes meanwhile -->
+              <button v-if="recording" type="button" class="arena-checkin is-recording" disabled>
+                <i class="fas fa-circle-notch fa-spin" aria-hidden="true"></i> {{ $t('Arena_Recording') }}
+              </button>
+              <template v-else-if="checkinOpen">
+                <template v-if="checkedInToday">
                   <p class="arena-checkin is-done"><i class="fas fa-check" aria-hidden="true"></i> {{ $t('Arena_Done_Today') }}</p>
                   <p v-if="isScheduled" class="arena-progress__hint">{{ nextSessionLabel ? $t('Arena_Next_Session', { date: nextSessionLabel }) : $t('Arena_Last_Session_Done') }}</p>
                   <p v-else class="arena-progress__hint">{{ $t('Arena_Next_Checkin', { time: '\u2068' + resetTime + '\u2069' }) }}</p>

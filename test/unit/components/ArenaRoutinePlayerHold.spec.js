@@ -132,6 +132,8 @@ describe('components/ArenaRoutinePlayer hold timer (#203)', () => {
     expect(w.find('.rp__timer-phase').text()).toBe('Arena_Timer_Rest')
     await advance(w, 2000)
     expect(w.find('.rp__timer-phase').text()).toBe('Arena_Timer_Set{"n":2,"total":2} · Arena_Timer_Side{"n":1}')
+    // review: the new set announces its side too
+    expect(w.vm.timerAnnouncement).toBe('Arena_Timer_Set{"n":2,"total":2} · Arena_Timer_Side{"n":1}')
     await advance(w, 3000) // side 1
     await advance(w, 5000) // switch
     await advance(w, 3000) // side 2

@@ -178,7 +178,8 @@
         this.side = 1
         this.secondsLeft = this.holdSeconds
         this.leftMs = this.holdSeconds * 1000
-        if (this.sets > 1) this.timerAnnouncement = this.$t('Arena_Timer_Set', { n: this.set, total: this.sets })
+        // same text as the visible phase label, e.g. "Set 2 of 3 · Side 1"
+        if (this.sets > 1) this.timerAnnouncement = this.phaseLabel
         this.startTimer()
       },
       stopTick () {
