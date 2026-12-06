@@ -74,25 +74,157 @@ export const MOBILITY_ROUTINE = {
   ]
 }
 
-// Still frame (used when the viewer asks for reduced motion).
+// Still frame (used when the viewer asks for reduced motion). A routine served by
+// the bot (Trello #203) carries its own art URLs; the bundled one uses our files.
 export function moveArtUrl (move) {
-  return '/img/arena/moves/' + move.key + '.svg'
+  return (move.art && move.art.still) || '/img/arena/moves/' + move.key + '.svg'
 }
 
 // Animated loop of the move (animated WebP, ~4 s), so people see how it is done.
 // size 'sm' = 168 px for the 84 px move cards; default 360 px for the player.
 export function moveLoopUrl (move, size) {
+  if (move.art) return (size === 'sm' ? move.art.loop_sm : move.art.loop) || move.art.still
   return '/img/arena/moves/' + move.key + (size === 'sm' ? '-sm' : '') + '.webp'
 }
 
-/** True when the challenge is scored by self-reported daily check-ins. */
+// routine_completion: one check-in per UTC day. routine_sessions (Trello #203):
+// check-ins only on the challenge's scheduled UTC weekdays (e.g. Mon/Wed/Fri).
+const ROUTINE_METRICS = ['routine_completion', 'routine_sessions']
+
+/** True when the challenge is scored by self-reported check-ins. */
 export function isRoutineChallenge (ch) {
-  return !!(ch && ch.scoring && ch.scoring.metric === 'routine_completion')
+  return !!(ch && ch.scoring && ROUTINE_METRICS.includes(ch.scoring.metric))
 }
 
-/** The routine content for a challenge (only the mobility routine exists today). */
+/** True for a scheduled routine challenge (check-ins on set weekdays only). */
+export function isScheduledChallenge (ch) {
+  return !!(ch && ch.scoring && ch.scoring.metric === 'routine_sessions')
+}
+
+/**
+ * The BUNDLED routine for a challenge: the 14-Day Mobility routine for a daily
+ * routine challenge that names no routine_id (the challenges live before #203).
+ * A challenge with a routine_id gets its content from the bot instead
+ * (fromServedRoutine), so this returns null for it.
+ */
 export function routineFor (ch) {
-  return isRoutineChallenge(ch) ? MOBILITY_ROUTINE : null
+  if (!isRoutineChallenge(ch) || ch.routine_id) return null
+  return isScheduledChallenge(ch) ? null : MOBILITY_ROUTINE
+}
+
+export const LEVEL_ORDER = ['easy', 'standard', 'hard']
+
+/**
+ * GET /arena/routines/:id payload → the shape the page and player use:
+ * { id, title, minutes, safety, lang, levels, level, moves: [{ key, name, focus,
+ * dose, cues, art }] }. `level` falls back to the routine's default_level, and
+ * text comes from i18n[locale] field by field, else the English base. `lang` is
+ * the language the text is in, so the page can mark it (lang/dir). Pure.
+ */
+export function fromServedRoutine (served, opts = {}) {
+  if (!served || typeof served !== 'object' || !served.levels) return null
+  const levels = LEVEL_ORDER.filter(l => served.levels[l] && Array.isArray(served.levels[l].moves) && served.levels[l].moves.length)
+  if (!levels.length) return null
+  const level = levels.includes(opts.level) ? opts.level : (levels.includes(served.default_level) ? served.default_level : levels[0])
+  const found = (served.i18n && opts.locale && served.i18n[opts.locale]) || null
+  const moves = served.levels[level].moves
+  // Use a translation only when it covers everything shown (title, safety, and
+  // every move's name, focus and cues); a half-translated routine would mark
+  // English text with the wrong language and direction.
+  const complete = t => !!t && !!t.title && (!served.safety || !!t.safety) && moves.every(m => {
+    const x = (t.moves || {})[m.key] || {}
+    return x.name && (!m.focus || x.focus) && (!(m.cues || []).length || (Array.isArray(x.cues) && x.cues.length))
+  })
+  const tr = complete(found) ? found : null
+  const mt = (tr && tr.moves) || {}
+  const art = (served.art && served.art.moves) || {}
+  return {
+    id: served.id,
+    title: (tr && tr.title) || served.title,
+    minutes: served.minutes,
+    safety: (tr && tr.safety) || served.safety,
+    lang: tr ? opts.locale : 'en',
+    levels,
+    level,
+    moves: moves.map(m => {
+      const t = mt[m.key] || {}
+      return {
+        key: m.key,
+        name: t.name || m.name,
+        focus: t.focus || m.focus,
+        dose: m.dose,
+        cues: (Array.isArray(t.cues) && t.cues.length) ? t.cues : (m.cues || []),
+        art: art[m.key] || null
+      }
+    })
+  }
+}
+
+/**
+ * Display text for a move's amount: the bundled routine's `reps` string, or the
+ * served routine's `dose` ({ type: 'reps'|'hold', value, per_side, sets }) through
+ * the page's translator `t`. Pure.
+ */
+export function doseText (move, t) {
+  if (move && move.reps) return move.reps
+  const d = move && move.dose
+  if (!d) return ''
+  const one = d.type === 'hold'
+    ? t(d.per_side ? 'Arena_Dose_Hold_Side' : 'Arena_Dose_Hold', { n: d.value })
+    : t(d.per_side ? 'Arena_Dose_Reps_Side' : 'Arena_Dose_Reps', { n: d.value })
+  return d.sets > 1 ? t('Arena_Dose_Sets', { sets: d.sets, dose: one }) : one
+}
+
+// UTC weekday names, indexed like Date.getUTCDay() (same as the bot).
+const WEEKDAYS = ['sun', 'mon', 'tue', 'wed', 'thu', 'fri', 'sat']
+
+/** True when the UTC day of `ms` is one of the schedule's weekdays. */
+export function isScheduledDay (schedule, ms) {
+  const days = schedule && schedule.days
+  return Array.isArray(days) && Number.isFinite(ms) && days.includes(WEEKDAYS[new Date(ms).getUTCDay()])
+}
+
+/**
+ * dayCells for a scheduled challenge: only the session days, numbered 1..N
+ * (session number, not day of the window). Same states as dayCells.
+ */
+export function sessionCells (win, schedule, completedDays, nowMs) {
+  return dayCells(win, completedDays, nowMs)
+    .filter(c => isScheduledDay(schedule, Date.parse(c.day)))
+    .map((c, i) => ({ ...c, n: i + 1 }))
+}
+
+// Check-ins on a SCHEDULED challenge close this long before 00:00 UTC on a session
+// day: a tap in the last minute could be indexed in the next (rest) day's block,
+// which the bot refuses. Daily routines have no cutoff. Same rule on web, Android
+// and iOS (Trello #203 parity).
+export const SESSION_CUTOFF_MS = 60 * 1000
+
+/** True in the last SESSION_CUTOFF_MS before the next 00:00 UTC. */
+export function inSessionCutoff (nowMs) {
+  return Number.isFinite(nowMs) && (Math.floor(nowMs / DAY_MS) + 1) * DAY_MS - nowMs <= SESSION_CUTOFF_MS
+}
+
+/** The page's cells for a routine challenge: one per UTC day, or one per
+ *  scheduled session on a routine_sessions challenge. */
+export function routineCells (ch, completedDays, nowMs) {
+  const win = ch && ch.window
+  return isScheduledChallenge(ch) ? sessionCells(win, ch.schedule, completedDays, nowMs) : dayCells(win, completedDays, nowMs)
+}
+
+/**
+ * Current run of consecutive completed SESSIONS (Mon → Wed → Fri), ending at the
+ * latest session on or before today; a session today that isn't done yet doesn't
+ * break it (it is still open). `cells` come from sessionCells.
+ */
+export function currentSessionStreak (cells, nowMs) {
+  const today = utcDay(nowMs)
+  const past = (Array.isArray(cells) ? cells : []).filter(c => c.day <= today)
+  let i = past.length - 1
+  if (i >= 0 && past[i].day === today && past[i].state !== 'done') i--
+  let n = 0
+  for (; i >= 0 && past[i].state === 'done'; i--) n++
+  return n
 }
 
 /** UTC day key (YYYY-MM-DD) for an epoch-ms instant. */
