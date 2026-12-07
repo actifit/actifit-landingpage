@@ -42,6 +42,17 @@ describe('pages/_username badges: claim nudge', () => {
     expect(C.claimableCount.call({ ...c, familyClaimable: 3 })).toBe(5)
   })
 
+  it('review: no activity levels are counted before the rewarded-report count loads, or if it fails', () => {
+    for (const count of ['', null, undefined, 'n/a']) {
+      const c = ctx({ rewardedPostCount: count })
+      expect(c.getUserActivityLevel()).toBe(0)
+      expect(c.legacyClaimable).toBe(0)
+      expect(c.badgeClaimable('rewarded_activity_lev_1')).toBe(false)
+    }
+    expect(ctx({ rewardedPostCount: 0 }).getUserActivityLevel()).toBe(0)
+    expect(ctx({ rewardedPostCount: '1200' }).getUserActivityLevel()).toBe(10)
+  })
+
   it('nothing to claim once claimed; visitors never see a count', () => {
     const done = ctx({ isoParticipant: [{}], userBadges: [{ user: 'alice', badge: 'iso' }] })
     expect(done.legacyClaimable).toBe(0)

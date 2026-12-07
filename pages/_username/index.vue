@@ -78,7 +78,7 @@
             <button @click="activeTab = 'community'" :class="{ active: activeTab === 'community' }">{{ $t('Community') }}</button>
             <button @click="activeTab = 'wallet'" :class="{ active: activeTab === 'wallet' }">{{ $t('Wallet') }}</button>
             <button @click="activeTab = 'badges'" :class="{ active: activeTab === 'badges' }">
-              {{ $t('Badges') }}<span v-if="claimableCount" class="tab-claim-count" :aria-label="$t('Badges_to_claim', { n: claimableCount })">{{ claimableCount }}</span>
+              {{ $t('Badges') }}<template v-if="claimableCount"><span class="tab-claim-count" aria-hidden="true">{{ claimableCount }}</span><span class="sr-only">{{ $t('Badges_to_claim', { n: claimableCount }) }}</span></template>
             </button>
           </div>
 
@@ -1808,7 +1808,11 @@ export default {
       }
     },
     getUserActivityLevel() {
-      return this.calcScore(this.rewarded_posts_rules, this.rewardedPostCount)
+      // until /userRewardedPostCount answers (or if it fails) the count is '':
+      // calcScore would read that as the top level, so it is level 0 instead
+      const count = this.rewardedPostCount
+      if (count === '' || count === null || count === undefined || !Number.isFinite(Number(count))) return 0
+      return this.calcScore(this.rewarded_posts_rules, count)
     },
     onBadgeFamilyClaimed(entry) {
       if (!this.userHasBadge(entry.badge)) this.userBadges.push(entry);
@@ -2536,7 +2540,7 @@ html.dark-mode .text-dark {
     margin-left: 6px;
     padding: 0 6px;
     border-radius: 999px;
-    background: #ff112d;
+    background: #c8001c; /* white text passes AA */
     color: #fff;
     font-size: 0.75rem;
     font-weight: 700;
