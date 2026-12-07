@@ -586,6 +586,8 @@ const hsc = new SSC(process.env.hiveEngineRpc);
 import NotifyModal from '~/components/NotifyModal'
 import BadgeFamilies from '~/components/BadgeFamilies'
 import { activityLevelTarget, activityClaimedLevel } from '~/utils/badgeClaims'
+
+const PROFILE_TABS = ['about', 'fitness', 'community', 'wallet', 'badges']
 import Lodash from 'lodash';
 import { buildMeasurementsMetadata, convertMeasurementValue, MEASUREMENT_KEYS, MEASUREMENT_UNIT_OPTIONS, mergeMeasurementSources, normalizeMeasurements, normalizeMeasurementUnit, selectLatestMeasurements, waitForMeasurementSave } from '~/utils/measurements'
 
@@ -731,8 +733,12 @@ export default {
   },
   watch: {
     user: 'fetchUserData',
-    // the claim nudge needs the wave-1 progress before the Badges tab is opened
+    // the claim nudge (the bot's count) is wanted before the Badges tab is opened
     isProfileOwner: { handler: 'loadClaimable', immediate: true },
+    // an in-app link that only changes ?tab= does not remount the page
+    '$route.query.tab' (tab) {
+      if (PROFILE_TABS.includes(tab)) this.activeTab = tab
+    },
     bchain: async function (newBchain) {
       console.log('profile change in chain ' + newBchain);
       this.cur_bchain = newBchain;
@@ -1198,13 +1204,15 @@ export default {
     async loadClaimable() {
       if (!this.isProfileOwner) { this.claimableTotal = 0; return }
       const user = this.displayUser
+      // two quick claims refresh twice: only the latest answer counts
+      const seq = this.claimableSeq = (this.claimableSeq || 0) + 1
       try {
         const res = await fetch(process.env.actiAppUrl + 'badgeClaimable/' + encodeURIComponent(user)).then(r => r.json())
-        if (user !== this.displayUser || !this.isProfileOwner) return
+        if (seq !== this.claimableSeq || user !== this.displayUser || !this.isProfileOwner) return
         this.claimableTotal = res && res.status === 'success' ? Math.max(0, Number(res.count) || 0) : 0
       } catch (e) {
         // no nudge is better than a wrong one
-        if (user === this.displayUser) this.claimableTotal = 0
+        if (seq === this.claimableSeq && user === this.displayUser) this.claimableTotal = 0
       }
     },
     calcScore(rules_array, value) {
@@ -2096,8 +2104,7 @@ export default {
   },
   async mounted() {
     // ?tab=badges (the claim reminder's link) opens that tab
-    const tabs = ['about', 'fitness', 'community', 'wallet', 'badges']
-    if (this.$route && tabs.includes(this.$route.query.tab)) this.activeTab = this.$route.query.tab
+    if (this.$route && PROFILE_TABS.includes(this.$route.query.tab)) this.activeTab = this.$route.query.tab
     this.cur_bchain = (localStorage.getItem('cur_bchain') ? localStorage.getItem('cur_bchain') : 'HIVE');
     steem.api.setOptions({ url: process.env.steemApiNode });
 

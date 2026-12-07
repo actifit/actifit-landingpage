@@ -101,6 +101,29 @@ describe('pages/_username badges: claim nudge from GET /badgeClaimable', () => {
     expect(moved.claimableTotal).toBe(0)
   })
 
+  it('review: of two refreshes, a slower older answer never overwrites the newer one', async () => {
+    let resolveOld
+    global.fetch = jest.fn()
+      .mockImplementationOnce(() => new Promise(r => { resolveOld = r }))
+      .mockImplementationOnce(() => Promise.resolve({ json: () => Promise.resolve({ status: 'success', count: 2 }) }))
+    const c = { displayUser: 'alice', isProfileOwner: true, claimableTotal: 0 }
+    const older = M.loadClaimable.call(c)
+    await M.loadClaimable.call(c)
+    expect(c.claimableTotal).toBe(2)
+    resolveOld({ json: () => Promise.resolve({ status: 'success', count: 3 }) })
+    await older
+    expect(c.claimableTotal).toBe(2)
+  })
+
+  it('?tab= changes in place switch the tab (whitelisted)', () => {
+    const w = ProfilePage.watch['$route.query.tab']
+    const c = { activeTab: 'about' }
+    w.call(c, 'badges')
+    expect(c.activeTab).toBe('badges')
+    w.call(c, 'evil')
+    expect(c.activeTab).toBe('badges')
+  })
+
   it('claiming refreshes the count', () => {
     const c = { userBadges: [], displayUser: 'alice', loadClaimable: jest.fn() }
     c.userHasBadge = M.userHasBadge.bind(c)
