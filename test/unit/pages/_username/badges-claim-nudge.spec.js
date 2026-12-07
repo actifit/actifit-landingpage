@@ -19,7 +19,7 @@ const ctx = (over = {}) => {
     isoParticipant: [],
     doubledupWinner: [],
     charityDonor: [],
-    familyClaimable: 0,
+    claimableTotal: 0,
     ...over
   }
   c.calcScore = M.calcScore
@@ -29,87 +29,83 @@ const ctx = (over = {}) => {
   c.isProfileOwner = C.isProfileOwner.call(c)
   c.activityClaimed = C.activityClaimed.call(c)
   c.specialBadges = C.specialBadges.call(c)
-  c.legacyClaimable = C.legacyClaimable.call(c)
   return c
 }
 
-describe('pages/_username badges: claim nudge', () => {
-  it('counts every rewarded-activity level earned but not claimed, plus claimable special badges', () => {
-    // 35 rewarded reports = level 2; level 1 claimed → 1 to claim; ISO participant, not claimed → 1
-    const c = ctx({ rewardedPostCount: 35, userBadges: [{ user: 'alice', badge: 'rewarded_activity_lev_1' }], isoParticipant: [{}] })
-    expect(c.activityClaimed).toBe(1)
-    expect(c.legacyClaimable).toBe(2)
-    expect(C.claimableCount.call({ ...c, familyClaimable: 3 })).toBe(5)
-  })
-
-  it('review: no activity levels are counted before the rewarded-report count loads, or if it fails', () => {
+describe('pages/_username badges: layout logic', () => {
+  it('review: no activity level before the rewarded-report count loads, or if it fails', () => {
     for (const count of ['', null, undefined, 'n/a']) {
       const c = ctx({ rewardedPostCount: count })
       expect(c.getUserActivityLevel()).toBe(0)
-      expect(c.legacyClaimable).toBe(0)
       expect(c.badgeClaimable('rewarded_activity_lev_1')).toBe(false)
     }
     expect(ctx({ rewardedPostCount: 0 }).getUserActivityLevel()).toBe(0)
     expect(ctx({ rewardedPostCount: '1200' }).getUserActivityLevel()).toBe(10)
   })
 
-  it('nothing to claim once claimed; visitors never see a count', () => {
-    const done = ctx({ isoParticipant: [{}], userBadges: [{ user: 'alice', badge: 'iso' }] })
-    expect(done.legacyClaimable).toBe(0)
-    const visitor = ctx({ user: { account: { name: 'bob' } }, isoParticipant: [{}], familyClaimable: 2 })
-    expect(visitor.isProfileOwner).toBe(false)
-    expect(visitor.legacyClaimable).toBe(0)
-    expect(C.claimableCount.call(visitor)).toBe(0)
-    expect(C.isProfileOwner.call({ user: null, displayUser: 'alice' })).toBe(false)
-  })
-
-  it('activity progress bar runs toward the next unclaimed level and is full at level 10', () => {
+  it('activity progress runs toward the next unclaimed level and is full at level 10', () => {
     const c = ctx({ rewardedPostCount: 15, userBadges: [{ user: 'alice', badge: 'rewarded_activity_lev_1' }] })
+    expect(c.activityClaimed).toBe(1)
     expect(C.activityPct.call(c)).toBe(50) // 15 of 30
     const top = ctx({ rewardedPostCount: 5000, userBadges: [{ user: 'alice', badge: 'rewarded_activity_lev_10' }] })
     expect(C.activityPct.call(top)).toBe(100)
   })
 
   it('special badges say why they are missing only when the user does not qualify', () => {
-    const c = ctx({ doubledupWinner: [{}] })
-    const byId = Object.fromEntries(c.specialBadges.map(b => [b.id, b]))
+    const byId = Object.fromEntries(ctx({ doubledupWinner: [{}] }).specialBadges.map(b => [b.id, b]))
     expect(byId.iso.missed).toBe('missed_event_notice')
     expect(byId.doubledup_badge.missed).toBe('')
     expect(byId.charity_badge.missed).toBe('')
   })
+})
 
-  describe('loadFamilyClaimable', () => {
-    const realFetch = global.fetch
-    afterEach(() => { global.fetch = realFetch })
+describe('pages/_username badges: claim nudge from GET /badgeClaimable', () => {
+  const realFetch = global.fetch
+  beforeEach(() => { process.env.actiAppUrl = 'https://api.test/' })
+  afterEach(() => { global.fetch = realFetch })
+  const reply = body => jest.fn().mockResolvedValue({ json: () => Promise.resolve(body) })
 
-    it('fetches wave-1 progress for the owner only, and ignores a reply for another profile', async () => {
-      process.env.actiAppUrl = 'https://api.test/'
-      global.fetch = jest.fn(url => Promise.resolve({
-        json: () => Promise.resolve(url.includes('badgeCatalog') ? { families: [], limited: [] }
-          : { status: 'success', families: [{ id: 'a', next: { claimable: true } }], limited: [] })
-      }))
-      const owner = { displayUser: 'alice', isProfileOwner: true, familyClaimable: 9 }
-      await M.loadFamilyClaimable.call(owner)
-      expect(owner.familyClaimable).toBe(1)
+  it('the owner gets the bot\'s count; visitors never see one', async () => {
+    global.fetch = reply({ status: 'success', count: 4, badges: [] })
+    const owner = { displayUser: 'alice', isProfileOwner: true, claimableTotal: 0 }
+    await M.loadClaimable.call(owner)
+    expect(global.fetch.mock.calls[0][0]).toBe('https://api.test/badgeClaimable/alice')
+    expect(owner.claimableTotal).toBe(4)
+    expect(C.claimableCount.call(owner)).toBe(4)
 
-      const visitor = { displayUser: 'alice', isProfileOwner: false, familyClaimable: 9 }
-      global.fetch.mockClear()
-      await M.loadFamilyClaimable.call(visitor)
-      expect(visitor.familyClaimable).toBe(0)
-      expect(global.fetch).not.toHaveBeenCalled()
+    global.fetch = reply({ status: 'success', count: 4 })
+    const visitor = { displayUser: 'alice', isProfileOwner: false, claimableTotal: 7 }
+    await M.loadClaimable.call(visitor)
+    expect(global.fetch).not.toHaveBeenCalled()
+    expect(visitor.claimableTotal).toBe(0)
+    expect(C.claimableCount.call({ isProfileOwner: false, claimableTotal: 7 })).toBe(0)
+    expect(C.isProfileOwner.call({ user: null, displayUser: 'alice' })).toBe(false)
+  })
 
-      const moved = { displayUser: 'alice', isProfileOwner: true, familyClaimable: 0 }
-      const p = M.loadFamilyClaimable.call(moved)
-      moved.displayUser = 'bob'
-      await p
-      expect(moved.familyClaimable).toBe(0)
-    })
+  it('an error answer or a failed fetch shows no count; a late answer for another profile is ignored', async () => {
+    global.fetch = reply({ status: 'error' })
+    const a = { displayUser: 'alice', isProfileOwner: true, claimableTotal: 3 }
+    await M.loadClaimable.call(a)
+    expect(a.claimableTotal).toBe(0)
 
-    it('a failed fetch shows no count', async () => {
-      global.fetch = jest.fn().mockRejectedValue(new Error('down'))
-      const owner = { displayUser: 'alice', isProfileOwner: true, familyClaimable: 0 }
-      await M.loadFamilyClaimable.call(owner)
-      expect(owner.familyClaimable).toBe(0)
-    })
+    global.fetch = jest.fn().mockRejectedValue(new Error('down'))
+    const b = { displayUser: 'alice', isProfileOwner: true, claimableTotal: 3 }
+    await M.loadClaimable.call(b)
+    expect(b.claimableTotal).toBe(0)
+
+    global.fetch = reply({ status: 'success', count: 9 })
+    const moved = { displayUser: 'alice', isProfileOwner: true, claimableTotal: 0 }
+    const p = M.loadClaimable.call(moved)
+    moved.displayUser = 'bob'
+    await p
+    expect(moved.claimableTotal).toBe(0)
+  })
+
+  it('claiming refreshes the count', () => {
+    const c = { userBadges: [], displayUser: 'alice', loadClaimable: jest.fn() }
+    c.userHasBadge = M.userHasBadge.bind(c)
+    M.onBadgeFamilyClaimed.call(c, { user: 'alice', badge: 'on_fire_lev_1' })
+    expect(c.userBadges).toHaveLength(1)
+    expect(c.loadClaimable).toHaveBeenCalled()
   })
 })

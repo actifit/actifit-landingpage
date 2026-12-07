@@ -459,7 +459,7 @@
             <!-- Badges Tab -->
             <div v-if="activeTab === 'badges'" class="badges-tab">
                 <!-- Badges wave 1 rules live on the bot (/badgeCatalog, /badgeProgress); the older badges follow in the same rows -->
-                <BadgeFamilies v-if="displayUser" :username="displayUser" :is-owner="isProfileOwner" @claimed="onBadgeFamilyClaimed" @claimable="familyClaimable = $event">
+                <BadgeFamilies v-if="displayUser" :username="displayUser" :is-owner="isProfileOwner" @claimed="onBadgeFamilyClaimed">
                   <div class="bf-row">
                     <div class="bf-body w-100">
                       <div class="bf-name">{{ $t('rew_activity_badge_title') }}</div>
@@ -585,7 +585,7 @@ import SSC from 'sscjs'
 const hsc = new SSC(process.env.hiveEngineRpc);
 import NotifyModal from '~/components/NotifyModal'
 import BadgeFamilies from '~/components/BadgeFamilies'
-import { familyClaimableCount, activityLevelTarget, activityClaimedLevel } from '~/utils/badgeClaims'
+import { activityLevelTarget, activityClaimedLevel } from '~/utils/badgeClaims'
 import Lodash from 'lodash';
 import { buildMeasurementsMetadata, convertMeasurementValue, MEASUREMENT_KEYS, MEASUREMENT_UNIT_OPTIONS, mergeMeasurementSources, normalizeMeasurements, normalizeMeasurementUnit, selectLatestMeasurements, waitForMeasurementSave } from '~/utils/measurements'
 
@@ -648,7 +648,7 @@ export default {
       doubledup_badge: 'doubledup_badge',
       charity_badge: 'charity_badge',
       claimingBadge: false,
-      familyClaimable: 0, // badges wave 1 the owner can claim now (/badgeProgress)
+      claimableTotal: 0, // badges the owner can claim now, from the bot (/badgeClaimable), as on the apps
       actifitDelegator: '',
       account_banned: false,
       tipError: '',
@@ -732,7 +732,7 @@ export default {
   watch: {
     user: 'fetchUserData',
     // the claim nudge needs the wave-1 progress before the Badges tab is opened
-    isProfileOwner: { handler: 'loadFamilyClaimable', immediate: true },
+    isProfileOwner: { handler: 'loadClaimable', immediate: true },
     bchain: async function (newBchain) {
       console.log('profile change in chain ' + newBchain);
       this.cur_bchain = newBchain;
@@ -783,16 +783,8 @@ export default {
         { id: this.charity_badge, art: '/img/badges/actifit_charity_badge.png', title: 'charity_badge_title', desc: 'charity_badge_desc', missed: '' }
       ]
     },
-    // the older badges the owner can claim now (each activity level counts)
-    legacyClaimable () {
-      if (!this.isProfileOwner) return 0
-      let n = this.specialBadges.filter(b => this.badgeClaimable(b.id)).length
-      const level = Number(this.getUserActivityLevel()) || 0
-      if (level > this.activityClaimed) n += level - this.activityClaimed
-      return n
-    },
     claimableCount () {
-      return this.isProfileOwner ? this.legacyClaimable + this.familyClaimable : 0
+      return this.isProfileOwner ? this.claimableTotal : 0
     },
     ...mapGetters('steemconnect', ['stdLogin']),
     //...mapGetters(['newlyVotedPosts', 'bchain']),
@@ -1202,18 +1194,17 @@ export default {
     activityTarget(level) {
       return activityLevelTarget(this.rewarded_posts_rules, level)
     },
-    async loadFamilyClaimable() {
-      this.familyClaimable = 0
-      if (!this.isProfileOwner) return
+    // one count for every client: the bot lists what can be claimed (first wave + older badges)
+    async loadClaimable() {
+      if (!this.isProfileOwner) { this.claimableTotal = 0; return }
       const user = this.displayUser
       try {
-        const [catalog, progress] = await Promise.all([
-          fetch(process.env.actiAppUrl + 'badgeCatalog').then(r => r.json()),
-          fetch(process.env.actiAppUrl + 'badgeProgress/' + encodeURIComponent(user)).then(r => r.json())
-        ])
-        if (user === this.displayUser && this.isProfileOwner) this.familyClaimable = familyClaimableCount(progress, catalog)
+        const res = await fetch(process.env.actiAppUrl + 'badgeClaimable/' + encodeURIComponent(user)).then(r => r.json())
+        if (user !== this.displayUser || !this.isProfileOwner) return
+        this.claimableTotal = res && res.status === 'success' ? Math.max(0, Number(res.count) || 0) : 0
       } catch (e) {
         // no nudge is better than a wrong one
+        if (user === this.displayUser) this.claimableTotal = 0
       }
     },
     calcScore(rules_array, value) {
@@ -1816,6 +1807,7 @@ export default {
     },
     onBadgeFamilyClaimed(entry) {
       if (!this.userHasBadge(entry.badge)) this.userBadges.push(entry);
+      this.loadClaimable();
     },
     userHasBadge(badgeType) {
       if (this.userBadges.length > 0) {
@@ -2019,6 +2011,7 @@ export default {
             };
             await this.$processTrxFunc('custom_json', cstm_params);
             this.userBadges.push(outcome);
+            this.loadClaimable();
           } else {
             console.error(outcome);
           }
@@ -2102,6 +2095,9 @@ export default {
     }
   },
   async mounted() {
+    // ?tab=badges (the claim reminder's link) opens that tab
+    const tabs = ['about', 'fitness', 'community', 'wallet', 'badges']
+    if (this.$route && tabs.includes(this.$route.query.tab)) this.activeTab = this.$route.query.tab
     this.cur_bchain = (localStorage.getItem('cur_bchain') ? localStorage.getItem('cur_bchain') : 'HIVE');
     steem.api.setOptions({ url: process.env.steemApiNode });
 

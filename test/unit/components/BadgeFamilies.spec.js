@@ -248,16 +248,6 @@ describe('components/BadgeFamilies limited badge after its claim window', () => 
 })
 
 describe('components/BadgeFamilies in the profile badges tab', () => {
-  it('reports how many badges the owner can claim, after every load', async () => {
-    const w = make()
-    await flush()
-    expect(w.emitted('claimable')[0]).toEqual([1]) // contender level 1
-    replies.progress = progress({ families: [], limited: [{ id: 'endorphin_rush', value: 20, target: 20, open: true, claimed: false, claimable: true }] })
-    await w.vm.load()
-    expect(w.emitted('claimable').pop()).toEqual([1])
-    w.destroy()
-  })
-
   it('shows the profile\'s older badges after its own rows', async () => {
     const w = mount(BadgeFamilies, {
       localVue,

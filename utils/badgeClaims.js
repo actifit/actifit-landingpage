@@ -1,24 +1,5 @@
-// What a profile owner can claim right now, so the profile can nudge them
-// ("N badges ready to claim") before they open the Badges tab.
-
-// Badges wave 1 (GET /badgeProgress/:user): one per family whose next level is
-// claimable, plus each limited badge that is claimable, unclaimed and still open.
-export function familyClaimableCount (progress, catalog, now = Date.now()) {
-  if (!progress || progress.status !== 'success') return 0
-  let n = 0
-  for (const f of progress.families || []) {
-    if (f && f.next && f.next.claimable) n++
-  }
-  const closes = {}
-  for (const l of (catalog && catalog.limited) || []) closes[l.id] = Date.parse(l.claim_until)
-  for (const l of progress.limited || []) {
-    if (!l || l.claimed || !l.claimable) continue
-    // the bot already refuses a closed claim; without the catalog, trust it
-    if (closes[l.id] !== undefined && !(now <= closes[l.id])) continue
-    n++
-  }
-  return n
-}
+// Rewarded-activity badge helpers for the profile's Badges tab. (How many badges can be
+// claimed comes from the bot: GET /badgeClaimable/:user, the same count the apps show.)
 
 // Rewarded activity reports: level L needs more than rules[L-1][0] rewarded
 // reports (rules are [maxCount, level] pairs, as in calcScore on the profile).
