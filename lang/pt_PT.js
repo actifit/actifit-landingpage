@@ -1635,4 +1635,13 @@ module.exports = {
   Badges_claim_previous: "Reclame primeiro o nível anterior.",
   Badges_claim_failed: "Não foi possível reclamar esta insígnia. Tente novamente.",
   Badges_onchain_note: "Insígnia reclamada. Não foi possível escrever o registo na blockchain, mas a reclamação está guardada.",
+  rew_activity_badge_desc: "Ganha-se à medida que mais relatórios de atividade são recompensados.",
+  Badges_rewarded_reports: "relatórios recompensados",
+  iso_badge_desc: "Por participares no evento ISO da Actifit.",
+  doubledup_badge_desc: "Por um relatório escolhido para ter as recompensas duplicadas.",
+  charity_badge_desc: "Por doares para caridade através da Actifit.",
+  Badges_to_claim: "{n} crachás por resgatar",
+  Badges_ready_one: "Tens um crachá pronto a resgatar.",
+  Badges_ready_many: "Tens {n} crachás prontos a resgatar.",
+  Badges_view_claim: "Resgatar agora",
 }

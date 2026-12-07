@@ -246,3 +246,29 @@ describe('components/BadgeFamilies limited badge after its claim window', () => 
     expect(w.vm.fmtDate('2026-12-31T23:59:59Z')).toBe(new Date('2026-12-31T23:59:59Z').toLocaleDateString('de', { year: 'numeric', month: 'short', day: 'numeric', timeZone: 'UTC' }))
   })
 })
+
+describe('components/BadgeFamilies in the profile badges tab', () => {
+  it('reports how many badges the owner can claim, after every load', async () => {
+    const w = make()
+    await flush()
+    expect(w.emitted('claimable')[0]).toEqual([1]) // contender level 1
+    replies.progress = progress({ families: [], limited: [{ id: 'endorphin_rush', value: 20, target: 20, open: true, claimed: false, claimable: true }] })
+    await w.vm.load()
+    expect(w.emitted('claimable').pop()).toEqual([1])
+    w.destroy()
+  })
+
+  it('shows the profile\'s older badges after its own rows', async () => {
+    const w = mount(BadgeFamilies, {
+      localVue,
+      store: storeFor(),
+      propsData: { username: 'alice', isOwner: true },
+      mocks: { $t: k => k, $processTrxFunc: jest.fn() },
+      slots: { default: '<div class="bf-row legacy-row">ISO</div>' }
+    })
+    await flush()
+    const rows = w.findAll('.bf-row')
+    expect(rows.at(rows.length - 1).classes()).toContain('legacy-row')
+    w.destroy()
+  })
+})

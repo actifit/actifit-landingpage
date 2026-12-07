@@ -1636,4 +1636,13 @@ module.exports = {
   Badges_claim_previous: "पहले पिछला स्तर क्लेम करें।",
   Badges_claim_failed: "यह बैज क्लेम नहीं हो सका। कृपया फिर से प्रयास करें।",
   Badges_onchain_note: "बैज क्लेम हो गया। इसका ऑन-चेन रिकॉर्ड नहीं लिखा जा सका, लेकिन क्लेम सहेजा गया है।",
+  rew_activity_badge_desc: "जैसे-जैसे आपकी अधिक गतिविधि रिपोर्ट को इनाम मिलता है, यह बैज मिलता है।",
+  Badges_rewarded_reports: "इनाम पाई रिपोर्ट",
+  iso_badge_desc: "Actifit ISO इवेंट में भाग लेने के लिए।",
+  doubledup_badge_desc: "ऐसी रिपोर्ट के लिए जिसके इनाम दोगुने करने के लिए चुनी गई।",
+  charity_badge_desc: "Actifit के ज़रिए चैरिटी में दान करने के लिए।",
+  Badges_to_claim: "क्लेम करने के लिए {n} बैज",
+  Badges_ready_one: "आपका एक बैज क्लेम के लिए तैयार है।",
+  Badges_ready_many: "आपके {n} बैज क्लेम के लिए तैयार हैं।",
+  Badges_view_claim: "अभी क्लेम करें",
 }

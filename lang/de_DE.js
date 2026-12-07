@@ -1633,4 +1633,13 @@ module.exports = {
   Badges_claim_previous: "Löse zuerst die vorherige Stufe ein.",
   Badges_claim_failed: "Abzeichen konnte nicht eingelöst werden. Bitte versuche es erneut.",
   Badges_onchain_note: "Abzeichen eingelöst. Der On-Chain-Eintrag konnte nicht geschrieben werden, die Einlösung ist aber gespeichert.",
+  rew_activity_badge_desc: "Wird verdient, je mehr deiner Aktivitätsberichte belohnt werden.",
+  Badges_rewarded_reports: "belohnte Berichte",
+  iso_badge_desc: "Für die Teilnahme am Actifit-ISO-Event.",
+  doubledup_badge_desc: "Für einen Bericht, dessen Belohnungen verdoppelt wurden.",
+  charity_badge_desc: "Für eine Spende an einen guten Zweck über Actifit.",
+  Badges_to_claim: "{n} Abzeichen abzuholen",
+  Badges_ready_one: "Ein Abzeichen wartet darauf, abgeholt zu werden.",
+  Badges_ready_many: "{n} Abzeichen warten darauf, abgeholt zu werden.",
+  Badges_view_claim: "Jetzt abholen",
 }

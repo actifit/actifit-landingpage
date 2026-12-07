@@ -1635,4 +1635,13 @@ module.exports = {
   Badges_claim_previous: "Najpierw odbierz poprzedni poziom.",
   Badges_claim_failed: "Nie udało się odebrać tej odznaki. Spróbuj ponownie.",
   Badges_onchain_note: "Odznaka odebrana. Nie udało się zapisać jej wpisu w blockchainie, ale odbiór jest zapisany.",
+  rew_activity_badge_desc: "Zdobywana, gdy coraz więcej Twoich raportów aktywności otrzymuje nagrody.",
+  Badges_rewarded_reports: "nagrodzone raporty",
+  iso_badge_desc: "Za udział w wydarzeniu ISO Actifit.",
+  doubledup_badge_desc: "Za raport wybrany do podwojenia nagród.",
+  charity_badge_desc: "Za darowiznę na cele charytatywne przez Actifit.",
+  Badges_to_claim: "Odznaki do odebrania: {n}",
+  Badges_ready_one: "Masz odznakę gotową do odebrania.",
+  Badges_ready_many: "Odznaki gotowe do odebrania: {n}.",
+  Badges_view_claim: "Odbierz teraz",
 }

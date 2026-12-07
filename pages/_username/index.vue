@@ -77,7 +77,16 @@
             <button @click="activeTab = 'fitness'" :class="{ active: activeTab === 'fitness' }">{{ $t('Fitness') }}</button>
             <button @click="activeTab = 'community'" :class="{ active: activeTab === 'community' }">{{ $t('Community') }}</button>
             <button @click="activeTab = 'wallet'" :class="{ active: activeTab === 'wallet' }">{{ $t('Wallet') }}</button>
-            <button @click="activeTab = 'badges'" :class="{ active: activeTab === 'badges' }">{{ $t('Badges') }}</button>
+            <button @click="activeTab = 'badges'" :class="{ active: activeTab === 'badges' }">
+              {{ $t('Badges') }}<span v-if="claimableCount" class="tab-claim-count" :aria-label="$t('Badges_to_claim', { n: claimableCount })">{{ claimableCount }}</span>
+            </button>
+          </div>
+
+          <!-- the owner's earned-but-unclaimed badges, on every tab -->
+          <div v-if="claimableCount" class="badge-claim-banner" role="status">
+            <i class="fas fa-award" aria-hidden="true"></i>
+            <span>{{ claimableCount === 1 ? $t('Badges_ready_one') : $t('Badges_ready_many', { n: claimableCount }) }}</span>
+            <button v-if="activeTab !== 'badges'" type="button" class="btn btn-danger btn-sm" @click="activeTab = 'badges'">{{ $t('Badges_view_claim') }}</button>
           </div>
 
           <!-- Tab Content -->
@@ -449,67 +458,56 @@
 
             <!-- Badges Tab -->
             <div v-if="activeTab === 'badges'" class="badges-tab">
-                <div class="badge-list-item">
-                  <div class="badge-image-container">
-                    <img class="badge-img" :class="{'badge-unclaimed': !userHasBadge(iso_badge)}" src="/img/badges/actifit_iso_badge.png" alt="Actifit ISO badge">
-                  </div>
-                  <div class="badge-details">
-                    <div class="badge-title">{{ $t('iso_badge_title') }}</div>
-                    <div v-if="userHasBadge(iso_badge)" class="badge-status-claimed"><i class="fas fa-check"></i> {{ $t('Claimed') }}</div>
-                    <button v-if="badgeClaimable(iso_badge)" @click="claimBadge(iso_badge)" class="btn btn-danger btn-sm">{{ $t('Claim_badge') }}</button>
-                    <div v-else-if="!userHasBadge(iso_badge) && this.isoParticipant.length == 0" class="badge-status-missed">{{ $t('missed_event_notice') }}</div>
-                  </div>
-                </div>
-                <div class="badge-list-item">
-                   <div class="badge-details w-100">
-                      <div class="badge-title">{{ $t('rew_activity_badge_title') }}</div>
-                      <div class="d-flex flex-wrap">
-                        <div v-for="level in rewarded_posts_rules" :key="level[1]" class="m-2 text-center">
-                           <div v-if="level[1] > 0 && level[1] <= maxClaimedActivityBadgeLevel()">
-                              <img class="badge-img-small" :class="{'badge-unclaimed': !userHasBadge(rew_activity_badge + level[1])}" :src="'/img/badges/actifit_rew_act_lev_' + level[1] + '_badge.png'" :alt="`Actifit activity reward level ${level[1]} badge`">
-                              <button v-if="badgeClaimable(rew_activity_badge + level[1])" @click="claimBadge(rew_activity_badge + level[1])" class="btn btn-danger btn-sm d-block mx-auto mt-1">{{ $t('Claim_badge') }}</button>
-                           </div>
+                <!-- Badges wave 1 rules live on the bot (/badgeCatalog, /badgeProgress); the older badges follow in the same rows -->
+                <BadgeFamilies v-if="displayUser" :username="displayUser" :is-owner="isProfileOwner" @claimed="onBadgeFamilyClaimed" @claimable="familyClaimable = $event">
+                  <div class="bf-row">
+                    <div class="bf-body w-100">
+                      <div class="bf-name">{{ $t('rew_activity_badge_title') }}</div>
+                      <div class="bf-desc">{{ $t('rew_activity_badge_desc') }}</div>
+                      <div class="bf-tiers">
+                        <div v-for="lvl in 10" :key="'ra-' + lvl" class="bf-tier" :title="$t('Badges_level', { level: lvl }) + ' · ' + activityTarget(lvl) + ' ' + $t('Badges_rewarded_reports')">
+                          <img class="bf-img-small" :class="{ 'badge-unclaimed': activityClaimed < lvl }" :src="'/img/badges/actifit_rew_act_lev_' + lvl + '_badge.png'" :alt="$t('rew_activity_badge_title') + ' ' + lvl" loading="lazy">
                         </div>
                       </div>
-                   </div>
-                </div>
-                <div class="badge-list-item">
-                  <div class="badge-image-container">
-                    <img class="badge-img" :class="{'badge-unclaimed': !userHasBadge(doubledup_badge)}" src="/img/badges/actifit_doubled_up_badge.png" alt="Actifit doubled-up badge">
-                  </div>
-                  <div class="badge-details">
-                    <div class="badge-title">{{ $t('doubledup_badge_title') }}</div>
-                    <div v-if="userHasBadge(doubledup_badge)" class="badge-status-claimed"><i class="fas fa-check"></i> {{ $t('Claimed') }}</div>
-                    <button v-if="badgeClaimable(doubledup_badge)" @click="claimBadge(doubledup_badge)" class="btn btn-danger btn-sm">{{ $t('Claim_badge') }}</button>
-                    <div v-else-if="!userHasBadge(doubledup_badge) && this.doubledupWinner.length == 0" class="badge-status-missed">{{ $t('not_lucky_yet') }}</div>
-                  </div>
-                </div>
-                 <div class="badge-list-item">
-                  <div class="badge-image-container">
-                    <img class="badge-img" :class="{'badge-unclaimed': !userHasBadge(charity_badge)}" src="/img/badges/actifit_charity_badge.png" alt="Actifit charity badge">
-                  </div>
-                  <div class="badge-details">
-                    <div class="badge-title">{{ $t('charity_badge_title') }}</div>
-                     <div v-if="userHasBadge(charity_badge)" class="badge-status-claimed"><i class="fas fa-check"></i> {{ $t('Claimed') }}</div>
-                    <button v-if="badgeClaimable(charity_badge)" @click="claimBadge(charity_badge)" class="btn btn-danger btn-sm">{{ $t('Claim_badge') }}</button>
-                  </div>
-                </div>
-                <!-- Badges wave 1: rules on the bot (/badgeCatalog, /badgeProgress) -->
-                <BadgeFamilies v-if="displayUser" :username="displayUser" :is-owner="!!(user && user.account && displayUser === user.account.name)" @claimed="onBadgeFamilyClaimed" />
-                <!-- Arena challenge badges — earned by winning Arena challenges -->
-                <div v-if="arenaBadges.length" class="badge-list-item arena-badges-block">
-                  <div class="badge-details w-100">
-                    <div class="badge-title"><i class="fas fa-trophy" aria-hidden="true"></i> {{ $t('arena_badges_title') }}</div>
-                    <div class="arena-badge-grid">
-                      <a v-for="(b, i) in arenaBadges" :key="'ab-' + i" :href="'/arena/' + b.challenge_id" class="arena-badge-earned">
-                        <span class="arena-badge-earned__medal"><img v-if="/^[a-z0-9_]{1,60}$/.test(b.badge) && !missingBadgeArt[b.badge]" class="arena-badge-earned__img" :src="'/img/badges/' + b.badge + '.png'" alt="" loading="lazy" @error="$set(missingBadgeArt, b.badge, true)"><i v-else class="fas fa-medal" aria-hidden="true"></i></span>
-                        <span class="arena-badge-earned__name">{{ b.badge }}</span>
-                        <span class="arena-badge-earned__meta">{{ b.title }}<template v-if="b.rank"> · #{{ b.rank }}</template></span>
-                        <span v-if="b.origin_tier !== 'official'" class="arena-badge-earned__tag" :title="$t('Arena_Badge_Community_Note')">{{ $t('Arena_Badge_Community') }}</span>
-                      </a>
+                      <template v-if="activityClaimed < 10">
+                        <div class="bf-progress">
+                          <div class="bf-bar"><div class="bf-bar__fill" :style="{ width: activityPct + '%' }"></div></div>
+                          <div class="bf-count">{{ $t('Badges_level', { level: activityClaimed + 1 }) }}: {{ numberFormat(rewardedPostCount || 0, 0) }} / {{ numberFormat(activityTarget(activityClaimed + 1), 0) }} {{ $t('Badges_rewarded_reports') }}</div>
+                        </div>
+                        <button v-if="badgeClaimable(rew_activity_badge + (activityClaimed + 1))" class="btn btn-danger btn-sm" :disabled="!!claimingBadge" @click="claimBadge(rew_activity_badge + (activityClaimed + 1))">
+                          {{ $t('Claim_badge') }} <i v-if="claimingBadge" class="fas fa-spin fa-spinner" aria-hidden="true"></i>
+                        </button>
+                      </template>
+                      <div v-else class="badge-status-claimed"><i class="fas fa-check" aria-hidden="true"></i> {{ $t('Badges_all_levels') }}</div>
                     </div>
                   </div>
-                </div>
+                  <div v-for="sb in specialBadges" :key="sb.id" class="bf-row">
+                    <div class="bf-art"><img class="bf-img" :class="{ 'badge-unclaimed': !userHasBadge(sb.id) }" :src="sb.art" :alt="$t(sb.title)" loading="lazy"></div>
+                    <div class="bf-body">
+                      <div class="bf-name">{{ $t(sb.title) }}</div>
+                      <div class="bf-desc">{{ $t(sb.desc) }}</div>
+                      <div v-if="userHasBadge(sb.id)" class="badge-status-claimed"><i class="fas fa-check" aria-hidden="true"></i> {{ $t('Claimed') }}</div>
+                      <button v-else-if="badgeClaimable(sb.id)" class="btn btn-danger btn-sm" :disabled="!!claimingBadge" @click="claimBadge(sb.id)">
+                        {{ $t('Claim_badge') }} <i v-if="claimingBadge === sb.id" class="fas fa-spin fa-spinner" aria-hidden="true"></i>
+                      </button>
+                      <div v-else-if="sb.missed" class="badge-status-missed">{{ $t(sb.missed) }}</div>
+                    </div>
+                  </div>
+                  <!-- Arena challenge badges: earned by winning Arena challenges -->
+                  <div v-if="arenaBadges.length" class="bf-row">
+                    <div class="bf-body w-100">
+                      <div class="bf-name"><i class="fas fa-trophy" aria-hidden="true"></i> {{ $t('arena_badges_title') }}</div>
+                      <div class="arena-badge-grid">
+                        <a v-for="(b, i) in arenaBadges" :key="'ab-' + i" :href="'/arena/' + b.challenge_id" class="arena-badge-earned">
+                          <span class="arena-badge-earned__medal"><img v-if="/^[a-z0-9_]{1,60}$/.test(b.badge) && !missingBadgeArt[b.badge]" class="arena-badge-earned__img" :src="'/img/badges/' + b.badge + '.png'" alt="" loading="lazy" @error="$set(missingBadgeArt, b.badge, true)"><i v-else class="fas fa-medal" aria-hidden="true"></i></span>
+                          <span class="arena-badge-earned__name">{{ b.badge }}</span>
+                          <span class="arena-badge-earned__meta">{{ b.title }}<template v-if="b.rank"> · #{{ b.rank }}</template></span>
+                          <span v-if="b.origin_tier !== 'official'" class="arena-badge-earned__tag" :title="$t('Arena_Badge_Community_Note')">{{ $t('Arena_Badge_Community') }}</span>
+                        </a>
+                      </div>
+                    </div>
+                  </div>
+                </BadgeFamilies>
             </div>
           </div>
         </div>
@@ -587,6 +585,7 @@ import SSC from 'sscjs'
 const hsc = new SSC(process.env.hiveEngineRpc);
 import NotifyModal from '~/components/NotifyModal'
 import BadgeFamilies from '~/components/BadgeFamilies'
+import { familyClaimableCount, activityLevelTarget, activityClaimedLevel } from '~/utils/badgeClaims'
 import Lodash from 'lodash';
 import { buildMeasurementsMetadata, convertMeasurementValue, MEASUREMENT_KEYS, MEASUREMENT_UNIT_OPTIONS, mergeMeasurementSources, normalizeMeasurements, normalizeMeasurementUnit, selectLatestMeasurements, waitForMeasurementSave } from '~/utils/measurements'
 
@@ -649,9 +648,8 @@ export default {
       doubledup_badge: 'doubledup_badge',
       charity_badge: 'charity_badge',
       claimingBadge: false,
+      familyClaimable: 0, // badges wave 1 the owner can claim now (/badgeProgress)
       actifitDelegator: '',
-      activ_badge_indent: 10,
-      claimable_badge_indent: 125,
       account_banned: false,
       tipError: '',
       tipInProgress: false,
@@ -733,6 +731,8 @@ export default {
   },
   watch: {
     user: 'fetchUserData',
+    // the claim nudge needs the wave-1 progress before the Badges tab is opened
+    isProfileOwner: { handler: 'loadFamilyClaimable', immediate: true },
     bchain: async function (newBchain) {
       console.log('profile change in chain ' + newBchain);
       this.cur_bchain = newBchain;
@@ -765,6 +765,35 @@ export default {
   },
   computed: {
     ...mapGetters('steemconnect', ['user']),
+    isProfileOwner () {
+      return !!(this.user && this.user.account && this.displayUser && this.displayUser === this.user.account.name)
+    },
+    activityClaimed () {
+      return activityClaimedLevel(this.userBadges, this.rew_activity_badge)
+    },
+    activityPct () {
+      const target = activityLevelTarget(this.rewarded_posts_rules, this.activityClaimed + 1)
+      if (!target) return 100
+      return Math.max(0, Math.min(100, Math.floor((Number(this.rewardedPostCount) || 0) / target * 100)))
+    },
+    specialBadges () {
+      return [
+        { id: this.iso_badge, art: '/img/badges/actifit_iso_badge.png', title: 'iso_badge_title', desc: 'iso_badge_desc', missed: this.isoParticipant.length ? '' : 'missed_event_notice' },
+        { id: this.doubledup_badge, art: '/img/badges/actifit_doubled_up_badge.png', title: 'doubledup_badge_title', desc: 'doubledup_badge_desc', missed: this.doubledupWinner.length ? '' : 'not_lucky_yet' },
+        { id: this.charity_badge, art: '/img/badges/actifit_charity_badge.png', title: 'charity_badge_title', desc: 'charity_badge_desc', missed: '' }
+      ]
+    },
+    // the older badges the owner can claim now (each activity level counts)
+    legacyClaimable () {
+      if (!this.isProfileOwner) return 0
+      let n = this.specialBadges.filter(b => this.badgeClaimable(b.id)).length
+      const level = Number(this.getUserActivityLevel()) || 0
+      if (level > this.activityClaimed) n += level - this.activityClaimed
+      return n
+    },
+    claimableCount () {
+      return this.isProfileOwner ? this.legacyClaimable + this.familyClaimable : 0
+    },
     ...mapGetters('steemconnect', ['stdLogin']),
     //...mapGetters(['newlyVotedPosts', 'bchain']),
     ...mapGetters(['userTokens'], ['commentEntries'], 'commentCountToday'),
@@ -1170,20 +1199,22 @@ export default {
     numberFormat(number, precision) {
       return new Intl.NumberFormat('en-EN', { maximumFractionDigits: precision }).format(number)
     },
-    maxClaimedActivityBadgeLevel() {
-      let maxActivityBadge = 0;
-      let par_ref = this;
-      this.userBadges.forEach(function (badgeEntry) {
-        if (badgeEntry.badge.includes(par_ref.rew_activity_badge)) {
-          let badgeLevel = badgeEntry.badge.replace(par_ref.rew_activity_badge, '');
-          if (parseInt(maxActivityBadge) < parseInt(badgeLevel)) {
-            maxActivityBadge = badgeLevel;
-          }
-        }
-      })
-      if (maxActivityBadge == 0) this.claimable_badge_indent = 0;
-      else this.claimable_badge_indent = 125;
-      return parseInt(maxActivityBadge) + 1;
+    activityTarget(level) {
+      return activityLevelTarget(this.rewarded_posts_rules, level)
+    },
+    async loadFamilyClaimable() {
+      this.familyClaimable = 0
+      if (!this.isProfileOwner) return
+      const user = this.displayUser
+      try {
+        const [catalog, progress] = await Promise.all([
+          fetch(process.env.actiAppUrl + 'badgeCatalog').then(r => r.json()),
+          fetch(process.env.actiAppUrl + 'badgeProgress/' + encodeURIComponent(user)).then(r => r.json())
+        ])
+        if (user === this.displayUser && this.isProfileOwner) this.familyClaimable = familyClaimableCount(progress, catalog)
+      } catch (e) {
+        // no nudge is better than a wrong one
+      }
     },
     calcScore(rules_array, value) {
       var result;
@@ -2139,7 +2170,7 @@ export default {
   --sidebar-gradient: linear-gradient(to bottom, #ffaf7b, #ffffff);
   --fitness-card-gradient: linear-gradient(to top, #28a745, #ffc107);
   --community-item-gradient: linear-gradient(to right, #ffc107, #ffe086);
-  --badge-item-gradient: linear-gradient(to right, #28a745, #ffc107);
+  --badge-claimed: #1e7e34;
   --tabs-container-bg: #f8f9fa;
   --tabs-container-border: #fcae3c;
   --tab-nav-bg: #e9ecef;
@@ -2176,7 +2207,7 @@ html.dark-mode {
   --sidebar-gradient: linear-gradient(to bottom, var(--dark-background), var(--dark-gold-primary));
   --fitness-card-gradient: linear-gradient(to top, #1c6b2e, var(--dark-gold-primary));
   --community-item-gradient: var(--header-gradient);
-  --badge-item-gradient: linear-gradient(to right, #1c6b2e, var(--dark-gold-primary));
+  --badge-claimed: #6fcf8a;
   --tabs-container-bg: var(--dark-background);
   --tabs-container-border: var(--dark-gold-primary);
   --tab-nav-bg: var(--dark-background-lighter);
@@ -2493,18 +2524,41 @@ html.dark-mode .text-dark {
 }
 
 /* Badges Tab */
-.badges-tab { display: flex; flex-direction: column; gap: 15px; }
-.badge-list-item { display: flex; align-items: center; gap: 15px; padding: 15px; border-radius: 10px; background: var(--badge-item-gradient); color: white; }
-.badge-image-container .badge-img { width: 100px; height: 100px; }
-.badge-img-small { width: 75px; height: 75px; }
+.badges-tab { display: flex; flex-direction: column; }
 .badge-unclaimed { opacity: 0.3; filter: grayscale(1); }
-.badge-details { flex-grow: 1; }
-.badge-details .badge-title { font-weight: bold; font-size: 1.2rem; }
-.badge-status-claimed { color: #c3e6cb; }
-.badge-status-missed { font-style: italic; opacity: 0.8; }
+.badge-status-claimed { color: var(--badge-claimed); font-weight: 600; font-size: 0.9rem; }
+.badge-status-missed { font-style: italic; opacity: 0.8; font-size: 0.9rem; }
+
+/* earned-but-unclaimed badges: a count on the tab and a banner on every tab (owner only) */
+.tab-claim-count {
+    display: inline-block;
+    min-width: 1.35em;
+    margin-left: 6px;
+    padding: 0 6px;
+    border-radius: 999px;
+    background: #ff112d;
+    color: #fff;
+    font-size: 0.75rem;
+    font-weight: 700;
+    line-height: 1.35em;
+    text-align: center;
+    font-variant-numeric: tabular-nums;
+}
+.badge-claim-banner {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 10px;
+    margin: 12px 0;
+    padding: 10px 14px;
+    border: 1px solid #ff112d;
+    border-radius: 8px;
+    color: var(--text-color-primary);
+}
+.badge-claim-banner > .fas { color: #ff112d; font-size: 1.2rem; }
+.badge-claim-banner > span { flex: 1 1 200px; font-weight: 600; }
 
 /* Arena challenge badges (earned in The Arena) */
-.arena-badges-block { align-items: flex-start; }
 .arena-badge-grid { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 12px; }
 .arena-badge-earned {
     display: flex;
@@ -2514,16 +2568,16 @@ html.dark-mode .text-dark {
     min-width: 120px;
     max-width: 170px;
     padding: 12px 14px;
-    background: rgba(255, 255, 255, 0.15);
-    border: 1px solid rgba(255, 255, 255, 0.35);
+    background: transparent;
+    border: 1px solid var(--border-color);
     border-radius: 12px;
-    color: #fff;
+    color: var(--text-color-primary);
     text-decoration: none;
     transition: transform 0.18s ease, background 0.18s ease;
 }
 .arena-badge-earned:hover,
-.arena-badge-earned:focus { transform: translateY(-3px); background: rgba(255, 255, 255, 0.28); color: #fff; text-decoration: none; }
-.arena-badge-earned__medal { font-size: 1.7rem; color: #ffd54a; margin-bottom: 6px; }
+.arena-badge-earned:focus { transform: translateY(-3px); border-color: #ff112d; color: var(--text-color-primary); text-decoration: none; }
+.arena-badge-earned__medal { font-size: 1.7rem; color: #d4a017; margin-bottom: 6px; }
 .arena-badge-earned__img { width: 56px; height: 56px; display: block; }
 .arena-badge-earned__name { font-weight: 700; font-size: 0.95rem; line-height: 1.2; }
 .arena-badge-earned__meta { font-size: 0.75rem; opacity: 0.85; margin-top: 4px; }
@@ -2535,8 +2589,8 @@ html.dark-mode .text-dark {
     text-transform: uppercase;
     padding: 2px 8px;
     border-radius: 999px;
-    background: rgba(255, 255, 255, 0.22);
-    border: 1px solid rgba(255, 255, 255, 0.4);
+    background: transparent;
+    border: 1px solid var(--border-color);
 }
 
 .wallet-balances-grid {
