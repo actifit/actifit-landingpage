@@ -365,11 +365,14 @@ describe('pages/arena/_id (detail)', () => {
         const ctx = { stopPolling: jest.fn() }
         DetailPage.beforeDestroy.call(ctx)
         expect(ctx.stopPolling).toHaveBeenCalled()
-        const nav = { stopPolling: jest.fn(), isLoggedIn: false, isRoutine: true, loadCheckinStatus: jest.fn() }
+        const nav = { stopPolling: jest.fn(), isLoggedIn: false, isRoutine: true, loadCheckinStatus: jest.fn(), loadRoutine: jest.fn(), servedRoutine: { id: 'old' }, routineLevel: 'hard', routineFailed: true }
         DetailPage.watch['$route.params.id'].call(nav)
         expect(nav.stopPolling).toHaveBeenCalled()
         expect(nav.checkin).toBe(null)
         expect(nav.recording).toBe(false)
+        // the previous challenge's served routine never shows on the next one
+        expect(nav).toMatchObject({ servedRoutine: null, routineLevel: null, routineFailed: false })
+        expect(nav.loadRoutine).toHaveBeenCalled()
       })
 
       it('logged out → opens login; outside the window or mid-recording → no broadcast', async () => {
