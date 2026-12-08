@@ -21,5 +21,7 @@ describe('utils/badgeClaims', () => {
     expect(activityNextLevel(all, p)).toBe(0)
     // level 11 (accepted by an old bot rule) does not count toward the 10 shown
     expect(activityNextLevel(all.slice(0, 9).concat({ badge: p + '11' }), p)).toBe(10)
+    // malformed ids never count as held (the bot matches exact ids too)
+    expect(activityNextLevel([{ badge: p + '01' }, { badge: p }, { badge: 7 }], p)).toBe(1)
   })
 })

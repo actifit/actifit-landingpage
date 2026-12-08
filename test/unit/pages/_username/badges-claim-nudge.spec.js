@@ -58,6 +58,9 @@ describe('pages/_username badges: layout logic', () => {
     expect(c.badgeClaimable('rewarded_activity_lev_1')).toBe(true)
     expect(c.userHasBadge('rewarded_activity_lev_3')).toBe(true)
     expect(c.userHasBadge('rewarded_activity_lev_2')).toBe(false)
+    // claiming the gap moves the row to the next one
+    c.userBadges.push({ user: 'alice', badge: 'rewarded_activity_lev_1' })
+    expect(C.activityNext.call(c)).toBe(2)
     const all = ctx({ rewardedPostCount: 5000, userBadges: Array.from({ length: 10 }, (_, i) => ({ user: 'alice', badge: 'rewarded_activity_lev_' + (i + 1) })) })
     expect(all.activityNext).toBe(0)
   })
@@ -141,5 +144,33 @@ describe('pages/_username badges: claim nudge from GET /badgeClaimable', () => {
     M.onBadgeFamilyClaimed.call(c, { user: 'alice', badge: 'on_fire_lev_1' })
     expect(c.userBadges).toHaveLength(1)
     expect(c.loadClaimable).toHaveBeenCalled()
+  })
+})
+
+describe('pages/_username badges: claiming', () => {
+  const realFetch = global.fetch
+  afterEach(() => { global.fetch = realFetch })
+
+  it('review: a saved claim shows at once, even when the on-chain note fails', async () => {
+    process.env.actiAppUrl = 'https://api.test/'
+    global.fetch = jest.fn().mockResolvedValue({ json: () => Promise.resolve({ status: 'success', user: 'alice', badge: 'iso' }) })
+    const c = {
+      user: { account: { name: 'alice' } },
+      displayUser: 'alice',
+      userBadges: [],
+      iso_badge: 'iso',
+      isoParticipant: [{}],
+      claimingBadge: '',
+      loadClaimable: jest.fn(),
+      $processTrxFunc: jest.fn().mockRejectedValue(new Error('broadcast failed'))
+    }
+    c.userHasBadge = M.userHasBadge.bind(c)
+    c.badgeClaimable = M.badgeClaimable.bind(c)
+    const err = jest.spyOn(console, 'error').mockImplementation(() => {})
+    await M.claimBadge.call(c, 'iso')
+    expect(c.userBadges).toEqual([{ status: 'success', user: 'alice', badge: 'iso' }])
+    expect(c.loadClaimable).toHaveBeenCalled()
+    expect(c.claimingBadge).toBe('')
+    err.mockRestore()
   })
 })

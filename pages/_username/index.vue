@@ -466,7 +466,7 @@
                       <div class="bf-desc">{{ $t('rew_activity_badge_desc') }}</div>
                       <div class="bf-tiers">
                         <div v-for="lvl in 10" :key="'ra-' + lvl" class="bf-tier" :title="$t('Badges_level', { level: lvl }) + ' · ' + activityTarget(lvl) + ' ' + $t('Badges_rewarded_reports')">
-                          <img class="bf-img-small" :class="{ 'badge-unclaimed': !userHasBadge(rew_activity_badge + lvl) }" :src="'/img/badges/actifit_rew_act_lev_' + lvl + '_badge.png'" :alt="$t('rew_activity_badge_title') + ' ' + lvl" loading="lazy">
+                          <img class="bf-img-small" :class="{ 'badge-unclaimed': !userHasBadge(rew_activity_badge + lvl) }" :src="'/img/badges/actifit_rew_act_lev_' + lvl + '_badge.png'" :alt="$t('rew_activity_badge_title') + ' ' + lvl + (userHasBadge(rew_activity_badge + lvl) ? ' · ' + $t('Claimed') : '')" loading="lazy">
                         </div>
                       </div>
                       <template v-if="activityNext">
@@ -2017,9 +2017,10 @@ export default {
               id: 'actifit',
               json: "{ \"claimed_badge\": \"" + badgeType + "\"}"
             };
-            await this.$processTrxFunc('custom_json', cstm_params);
+            // the bot has saved the claim: show it now, even if the on-chain note below fails
             this.userBadges.push(outcome);
             this.loadClaimable();
+            await this.$processTrxFunc('custom_json', cstm_params);
           } else {
             console.error(outcome);
           }
