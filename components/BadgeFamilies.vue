@@ -50,6 +50,9 @@
         <div v-else class="badge-status-claimed"><i class="fas fa-check" aria-hidden="true"></i> {{ $t('Badges_all_levels') }}</div>
       </div>
     </div>
+
+    <!-- the profile's older badges (rewarded activity, ISO, Doubled UP, charity, Arena), same rows -->
+    <slot></slot>
   </div>
 </template>
 
@@ -209,7 +212,8 @@ export default {
 }
 </script>
 
-<style scoped>
+<style>
+/* not scoped: the profile puts its older badges in the slot with the same bf-* rows */
 .badge-families { margin-top: 1rem; }
 .badge-families__note { padding: 0.5rem 0; opacity: 0.8; }
 .bf-row { display: flex; gap: 1rem; padding: 0.75rem 0; border-top: 1px solid rgba(128, 128, 128, 0.2); }

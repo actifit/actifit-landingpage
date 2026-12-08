@@ -1634,4 +1634,13 @@ module.exports = {
   Badges_claim_previous: "请先领取上一等级。",
   Badges_claim_failed: "无法领取此徽章，请重试。",
   Badges_onchain_note: "徽章已领取。链上记录未能写入，但领取已保存。",
+  rew_activity_badge_desc: "随着你的活动报告获得更多奖励而获得。",
+  Badges_rewarded_reports: "篇获奖报告",
+  iso_badge_desc: "参加 Actifit ISO 活动。",
+  doubledup_badge_desc: "报告被选中获得双倍奖励。",
+  charity_badge_desc: "通过 Actifit 向慈善机构捐款。",
+  Badges_to_claim: "{n} 枚徽章待领取",
+  Badges_ready_one: "你有一枚徽章可以领取。",
+  Badges_ready_many: "你有 {n} 枚徽章可以领取。",
+  Badges_view_claim: "立即领取",
 }

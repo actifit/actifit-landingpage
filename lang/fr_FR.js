@@ -1636,4 +1636,13 @@ module.exports = {
   Badges_claim_previous: "Réclamez d'abord le niveau précédent.",
   Badges_claim_failed: "Impossible de réclamer ce badge. Veuillez réessayer.",
   Badges_onchain_note: "Badge réclamé. Son enregistrement on-chain n'a pas pu être écrit, mais la réclamation est enregistrée.",
+  rew_activity_badge_desc: "Obtenu à mesure que tes rapports d'activité sont récompensés.",
+  Badges_rewarded_reports: "rapports récompensés",
+  iso_badge_desc: "Pour avoir participé à l'événement ISO d'Actifit.",
+  doubledup_badge_desc: "Pour un rapport choisi pour voir ses récompenses doublées.",
+  charity_badge_desc: "Pour un don à une œuvre caritative via Actifit.",
+  Badges_to_claim: "{n} badges à réclamer",
+  Badges_ready_one: "Tu as un badge prêt à être réclamé.",
+  Badges_ready_many: "Tu as {n} badges prêts à être réclamés.",
+  Badges_view_claim: "Réclamer",
 }

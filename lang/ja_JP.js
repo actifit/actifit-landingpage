@@ -1634,4 +1634,13 @@ module.exports = {
   Badges_claim_previous: "先に前のレベルを受け取ってください。",
   Badges_claim_failed: "このバッジを受け取れませんでした。もう一度お試しください。",
   Badges_onchain_note: "バッジを受け取りました。オンチェーン記録は書き込めませんでしたが、受け取りは保存されています。",
+  rew_activity_badge_desc: "アクティビティレポートが報酬を受けるたびに獲得できます。",
+  Badges_rewarded_reports: "件の報酬済みレポート",
+  iso_badge_desc: "Actifit ISOイベントへの参加に対して。",
+  doubledup_badge_desc: "報酬が2倍になるレポートに選ばれたことに対して。",
+  charity_badge_desc: "Actifitを通じたチャリティーへの寄付に対して。",
+  Badges_to_claim: "受け取れるバッジ {n} 個",
+  Badges_ready_one: "受け取れるバッジがあります。",
+  Badges_ready_many: "受け取れるバッジが {n} 個あります。",
+  Badges_view_claim: "今すぐ受け取る",
 }

@@ -1635,4 +1635,13 @@ module.exports = {
   Badges_claim_previous: "Riscatta prima il livello precedente.",
   Badges_claim_failed: "Impossibile riscattare questo badge. Riprova.",
   Badges_onchain_note: "Badge riscattato. Il record on-chain non è stato scritto, ma il riscatto è salvato.",
+  rew_activity_badge_desc: "Si ottiene man mano che i tuoi report di attività vengono premiati.",
+  Badges_rewarded_reports: "report premiati",
+  iso_badge_desc: "Per aver partecipato all'evento ISO di Actifit.",
+  doubledup_badge_desc: "Per un report scelto per avere le ricompense raddoppiate.",
+  charity_badge_desc: "Per aver donato in beneficenza tramite Actifit.",
+  Badges_to_claim: "{n} badge da riscattare",
+  Badges_ready_one: "Hai un badge pronto da riscattare.",
+  Badges_ready_many: "Hai {n} badge pronti da riscattare.",
+  Badges_view_claim: "Riscatta ora",
 }

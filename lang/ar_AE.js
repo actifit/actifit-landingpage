@@ -1633,5 +1633,14 @@ module.exports = {
   Badges_claim_previous: "اطلب المستوى السابق أولًا.",
   Badges_claim_failed: "تعذّرت المطالبة بهذه الشارة. حاول مرة أخرى.",
   Badges_onchain_note: "تمت المطالبة بالشارة. تعذّرت كتابة سجلها على البلوكتشين، لكن المطالبة محفوظة.",
+  rew_activity_badge_desc: "تُكتسب كلما حصل المزيد من تقارير نشاطك على مكافآت.",
+  Badges_rewarded_reports: "تقارير مكافأة",
+  iso_badge_desc: "للمشاركة في فعالية Actifit ISO.",
+  doubledup_badge_desc: "لتقرير اختير لمضاعفة مكافآته.",
+  charity_badge_desc: "للتبرع لعمل خيري عبر Actifit.",
+  Badges_to_claim: "شارات للمطالبة: {n}",
+  Badges_ready_one: "لديك شارة جاهزة للمطالبة بها.",
+  Badges_ready_many: "لديك {n} شارات جاهزة للمطالبة بها.",
+  Badges_view_claim: "طالب الآن",
 }
 
