@@ -1,4 +1,4 @@
-import { activityLevelTarget, activityClaimedLevel } from '~/utils/badgeClaims'
+import { activityLevelTarget, activityNextLevel } from '~/utils/badgeClaims'
 
 describe('utils/badgeClaims', () => {
   it('rewarded-activity level targets follow the profile rules (more than the previous cap)', () => {
@@ -11,9 +11,17 @@ describe('utils/badgeClaims', () => {
     expect(activityLevelTarget(rules, 0)).toBeNull()
   })
 
-  it('claimed rewarded-activity level is the highest one held', () => {
+  it('next rewarded-activity level is the lowest one not held, gaps first', () => {
     const p = 'rewarded_activity_lev_'
-    expect(activityClaimedLevel([], p)).toBe(0)
-    expect(activityClaimedLevel([{ badge: p + '2' }, { badge: p + '10' }, { badge: p + '9' }, { badge: 'iso' }, null], p)).toBe(10)
+    expect(activityNextLevel([], p)).toBe(1)
+    expect(activityNextLevel([{ badge: p + '1' }, { badge: p + '2' }, { badge: 'iso' }, null], p)).toBe(3)
+    // review (bot #220 round 2): a user who holds only level 3 is offered level 1, not 4
+    expect(activityNextLevel([{ badge: p + '3' }], p)).toBe(1)
+    const all = Array.from({ length: 10 }, (_, i) => ({ badge: p + (i + 1) }))
+    expect(activityNextLevel(all, p)).toBe(0)
+    // level 11 (accepted by an old bot rule) does not count toward the 10 shown
+    expect(activityNextLevel(all.slice(0, 9).concat({ badge: p + '11' }), p)).toBe(10)
+    // malformed ids never count as held (the bot matches exact ids too)
+    expect(activityNextLevel([{ badge: p + '01' }, { badge: p }, { badge: 7 }], p)).toBe(1)
   })
 })
