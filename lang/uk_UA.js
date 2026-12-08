@@ -1633,4 +1633,13 @@ module.exports = {
   Badges_claim_previous: "Спочатку отримайте попередній рівень.",
   Badges_claim_failed: "Не вдалося отримати значок. Спробуйте ще раз.",
   Badges_onchain_note: "Значок отримано. Запис у блокчейні не вдалося створити, але отримання збережено.",
+  rew_activity_badge_desc: "Присуджується, коли все більше ваших звітів про активність отримують винагороди.",
+  Badges_rewarded_reports: "винагороджених звітів",
+  iso_badge_desc: "За участь у події Actifit ISO.",
+  doubledup_badge_desc: "За звіт, обраний для подвоєння винагород.",
+  charity_badge_desc: "За пожертву на благодійність через Actifit.",
+  Badges_to_claim: "Значків до отримання: {n}",
+  Badges_ready_one: "У вас є значок, який можна отримати.",
+  Badges_ready_many: "Значків, які можна отримати: {n}.",
+  Badges_view_claim: "Отримати",
 }

@@ -1635,4 +1635,13 @@ module.exports = {
   Badges_claim_previous: "Reclama primero el nivel anterior.",
   Badges_claim_failed: "No se pudo reclamar esta insignia. Inténtalo de nuevo.",
   Badges_onchain_note: "Insignia reclamada. No se pudo escribir su registro en la cadena, pero la reclamación está guardada.",
+  rew_activity_badge_desc: "Se gana a medida que se recompensan más de tus informes de actividad.",
+  Badges_rewarded_reports: "informes recompensados",
+  iso_badge_desc: "Por participar en el evento ISO de Actifit.",
+  doubledup_badge_desc: "Por un informe elegido para duplicar sus recompensas.",
+  charity_badge_desc: "Por donar a una causa benéfica a través de Actifit.",
+  Badges_to_claim: "{n} insignias por reclamar",
+  Badges_ready_one: "Tienes una insignia lista para reclamar.",
+  Badges_ready_many: "Tienes {n} insignias listas para reclamar.",
+  Badges_view_claim: "Reclamar ahora",
 }

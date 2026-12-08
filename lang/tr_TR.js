@@ -1633,4 +1633,13 @@ module.exports = {
   Badges_claim_previous: "Önce önceki seviyeyi alın.",
   Badges_claim_failed: "Bu rozet alınamadı. Lütfen tekrar deneyin.",
   Badges_onchain_note: "Rozet alındı. Zincir üstü kaydı yazılamadı, ancak talep kaydedildi.",
+  rew_activity_badge_desc: "Etkinlik raporların ödüllendirildikçe kazanılır.",
+  Badges_rewarded_reports: "ödüllendirilen rapor",
+  iso_badge_desc: "Actifit ISO etkinliğine katıldığın için.",
+  doubledup_badge_desc: "Ödülleri ikiye katlanmak üzere seçilen bir rapor için.",
+  charity_badge_desc: "Actifit üzerinden hayır kurumuna bağış yaptığın için.",
+  Badges_to_claim: "Alınacak {n} rozet",
+  Badges_ready_one: "Almaya hazır bir rozetin var.",
+  Badges_ready_many: "Almaya hazır {n} rozetin var.",
+  Badges_view_claim: "Şimdi al",
 }
