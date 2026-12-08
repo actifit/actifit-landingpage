@@ -466,15 +466,15 @@
                       <div class="bf-desc">{{ $t('rew_activity_badge_desc') }}</div>
                       <div class="bf-tiers">
                         <div v-for="lvl in 10" :key="'ra-' + lvl" class="bf-tier" :title="$t('Badges_level', { level: lvl }) + ' · ' + activityTarget(lvl) + ' ' + $t('Badges_rewarded_reports')">
-                          <img class="bf-img-small" :class="{ 'badge-unclaimed': activityClaimed < lvl }" :src="'/img/badges/actifit_rew_act_lev_' + lvl + '_badge.png'" :alt="$t('rew_activity_badge_title') + ' ' + lvl" loading="lazy">
+                          <img class="bf-img-small" :class="{ 'badge-unclaimed': !userHasBadge(rew_activity_badge + lvl) }" :src="'/img/badges/actifit_rew_act_lev_' + lvl + '_badge.png'" :alt="$t('rew_activity_badge_title') + ' ' + lvl" loading="lazy">
                         </div>
                       </div>
-                      <template v-if="activityClaimed < 10">
+                      <template v-if="activityNext">
                         <div class="bf-progress">
                           <div class="bf-bar"><div class="bf-bar__fill" :style="{ width: activityPct + '%' }"></div></div>
-                          <div class="bf-count">{{ $t('Badges_level', { level: activityClaimed + 1 }) }}: {{ numberFormat(rewardedPostCount || 0, 0) }} / {{ numberFormat(activityTarget(activityClaimed + 1), 0) }} {{ $t('Badges_rewarded_reports') }}</div>
+                          <div class="bf-count">{{ $t('Badges_level', { level: activityNext }) }}: {{ numberFormat(rewardedPostCount || 0, 0) }} / {{ numberFormat(activityTarget(activityNext), 0) }} {{ $t('Badges_rewarded_reports') }}</div>
                         </div>
-                        <button v-if="badgeClaimable(rew_activity_badge + (activityClaimed + 1))" class="btn btn-danger btn-sm" :disabled="!!claimingBadge" @click="claimBadge(rew_activity_badge + (activityClaimed + 1))">
+                        <button v-if="badgeClaimable(rew_activity_badge + activityNext)" class="btn btn-danger btn-sm" :disabled="!!claimingBadge" @click="claimBadge(rew_activity_badge + activityNext)">
                           {{ $t('Claim_badge') }} <i v-if="claimingBadge" class="fas fa-spin fa-spinner" aria-hidden="true"></i>
                         </button>
                       </template>
@@ -585,7 +585,7 @@ import SSC from 'sscjs'
 const hsc = new SSC(process.env.hiveEngineRpc);
 import NotifyModal from '~/components/NotifyModal'
 import BadgeFamilies from '~/components/BadgeFamilies'
-import { activityLevelTarget, activityClaimedLevel } from '~/utils/badgeClaims'
+import { activityLevelTarget, activityNextLevel } from '~/utils/badgeClaims'
 
 const PROFILE_TABS = ['about', 'fitness', 'community', 'wallet', 'badges']
 import Lodash from 'lodash';
@@ -774,11 +774,11 @@ export default {
     isProfileOwner () {
       return !!(this.user && this.user.account && this.displayUser && this.displayUser === this.user.account.name)
     },
-    activityClaimed () {
-      return activityClaimedLevel(this.userBadges, this.rew_activity_badge)
+    activityNext () {
+      return activityNextLevel(this.userBadges, this.rew_activity_badge)
     },
     activityPct () {
-      const target = activityLevelTarget(this.rewarded_posts_rules, this.activityClaimed + 1)
+      const target = activityLevelTarget(this.rewarded_posts_rules, this.activityNext)
       if (!target) return 100
       return Math.max(0, Math.min(100, Math.floor((Number(this.rewardedPostCount) || 0) / target * 100)))
     },
