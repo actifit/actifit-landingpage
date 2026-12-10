@@ -203,6 +203,7 @@ function windowMs (ch) {
 // Returns 'upcoming', 'ending_soon' or the stored state.
 export function displayState (ch, now = Date.now()) {
   if (!ch) return ''
+  if (isFinishedState(ch.state)) return ch.state
   const w = windowMs(ch)
   if (w && w.start !== null && now < w.start) return 'upcoming'
   if (ch.state === 'open' && w && w.end !== null && w.end > now && w.end - now < DAY) return 'ending_soon'
@@ -224,9 +225,49 @@ export function formatCountdown (ms) {
 // What the countdown chip says: { kind: 'starts' | 'ends', text }, or null once the
 // window is over or unknown.
 export function countdownFor (ch, now = Date.now()) {
+  // a cancelled or settled round has nothing left to count down to
+  if (!ch || isFinishedState(ch.state)) return null
   const w = windowMs(ch)
   if (!w) return null
   if (w.start !== null && now < w.start) return { kind: 'starts', text: formatCountdown(w.start - now) }
   if (w.end !== null && now < w.end) return { kind: 'ends', text: formatCountdown(w.end - now) }
   return null
+}
+
+// Recurring challenges roll into new records '<series>@<date>' whose parent_id is
+// the series id, so a shared link to the bare series id goes stale after the first
+// round. These pick the round a series link should show.
+const LIVE_STATES = ['open', 'active']
+const FINISHED_STATES = ['cancelled', 'settled']
+
+export function isFinishedState (state) {
+  return FINISHED_STATES.includes(state)
+}
+
+// The series a challenge belongs to: its parent's id, or its own id without '@date'.
+export function seriesIdOf (ch) {
+  const id = ch && (ch.parent_id || ch.id)
+  return typeof id === 'string' ? id.split('@')[0] : ''
+}
+
+// The round to show for a series: the one running now; else the next one to
+// start; else the most recent (ended or cancelled). null for an empty list.
+export function currentRound (rounds, now = Date.now()) {
+  const list = (Array.isArray(rounds) ? rounds : []).filter(c => c && c.id)
+  const start = c => { const w = windowMs(c); return w && w.start !== null ? w.start : -Infinity }
+  const end = c => { const w = windowMs(c); return w && w.end !== null ? w.end : Infinity }
+  const latestFirst = (a, b) => start(b) - start(a)
+  const live = list.filter(c => LIVE_STATES.includes(c.state) && start(c) <= now && end(c) > now).sort(latestFirst)
+  if (live.length) return live[0]
+  const upcoming = list.filter(c => !isFinishedState(c.state) && start(c) > now).sort((a, b) => start(a) - start(b))
+  if (upcoming.length) return upcoming[0]
+  return list.sort(latestFirst)[0] || null
+}
+
+// A round whose page should point visitors at the series' current round.
+export function isRoundOver (ch, now = Date.now()) {
+  if (!ch) return false
+  if (isFinishedState(ch.state)) return true
+  const w = windowMs(ch)
+  return !!(w && w.end !== null && w.end <= now)
 }

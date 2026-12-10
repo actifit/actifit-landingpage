@@ -80,7 +80,7 @@ describe('arena challenge page (/arena/:id)', () => {
     const error = jest.fn()
     const result = await DetailPage.asyncData({ store: store(new TypeError('Failed to fetch')), params: { id: 'x' }, error })
     expect(error).not.toHaveBeenCalled()
-    expect(result).toEqual({ notFound: true })
+    expect(result).toEqual({ notFound: true, currentRoundId: null })
   })
 })
 

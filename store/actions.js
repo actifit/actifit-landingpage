@@ -258,6 +258,16 @@ export default {
       }).catch(e => reject(e))
     })
   },
+  // Every public round of one recurring series (the series record itself plus the
+  // '<series>@<date>' rounds whose parent_id is the series). Used to send a series
+  // link to its current round. Never commits; resolves [] on any failure so the
+  // page simply shows the record it was asked for.
+  fetchArenaSeriesRounds(_, seriesId) {
+    return fetch(process.env.actiAppUrl + 'arena/challenges')
+      .then(res => (res.ok ? res.json() : []))
+      .then(rows => (Array.isArray(rows) ? rows : []).filter(c => c && (c.id === seriesId || c.parent_id === seriesId)))
+      .catch(() => [])
+  },
   // Single challenge (with participants) for the Arena detail page. Rejects on
   // 404 / non-ok so the page can render its "not found" state.
   fetchArenaChallenge({ commit }, id) {
