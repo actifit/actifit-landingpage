@@ -42,14 +42,14 @@ describe('pages/arena/_id (detail)', () => {
       expect(store.commit).toHaveBeenCalledWith('setArenaStandings', null) // reset first — no stale-board leak
       expect(dispatch).toHaveBeenNthCalledWith(1, 'fetchArenaChallenge', params.id)
       expect(dispatch).toHaveBeenNthCalledWith(2, 'fetchArenaStandings', params.id)
-      expect(result).toEqual({ notFound: false })
+      expect(result).toEqual({ notFound: false, currentRoundId: null })
     })
 
     it('sets notFound and never fetches standings when the challenge fetch fails', async () => {
       const dispatch = jest.fn((action) => action === 'fetchArenaChallenge' ? Promise.reject(new Error('404')) : Promise.resolve())
       const store = makeStore(dispatch)
       const result = await DetailPage.asyncData({ store, params })
-      expect(result).toEqual({ notFound: true })
+      expect(result).toEqual({ notFound: true, currentRoundId: null })
       expect(store.commit).toHaveBeenCalledWith('setArenaChallenge', null)
       expect(dispatch).toHaveBeenCalledTimes(1)
     })
@@ -58,7 +58,7 @@ describe('pages/arena/_id (detail)', () => {
       const dispatch = jest.fn((action) => action === 'fetchArenaStandings' ? Promise.reject(new Error('boom')) : Promise.resolve())
       const store = makeStore(dispatch)
       const result = await DetailPage.asyncData({ store, params })
-      expect(result).toEqual({ notFound: false })
+      expect(result).toEqual({ notFound: false, currentRoundId: null })
       // committed null once at the start and again in the catch
       expect(store.commit.mock.calls.filter(c => c[0] === 'setArenaStandings' && c[1] === null).length).toBe(2)
     })
