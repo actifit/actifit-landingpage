@@ -10,7 +10,7 @@ const round = (id, state, startDays, endDays, parent) => ({
   window: { start: new Date(NOW + startDays * D).toISOString(), end: new Date(NOW + endDays * D).toISOString() }
 })
 // the live data that produced the bug report (10 Dec)
-const r1 = round('def_mobility_14d', 'cancelled', -9, 5)
+const r1 = { ...round('def_mobility_14d', 'cancelled', -9, 5), recurrence: 'Seasonal' }
 const r2 = round('def_mobility_14d@2026-12-07', 'open', -3, 11, 'def_mobility_14d')
 const r3 = round('def_mobility_14d@2026-12-21', 'open', 11, 25, 'def_mobility_14d')
 
@@ -25,10 +25,15 @@ describe('currentRound', () => {
     const done = { ...r2, state: 'settled' }
     expect(currentRound([r1, done, r3], NOW).id).toBe(r3.id)
   })
-  it('never offers a cancelled future round as upcoming', () => {
+  it('never offers a cancelled round while a settled one exists', () => {
     const cancelledNext = { ...r3, state: 'cancelled' }
-    expect(currentRound([r1, cancelledNext], NOW).id).toBe(cancelledNext.id) // only as the latest fallback
-    expect(currentRound([r1, cancelledNext, { ...r2, state: 'settled' }], NOW).id).toBe(cancelledNext.id)
+    const s2 = { ...r2, state: 'settled' }
+    expect(currentRound([r1, cancelledNext, s2], NOW).id).toBe(s2.id)
+    expect(currentRound([r1, cancelledNext], NOW).id).toBe(cancelledNext.id) // all cancelled: latest
+  })
+  it('a round with no window is never treated as running', () => {
+    const noWindow = { id: 'x@bad', state: 'open', parent_id: 'x' }
+    expect(currentRound([noWindow, r2], NOW).id).toBe(r2.id)
   })
   it('falls back to the most recent round when all are over', () => {
     const s2 = { ...r2, state: 'settled' }
@@ -89,7 +94,7 @@ describe('asyncData series resolution', () => {
   })
 
   it('does not redirect when the series record is itself current', async () => {
-    const hold = round('def_hold_strong', 'open', 25, 55)
+    const hold = { ...round('def_hold_strong', 'open', 25, 55), recurrence: 'Series' }
     const store = makeStore(hold, [hold])
     const redirect = jest.fn()
     const result = await DetailPage.asyncData({ store, params: { id: 'def_hold_strong' }, redirect, route: { query: {} } })
@@ -105,6 +110,22 @@ describe('asyncData series resolution', () => {
     expect(result.currentRoundId).toBe(r2.id)
   })
 
+  it('a one-off challenge (no recurrence, no parent) never looks up a series', async () => {
+    const oneOff = round('ch_tom45p_x', 'settled', -30, -20)
+    const store = makeStore(oneOff, [])
+    const redirect = jest.fn()
+    await DetailPage.asyncData({ store, params: { id: 'ch_tom45p_x' }, redirect, route: { query: {} } })
+    expect(store.dispatch).not.toHaveBeenCalledWith('fetchArenaSeriesRounds', expect.anything())
+    expect(redirect).not.toHaveBeenCalled()
+  })
+
+  it('a dated open round past its end links to the current round', async () => {
+    const ended = round('def_mobility_14d@2026-11-23', 'open', -17, -3, 'def_mobility_14d')
+    const store = makeStore(ended, [r1, ended, r2])
+    const result = await DetailPage.asyncData({ store, params: { id: ended.id }, redirect: jest.fn(), route: { query: {} } })
+    expect(result.currentRoundId).toBe(r2.id)
+  })
+
   it('a dated running round never looks up the series', async () => {
     const store = makeStore(r2, [r1, r2])
     await DetailPage.asyncData({ store, params: { id: r2.id }, redirect: jest.fn(), route: { query: {} } })
@@ -117,5 +138,23 @@ describe('asyncData series resolution', () => {
     const result = await DetailPage.asyncData({ store, params: { id: 'def_mobility_14d' }, redirect, route: { query: {} } })
     expect(redirect).not.toHaveBeenCalled()
     expect(result).toEqual({ notFound: false, currentRoundId: null })
+  })
+})
+
+describe('fetchArenaSeriesRounds', () => {
+  const actions = require('~/store/actions').default
+  const rows = [{ id: 's' }, { id: 's@2026-12-07', parent_id: 's' }, { id: 'other' }, { id: 'other@1', parent_id: 'other' }]
+  afterEach(() => { delete global.fetch })
+  it('keeps the series record and its rounds only', async () => {
+    global.fetch = jest.fn(() => Promise.resolve({ ok: true, json: () => Promise.resolve(rows) }))
+    expect((await actions.fetchArenaSeriesRounds({}, 's')).map(c => c.id)).toEqual(['s', 's@2026-12-07'])
+  })
+  it('resolves [] on a non-ok, non-array or failed response', async () => {
+    global.fetch = jest.fn(() => Promise.resolve({ ok: false, json: () => Promise.resolve(rows) }))
+    expect(await actions.fetchArenaSeriesRounds({}, 's')).toEqual([])
+    global.fetch = jest.fn(() => Promise.resolve({ ok: true, json: () => Promise.resolve({ error: 'x' }) }))
+    expect(await actions.fetchArenaSeriesRounds({}, 's')).toEqual([])
+    global.fetch = jest.fn(() => Promise.reject(new Error('down')))
+    expect(await actions.fetchArenaSeriesRounds({}, 's')).toEqual([])
   })
 })

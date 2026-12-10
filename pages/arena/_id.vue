@@ -297,7 +297,7 @@
   import Footer from '~/components/Footer'
   import LoginModal from '~/components/LoginModal'
   import ArenaRoutinePlayer from '~/components/ArenaRoutinePlayer'
-  import { catalogFor, artUrl, formatDuration, formatDate, scoredByLabel, humanize, seriesIdOf, currentRound, isRoundOver } from '~/utils/arenaCatalog'
+  import { catalogFor, artUrl, formatDuration, formatDate, scoredByLabel, humanize, seriesIdOf, currentRound, isRoundOver, isSeriesChallenge } from '~/utils/arenaCatalog'
   import { routineFor, isRoutineChallenge, isScheduledChallenge, isScheduledDay, inSessionCutoff, fromServedRoutine, doseText, routineCells, currentSessionStreak, moveArtUrl, moveLoopUrl, dayCells, dayIndex, currentStreak, sharedRanks, localResetTime, utcDay, streakClock } from '~/utils/arenaRoutine'
 
   // Check-in confirmation: the tailer indexes irreversible blocks, so poll the
@@ -354,7 +354,7 @@
       // round, so links shared once keep working as rounds roll over. A round that
       // is over (cancelled, settled or past its end) links to the current one.
       const isSeriesLink = !String(params.id).includes('@')
-      if (ch && (isSeriesLink || isRoundOver(ch))) {
+      if (isSeriesChallenge(ch) && (isSeriesLink || isRoundOver(ch))) {
         const rounds = await store.dispatch('fetchArenaSeriesRounds', seriesIdOf(ch))
         const cur = currentRound(rounds)
         if (cur && cur.id !== ch.id) {

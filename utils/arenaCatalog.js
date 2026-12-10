@@ -257,11 +257,19 @@ export function currentRound (rounds, now = Date.now()) {
   const start = c => { const w = windowMs(c); return w && w.start !== null ? w.start : -Infinity }
   const end = c => { const w = windowMs(c); return w && w.end !== null ? w.end : Infinity }
   const latestFirst = (a, b) => start(b) - start(a)
-  const live = list.filter(c => LIVE_STATES.includes(c.state) && start(c) <= now && end(c) > now).sort(latestFirst)
+  // a round without a known start is never "running now"
+  const live = list.filter(c => LIVE_STATES.includes(c.state) && start(c) > -Infinity && start(c) <= now && end(c) > now).sort(latestFirst)
   if (live.length) return live[0]
   const upcoming = list.filter(c => !isFinishedState(c.state) && start(c) > now).sort((a, b) => start(a) - start(b))
   if (upcoming.length) return upcoming[0]
-  return list.sort(latestFirst)[0] || null
+  const notCancelled = list.filter(c => c.state !== 'cancelled').sort(latestFirst)
+  return notCancelled[0] || list.sort(latestFirst)[0] || null
+}
+
+// Whether a challenge belongs to a recurring series (one-off challenges have no
+// recurrence and no parent), i.e. whether a series lookup can find anything.
+export function isSeriesChallenge (ch) {
+  return !!(ch && (ch.parent_id || ch.recurrence))
 }
 
 // A round whose page should point visitors at the series' current round.
