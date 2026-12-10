@@ -29,6 +29,11 @@
           </div>
         </div>
 
+        <div v-if="currentRoundId" class="arena-round-note" role="status">
+          <span>{{ ch.state === 'cancelled' ? $t('Arena_Round_Cancelled') : $t('Arena_Round_Ended') }}</span>
+          <nuxt-link :to="'/arena/' + currentRoundId" class="arena-round-note__link">{{ $t('Arena_See_Current_Round') }} <i class="fas fa-arrow-right" aria-hidden="true"></i></nuxt-link>
+        </div>
+
         <div class="row mt-4">
           <!-- Main column -->
           <div class="col-lg-8" :class="{ 'order-2 order-lg-1': isRoutine }">
@@ -210,6 +215,8 @@
                   <p class="arena-checkin is-done"><i class="fas fa-check" aria-hidden="true"></i> {{ $t('Arena_Done_Today') }}</p>
                   <p v-if="isScheduled" class="arena-progress__hint">{{ nextSessionLabel ? $t('Arena_Next_Session', { date: nextSessionLabel }) : $t('Arena_Last_Session_Done') }}</p>
                   <p v-else class="arena-progress__hint">{{ $t('Arena_Next_Checkin', { time: '\u2068' + resetTime + '\u2069' }) }}</p>
+                  <!-- optional, only once today's check-in is confirmed; never part of the check-in -->
+                  <ArenaCheckinShare v-if="canShareCheckin" :ch="ch" :cells="myCells" :routine="routine" :scheduled="isScheduled" :username="myUsername" :day="todayUtc" />
                 </template>
                 <template v-else>
                   <p v-if="checkinFailed" class="arena-checkin-error" role="alert"><i class="fas fa-exclamation-triangle" aria-hidden="true"></i> {{ $t('Arena_Checkin_Failed') }}</p>
@@ -292,7 +299,7 @@
   import Footer from '~/components/Footer'
   import LoginModal from '~/components/LoginModal'
   import ArenaRoutinePlayer from '~/components/ArenaRoutinePlayer'
-  import { catalogFor, artUrl, formatDuration, formatDate, scoredByLabel, humanize } from '~/utils/arenaCatalog'
+  import { catalogFor, artUrl, formatDuration, formatDate, scoredByLabel, humanize, seriesIdOf, currentRound, isRoundOver, isSeriesChallenge } from '~/utils/arenaCatalog'
   import { routineFor, isRoutineChallenge, isScheduledChallenge, isScheduledDay, inSessionCutoff, fromServedRoutine, doseText, routineCells, currentSessionStreak, moveArtUrl, moveLoopUrl, dayCells, dayIndex, currentStreak, sharedRanks, localResetTime, utcDay, streakClock } from '~/utils/arenaRoutine'
 
   // Check-in confirmation: the tailer indexes irreversible blocks, so poll the
@@ -300,6 +307,7 @@
   const POLL_MS = 3000
   const POLL_LIMIT_MS = 60000
   import arenaClock from '~/mixins/arenaClock'
+  import ArenaCheckinShare from '~/components/ArenaCheckinShare'
 
   export default {
     mixins: [arenaClock],
@@ -321,17 +329,21 @@
       NavbarBrand,
       Footer,
       LoginModal,
-      ArenaRoutinePlayer
+      ArenaRoutinePlayer,
+      ArenaCheckinShare
     },
     // Fetch server-side so head() emits per-challenge title/description/og:image
     // for crawlers and social shares, and so navigating between challenges always
     // refetches (asyncData re-runs on route change; mounted would not). Standings
     // are reset first so a fetch error can never leak the previous challenge's board.
-    async asyncData ({ store, params, error }) {
+    async asyncData ({ store, params, error, redirect, route }) {
       store.commit('setArenaStandings', null)
       let notFound = false
+      let currentRoundId = null
+      let ch = null
       try {
-        await store.dispatch('fetchArenaChallenge', params.id)
+        const res = await store.dispatch('fetchArenaChallenge', params.id)
+        ch = res && res.challenge
       } catch (e) {
         store.commit('setArenaChallenge', null)
         // the API said there is no such challenge: answer 404. Any other failure
@@ -342,6 +354,21 @@
         }
         notFound = true
       }
+      // Series links: a bare recurring id (no '@date') goes to the series' current
+      // round, so links shared once keep working as rounds roll over. A round that
+      // is over (cancelled, settled or past its end) links to the current one.
+      const isSeriesLink = !String(params.id).includes('@')
+      if (isSeriesChallenge(ch) && (isSeriesLink || isRoundOver(ch))) {
+        const rounds = await store.dispatch('fetchArenaSeriesRounds', seriesIdOf(ch))
+        const cur = currentRound(rounds)
+        if (cur && cur.id !== ch.id) {
+          if (isSeriesLink && typeof redirect === 'function') {
+            redirect(302, '/arena/' + cur.id, (route && route.query) || {})
+            return { notFound: false, currentRoundId: null }
+          }
+          if (isRoundOver(ch)) currentRoundId = cur.id
+        }
+      }
       if (!notFound) {
         // standings are optional — absence is a normal (empty) state
         try {
@@ -350,11 +377,12 @@
           store.commit('setArenaStandings', null)
         }
       }
-      return { notFound }
+      return { notFound, currentRoundId }
     },
     data () {
       return {
         notFound: false,
+        currentRoundId: null, // set when this round is over and the series has a newer one
         acting: false,        // a join/leave broadcast is in flight
         actionMsg: '',        // status line under the CTA
         localJoined: null,    // optimistic override after a join/leave (null = use server state)
@@ -581,6 +609,14 @@
       offeredBadges () {
         const r = this.ch && this.ch.rewards
         return (r && Array.isArray(r.badges)) ? r.badges.filter(b => typeof b === 'string' && b.trim()) : []
+      },
+      // "Share your check-in" appears only after today's check-in is confirmed
+      // (indexed), never while it is still recording or after it failed.
+      canShareCheckin () {
+        return !!(this.isLoggedIn && this.joined && this.checkedInToday && !this.recording && !this.checkinFailed)
+      },
+      todayUtc () {
+        return utcDay(this.clockMs)
       }
     },
     watch: {
@@ -872,6 +908,8 @@
   .badge-pill.is-state.state-ending_soon { color: #c25e00; }
   .badge-pill.is-countdown { background: rgba(20, 16, 22, 0.7); color: #fff; text-transform: none; font-variant-numeric: tabular-nums; }
   .badge-pill.is-countdown i { margin-right: 4px; }
+  .arena-round-note { display: flex; flex-wrap: wrap; gap: 8px 16px; align-items: center; justify-content: space-between; margin-top: 16px; padding: 12px 16px; border-radius: 10px; background: #fff4e5; color: #6b4300; border: 1px solid #f5d29a; }
+  .arena-round-note__link { font-weight: 600; color: #e31337; white-space: nowrap; }
   .arena-hero__title {
     font-size: 2rem;
     font-weight: 800;
