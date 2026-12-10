@@ -34,6 +34,10 @@
           <nuxt-link :to="'/arena/' + currentRoundId" class="arena-round-note__link">{{ $t('Arena_See_Current_Round') }} <i class="fas fa-arrow-right" aria-hidden="true"></i></nuxt-link>
         </div>
 
+        <div v-if="showSpotlight" ref="spotlight">
+          <ArenaSpotlightShare :ch="ch" :username="myUsername" :highlight="spotlightHint" />
+        </div>
+
         <div class="row mt-4">
           <!-- Main column -->
           <div class="col-lg-8" :class="{ 'order-2 order-lg-1': isRoutine }">
@@ -308,6 +312,8 @@
   const POLL_LIMIT_MS = 60000
   import arenaClock from '~/mixins/arenaClock'
   import ArenaCheckinShare from '~/components/ArenaCheckinShare'
+  import ArenaSpotlightShare from '~/components/ArenaSpotlightShare'
+  import { pendingSpotlightWinner } from '~/utils/arenaSpotlight'
 
   export default {
     mixins: [arenaClock],
@@ -330,7 +336,8 @@
       Footer,
       LoginModal,
       ArenaRoutinePlayer,
-      ArenaCheckinShare
+      ArenaCheckinShare,
+      ArenaSpotlightShare
     },
     // Fetch server-side so head() emits per-challenge title/description/og:image
     // for crawlers and social shares, and so navigating between challenges always
@@ -400,7 +407,10 @@
         // Served routine content (#203): GET /arena/routines/:id for ch.routine_id
         servedRoutine: null,
         routineFailed: false,
-        routineLevel: null
+        routineLevel: null,
+        // Arena Spotlight (GET /arena/spotlight/:id): the draw for this settled round
+        spotlight: null,
+        spotlightRun: 0       // bumped to drop a response for a page we left
 
       }
     },
@@ -615,6 +625,14 @@
       canShareCheckin () {
         return !!(this.isLoggedIn && this.joined && this.checkedInToday && !this.recording && !this.checkinFailed)
       },
+      // A drawn Spotlight winner still waiting for their vote gets the composer.
+      showSpotlight () {
+        return !!(this.isLoggedIn && this.ch && this.spotlight && pendingSpotlightWinner(this.spotlight, this.myUsername))
+      },
+      // From the bot's "you've been drawn" notification (?spotlight=1): scroll to it.
+      spotlightHint () {
+        return !!(this.$route && this.$route.query && this.$route.query.spotlight === '1')
+      },
       todayUtc () {
         return utcDay(this.clockMs)
       }
@@ -639,6 +657,7 @@
         this.routineLevel = null
         this.loadRoutine()
         if (this.isLoggedIn && this.isRoutine) this.loadCheckinStatus()
+        this.loadSpotlight()
       }
     },
     beforeDestroy () {
@@ -653,8 +672,29 @@
       try { await this.$store.dispatch('steemconnect/login') } catch (e) { /* not logged in */ }
       if (this.isLoggedIn) this.loadAfitBalance()
       if (this.isLoggedIn && this.isRoutine) this.loadCheckinStatus()
+      this.loadSpotlight()
     },
     methods: {
+      // Only a settled round can have a Spotlight draw, and only a logged-in winner
+      // sees anything, so nothing is fetched otherwise. 404 = no draw for this round.
+      async loadSpotlight () {
+        const run = ++this.spotlightRun
+        this.spotlight = null
+        if (!this.isLoggedIn || !this.ch || this.ch.state !== 'settled') return
+        let doc = null
+        try {
+          const res = await fetch(process.env.actiAppUrl + 'arena/spotlight/' + encodeURIComponent(this.ch.id))
+          doc = res.ok ? await res.json() : null
+        } catch (e) { doc = null }
+        if (run !== this.spotlightRun) return
+        this.spotlight = doc && doc.round_id === this.ch.id ? doc : null
+        if (this.showSpotlight && this.spotlightHint) {
+          this.$nextTick(() => {
+            const el = this.$refs.spotlight
+            if (el && el.scrollIntoView) el.scrollIntoView({ behavior: 'smooth', block: 'center' })
+          })
+        }
+      },
       artUrl,
       humanize,
       moveArtUrl,
@@ -800,6 +840,7 @@
         this.showLoginModal = false
         if (this.isLoggedIn) this.loadAfitBalance()
         if (this.isLoggedIn && this.isRoutine) this.loadCheckinStatus()
+        this.loadSpotlight()
       },
       // Chain-first: the client signs + broadcasts the actifit_arena op; the bot's
       // tailer indexes it. We optimistically flip the UI and note that indexing

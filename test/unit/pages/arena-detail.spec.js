@@ -31,6 +31,61 @@ describe('pages/arena/_id (detail)', () => {
     })
   })
 
+  describe('Arena Spotlight', () => {
+    const settled = { ...challenge, id: 'def_weekly_step_league@2026-12-02', state: 'settled' }
+    const doc = { round_id: settled.id, state: 'voting', winner_rule: { winners: 2 }, order: ['alice', 'bob', 'carol'], winners: [], skipped: [] }
+    const spotCtx = (over = {}) => {
+      const c = { isLoggedIn: true, ch: settled, myUsername: 'alice', spotlight: null, spotlightRun: 0, $route: { query: {} }, $refs: {}, $nextTick: (f) => f(), ...over }
+      Object.defineProperty(c, 'showSpotlight', { get: () => DetailPage.computed.showSpotlight.call(c) })
+      Object.defineProperty(c, 'spotlightHint', { get: () => DetailPage.computed.spotlightHint.call(c) })
+      return c
+    }
+    afterEach(() => { delete global.fetch })
+
+    it('loads the draw for a settled round and shows the composer to a pending winner', async () => {
+      global.fetch = jest.fn().mockResolvedValue({ ok: true, json: () => Promise.resolve(doc) })
+      const c = spotCtx()
+      await DetailPage.methods.loadSpotlight.call(c)
+      expect(global.fetch.mock.calls[0][0]).toMatch(/arena\/spotlight\/def_weekly_step_league%40/)
+      expect(c.spotlight).toEqual(doc)
+      expect(c.showSpotlight).toBe(true)
+      expect(spotCtx({ spotlight: doc, myUsername: 'carol' }).showSpotlight).toBe(false)
+    })
+
+    it('fetches nothing when logged out or the round is not settled; 404 shows nothing', async () => {
+      global.fetch = jest.fn().mockResolvedValue({ ok: false, json: () => Promise.resolve({ error: 'not found' }) })
+      await DetailPage.methods.loadSpotlight.call(spotCtx({ isLoggedIn: false }))
+      await DetailPage.methods.loadSpotlight.call(spotCtx({ ch: { ...settled, state: 'active' } }))
+      expect(global.fetch).not.toHaveBeenCalled()
+      const c = spotCtx()
+      await DetailPage.methods.loadSpotlight.call(c)
+      expect(c.spotlight).toBe(null)
+      expect(c.showSpotlight).toBe(false)
+    })
+
+    it('drops a response for another round or a stale request', async () => {
+      global.fetch = jest.fn().mockResolvedValue({ ok: true, json: () => Promise.resolve({ ...doc, round_id: 'other@1' }) })
+      const c = spotCtx()
+      await DetailPage.methods.loadSpotlight.call(c)
+      expect(c.spotlight).toBe(null)
+      let release
+      global.fetch = jest.fn(() => new Promise((resolve) => { release = () => resolve({ ok: true, json: () => Promise.resolve(doc) }) }))
+      const p = DetailPage.methods.loadSpotlight.call(c)
+      c.spotlightRun++ // navigated away
+      release()
+      await p
+      expect(c.spotlight).toBe(null)
+    })
+
+    it('?spotlight=1 scrolls to the composer', async () => {
+      global.fetch = jest.fn().mockResolvedValue({ ok: true, json: () => Promise.resolve(doc) })
+      const scrollIntoView = jest.fn()
+      const c = spotCtx({ $route: { query: { spotlight: '1' } }, $refs: { spotlight: { scrollIntoView } } })
+      await DetailPage.methods.loadSpotlight.call(c)
+      expect(scrollIntoView).toHaveBeenCalled()
+    })
+  })
+
   describe('asyncData (server-side fetch)', () => {
     const makeStore = (dispatch) => ({ dispatch, commit: jest.fn() })
     const params = { id: 'def_weekly_step_league' }
@@ -365,7 +420,7 @@ describe('pages/arena/_id (detail)', () => {
         const ctx = { stopPolling: jest.fn() }
         DetailPage.beforeDestroy.call(ctx)
         expect(ctx.stopPolling).toHaveBeenCalled()
-        const nav = { stopPolling: jest.fn(), isLoggedIn: false, isRoutine: true, loadCheckinStatus: jest.fn(), loadRoutine: jest.fn(), servedRoutine: { id: 'old' }, routineLevel: 'hard', routineFailed: true }
+        const nav = { stopPolling: jest.fn(), isLoggedIn: false, isRoutine: true, loadCheckinStatus: jest.fn(), loadRoutine: jest.fn(), loadSpotlight: jest.fn(), servedRoutine: { id: 'old' }, routineLevel: 'hard', routineFailed: true }
         DetailPage.watch['$route.params.id'].call(nav)
         expect(nav.stopPolling).toHaveBeenCalled()
         expect(nav.checkin).toBe(null)
@@ -373,6 +428,7 @@ describe('pages/arena/_id (detail)', () => {
         // the previous challenge's served routine never shows on the next one
         expect(nav).toMatchObject({ servedRoutine: null, routineLevel: null, routineFailed: false })
         expect(nav.loadRoutine).toHaveBeenCalled()
+        expect(nav.loadSpotlight).toHaveBeenCalled() // the next round's draw, never the previous one's
       })
 
       it('logged out → opens login; outside the window or mid-recording → no broadcast', async () => {
