@@ -1,6 +1,6 @@
 import {
   SHARE_CONTAINERS, DEFAULT_SHARE_CONTAINER, shareProgress, shareRoutineLabel, buildShareText,
-  buildShareMeta, sharePermlink, buildShareComment, shareReplyUrl, sharedStorageKey
+  buildShareMeta, sharePermlink, buildShareComment, shareReplyUrl, sharedStorageKey, pickContainerPost, shareSeriesId
 } from '~/utils/arenaShare'
 import en from '~/lang/en_US'
 
@@ -30,23 +30,46 @@ describe('utils/arenaShare ("Share your check-in")', () => {
 
   it('builds the prefilled text with and without the routine part', () => {
     expect(buildShareText({ n: 3, total: 14, title: '14-Day Mobility', routineLabel: 'Hip Flow (Easy)' }, t))
-      .toBe('Day 3/14 of the 14-Day Mobility ✅ Hip Flow (Easy) — join me: https://actifit.io/arena #actifit #actifitarena')
+      .toBe('Day 3/14 · 14-Day Mobility ✅ Hip Flow (Easy) — join me: https://actifit.io/arena #actifit #actifitarena')
     expect(buildShareText({ n: 1, total: 14, title: '14-Day Mobility', routineLabel: '' }, t))
-      .toBe('Day 1/14 of the 14-Day Mobility ✅ — join me: https://actifit.io/arena #actifit #actifitarena')
+      .toBe('Day 1/14 · 14-Day Mobility ✅ — join me: https://actifit.io/arena #actifit #actifitarena')
     expect(buildShareText({ n: 2, total: 6, title: 'Core 3x', routineLabel: '', scheduled: true }, t))
-      .toMatch(/^Session 2\/6 of the Core 3x ✅/)
+      .toMatch(/^Session 2\/6 · Core 3x ✅/)
   })
 
-  it('json_metadata carries the series id, the round id and the day', () => {
-    const round = { id: 'core_round_3', parent_id: 'core_series' }
-    expect(buildShareMeta(round, 4, '1.14.77')).toEqual({
+  it('json_metadata carries the series id, the round id, the check-in count and the UTC date', () => {
+    const round = { id: 'core_series@2026-12-01', parent_id: 'core_series' }
+    expect(buildShareMeta(round, 4, '2026-12-10', '1.14.77')).toEqual({
       app: 'actifit/1.14.77',
       tags: ['actifit', 'actifitarena'],
-      arena: { challenge_id: 'core_series', round_id: 'core_round_3', day: 4 }
+      arena: { challenge_id: 'core_series', round_id: 'core_series@2026-12-01', day: 4, date: '2026-12-10' }
     })
     // a challenge that is not a round of a series is its own series
-    expect(buildShareMeta({ id: 'def_mobility_14d' }, 1).arena).toEqual({ challenge_id: 'def_mobility_14d', round_id: 'def_mobility_14d', day: 1 })
-    expect(buildShareMeta({ id: 'x' }, 1).app).toBe('actifit')
+    expect(buildShareMeta({ id: 'def_mobility_14d' }, 1, '2026-12-10').arena).toEqual({ challenge_id: 'def_mobility_14d', round_id: 'def_mobility_14d', day: 1, date: '2026-12-10' })
+    expect(buildShareMeta({ id: 'x' }, 1, '2026-12-10').app).toBe('actifit')
+  })
+
+  it('series id: parent_id only for its own rounds or official challenges, else the id without @date', () => {
+    expect(shareSeriesId({ id: 'mob@2026-12-01', parent_id: 'mob' })).toBe('mob')
+    expect(shareSeriesId({ id: 'def_mobility_14d', parent_id: 'mobility', origin_tier: 'official' })).toBe('mobility')
+    // an unrelated parent_id on a community challenge is not trusted
+    expect(shareSeriesId({ id: 'mine@2026-12-01', parent_id: 'someone_else' })).toBe('mine')
+    expect(shareSeriesId({ id: 'mine@2026-12-01' })).toBe('mine')
+    expect(shareSeriesId({ id: 'plain' })).toBe('plain')
+  })
+
+  it('picks the container thread by permlink prefix, else the newest root post (no age check)', () => {
+    const posts = [
+      { author: 'peak.snaps', permlink: 'announcement-v2' },
+      { author: 'peak.snaps', permlink: 'snap-container-2026-12-10' },
+      { author: 'peak.snaps', permlink: 'snap-container-2026-12-09' }
+    ]
+    expect(pickContainerPost(posts, 'peak.snaps')).toEqual({ author: 'peak.snaps', permlink: 'snap-container-2026-12-10' })
+    expect(pickContainerPost([{ author: 'leothreads', permlink: 'old-note' }, { author: 'leothreads', permlink: 'leothread-2026-10-20' }], 'leothreads').permlink).toBe('leothread-2026-10-20')
+    expect(pickContainerPost([{ author: 'ecency.waves', permlink: 'something' }, { author: 'ecency.waves', permlink: 'other' }], 'ecency.waves').permlink).toBe('something')
+    // reblogs by others and replies are not threads
+    expect(pickContainerPost([{ author: 'bob', permlink: 'waves-x' }, { author: 'ecency.waves', permlink: 'waves-y', parent_author: 'z' }], 'ecency.waves')).toBe(null)
+    expect(pickContainerPost(null, 'ecency.waves')).toBe(null)
   })
 
   it('permlinks are unique per timestamp and valid Hive permlinks', () => {

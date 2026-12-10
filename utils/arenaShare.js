@@ -6,12 +6,14 @@
  * unit-tested without a DOM; the component does the fetching and signing.
  */
 
-// Container accounts whose latest root post is the "thread" replies go under,
-// and where a reply can be viewed afterwards.
+// Container accounts whose current thread post replies go under, and where a
+// reply can be viewed afterwards. `thread` is the permlink prefix of the
+// container's thread posts (its other root posts, e.g. announcements, are not
+// where replies go).
 export const SHARE_CONTAINERS = [
-  { account: 'ecency.waves', label: 'Ecency Waves', site: 'https://ecency.com' },
-  { account: 'peak.snaps', label: 'PeakD Snaps', site: 'https://peakd.com' },
-  { account: 'leothreads', label: 'InLeo Threads', site: 'https://inleo.io' }
+  { account: 'ecency.waves', label: 'Ecency Waves', site: 'https://ecency.com', thread: 'waves-' },
+  { account: 'peak.snaps', label: 'PeakD Snaps', site: 'https://peakd.com', thread: 'snap-container-' },
+  { account: 'leothreads', label: 'InLeo Threads', site: 'https://inleo.io', thread: 'leothread-' }
 ]
 
 export const DEFAULT_SHARE_CONTAINER = 'ecency.waves'
@@ -50,7 +52,19 @@ export function shareRoutineLabel (routine, t) {
 }
 
 /**
- * The prefilled reply: "Day 3/14 of the 14-Day Mobility ✅ Hip Flow (Easy) — join
+ * The container's current thread among its newest root posts (newest first): the
+ * first whose permlink has the container's thread prefix, else the newest one.
+ * No age check on purpose: a container's thread can stay open for weeks.
+ */
+export function pickContainerPost (posts, account) {
+  const roots = (Array.isArray(posts) ? posts : []).filter(p => p && p.author === account && p.permlink && !p.parent_author)
+  const c = shareContainer(account)
+  const p = (c && roots.find(x => x.permlink.startsWith(c.thread))) || roots[0]
+  return p ? { author: p.author, permlink: p.permlink } : null
+}
+
+/**
+ * The prefilled reply: "Day 3/14 · 14-Day Mobility ✅ Hip Flow (Easy) — join
  * me: https://actifit.io/arena #actifit #actifitarena". The lead-in and "join me"
  * are translated; the link and hashtags are not.
  */
@@ -60,15 +74,30 @@ export function buildShareText ({ n, total, title, routineLabel, scheduled }, t)
   return head + ' ✅' + routine + ' — ' + t('Arena_Share_Join') + ': ' + SHARE_URL + ' ' + SHARE_TAGS.map(x => '#' + x).join(' ')
 }
 
-/** json_metadata for the reply. challenge_id is the series (base) id. */
-export function buildShareMeta (ch, day, version) {
+/**
+ * The series (base) id of a challenge: parent_id when this is one of its rounds
+ * ('<series>@<date>') or an official challenge, else the id without '@<date>'.
+ */
+export function shareSeriesId (ch) {
+  const id = String(ch.id)
+  if (ch.parent_id && (id.startsWith(ch.parent_id + '@') || ch.origin_tier === 'official')) return ch.parent_id
+  return id.split('@')[0]
+}
+
+/**
+ * json_metadata for the reply. arena.day is the NUMBER OF CHECK-INS done this
+ * round (today's included), not the calendar day of the round; arena.date is the
+ * UTC day (YYYY-MM-DD) of the check-in being shared.
+ */
+export function buildShareMeta (ch, day, date, version) {
   return {
     app: version ? 'actifit/' + version : 'actifit',
     tags: SHARE_TAGS.slice(),
     arena: {
-      challenge_id: ch.parent_id || ch.id,
+      challenge_id: shareSeriesId(ch),
       round_id: ch.id,
-      day
+      day,
+      date
     }
   }
 }
@@ -98,7 +127,7 @@ export function shareReplyUrl (container, author, permlink) {
   return c.site + '/@' + author + '/' + permlink
 }
 
-/** Per-browser memory that today's check-in was already shared. */
+/** Per-browser memory that today's check-in was shared (holds the reply URL). */
 export function sharedStorageKey (roundId, user, day) {
   return 'arena_shared_' + roundId + '_' + user + '_' + day
 }

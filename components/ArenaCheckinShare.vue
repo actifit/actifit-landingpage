@@ -32,7 +32,7 @@
   import hive from '@hiveio/hive-js'
   import {
     SHARE_CONTAINERS, DEFAULT_SHARE_CONTAINER, shareProgress, shareRoutineLabel, buildShareText,
-    buildShareMeta, sharePermlink, buildShareComment, shareReplyUrl, sharedStorageKey
+    buildShareMeta, sharePermlink, buildShareComment, shareReplyUrl, sharedStorageKey, pickContainerPost
   } from '~/utils/arenaShare'
 
   // Optional "Share your check-in" for a routine challenge (shown only after a
@@ -58,7 +58,11 @@
         posting: false,
         error: '',
         replyUrl: '',
-        shared: false
+        shared: false,
+        // One reply per composer: a retry re-sends the same permlink under the same
+        // parent (an edit on chain, never a duplicate). Reset when the container changes.
+        permlink: '',
+        parent: null
       }
     },
     computed: {
@@ -84,6 +88,10 @@
       }
     },
     watch: {
+      container () {
+        this.permlink = sharePermlink(this.container, Date.now())
+        this.parent = null
+      },
       // a new UTC day (or another round) starts with a fresh share button
       storageKey () {
         this.open = false
@@ -96,23 +104,28 @@
       this.readShared()
     },
     methods: {
+      // The stored value is the reply URL, so a reload still offers "View your post".
       readShared () {
-        try { this.shared = !!localStorage.getItem(this.storageKey) } catch (e) { this.shared = false }
+        let saved = null
+        try { saved = localStorage.getItem(this.storageKey) } catch (e) { saved = null }
+        this.shared = !!saved
+        this.replyUrl = saved && /^https:\/\//.test(saved) ? saved : ''
       },
       openComposer () {
         this.text = this.defaultText
         this.error = ''
+        this.permlink = sharePermlink(this.container, Date.now())
+        this.parent = null
         this.open = true
       },
       cancel () {
         this.open = false
         this.error = ''
       },
-      // The container's current thread: its newest root post.
+      // The container's current thread among its newest root posts.
       async latestContainerPost (account) {
-        const posts = await hive.api.callAsync('bridge.get_account_posts', { sort: 'posts', account, limit: 1 })
-        const p = Array.isArray(posts) ? posts.find(x => x && x.author === account && x.permlink) : null
-        return p ? { author: p.author, permlink: p.permlink } : null
+        const posts = await hive.api.callAsync('bridge.get_account_posts', { sort: 'posts', account, limit: 5 })
+        return pickContainerPost(posts, account)
       },
       async post () {
         if (this.posting || !this.text.trim()) return
@@ -121,17 +134,20 @@
         if (this.$keychainMissing && this.$keychainMissing()) { this.error = this.$t('Arena_Share_Failed'); return }
         this.posting = true
         const container = this.container
+        const permlink = this.permlink || sharePermlink(container, Date.now())
+        this.permlink = permlink
         try {
-          let parent = null
-          try { parent = await this.latestContainerPost(container) } catch (e) { parent = null }
-          if (!parent) { this.error = this.$t('Arena_Share_No_Thread'); return }
-          const permlink = sharePermlink(container, Date.now())
+          if (!this.parent) {
+            const parent = await this.latestContainerPost(container)
+            if (!parent) { this.error = this.$t('Arena_Share_No_Thread'); return }
+            this.parent = parent
+          }
           const version = this.$config && this.$config.appVersion
           const params = buildShareComment({
             author: this.username,
-            parent,
+            parent: this.parent,
             body: this.text.trim(),
-            meta: buildShareMeta(this.ch, this.progress.n, version),
+            meta: buildShareMeta(this.ch, this.progress.n, this.day, version),
             permlink
           })
           const res = await this.$processTrxFunc('comment', params, false)
@@ -139,7 +155,7 @@
             this.replyUrl = shareReplyUrl(container, this.username, permlink)
             this.open = false
             this.shared = true
-            try { localStorage.setItem(this.storageKey, '1') } catch (e) { /* remembered for this view only */ }
+            try { localStorage.setItem(this.storageKey, this.replyUrl) } catch (e) { /* remembered for this view only */ }
             return
           }
           if (res && res.cancelled) return
