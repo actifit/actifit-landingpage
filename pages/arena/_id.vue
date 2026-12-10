@@ -215,6 +215,8 @@
                   <p class="arena-checkin is-done"><i class="fas fa-check" aria-hidden="true"></i> {{ $t('Arena_Done_Today') }}</p>
                   <p v-if="isScheduled" class="arena-progress__hint">{{ nextSessionLabel ? $t('Arena_Next_Session', { date: nextSessionLabel }) : $t('Arena_Last_Session_Done') }}</p>
                   <p v-else class="arena-progress__hint">{{ $t('Arena_Next_Checkin', { time: '\u2068' + resetTime + '\u2069' }) }}</p>
+                  <!-- optional, only once today's check-in is confirmed; never part of the check-in -->
+                  <ArenaCheckinShare v-if="canShareCheckin" :ch="ch" :cells="myCells" :routine="routine" :scheduled="isScheduled" :username="myUsername" :day="todayUtc" />
                 </template>
                 <template v-else>
                   <p v-if="checkinFailed" class="arena-checkin-error" role="alert"><i class="fas fa-exclamation-triangle" aria-hidden="true"></i> {{ $t('Arena_Checkin_Failed') }}</p>
@@ -305,6 +307,7 @@
   const POLL_MS = 3000
   const POLL_LIMIT_MS = 60000
   import arenaClock from '~/mixins/arenaClock'
+  import ArenaCheckinShare from '~/components/ArenaCheckinShare'
 
   export default {
     mixins: [arenaClock],
@@ -326,7 +329,8 @@
       NavbarBrand,
       Footer,
       LoginModal,
-      ArenaRoutinePlayer
+      ArenaRoutinePlayer,
+      ArenaCheckinShare
     },
     // Fetch server-side so head() emits per-challenge title/description/og:image
     // for crawlers and social shares, and so navigating between challenges always
@@ -605,6 +609,14 @@
       offeredBadges () {
         const r = this.ch && this.ch.rewards
         return (r && Array.isArray(r.badges)) ? r.badges.filter(b => typeof b === 'string' && b.trim()) : []
+      },
+      // "Share your check-in" appears only after today's check-in is confirmed
+      // (indexed), never while it is still recording or after it failed.
+      canShareCheckin () {
+        return !!(this.isLoggedIn && this.joined && this.checkedInToday && !this.recording && !this.checkinFailed)
+      },
+      todayUtc () {
+        return utcDay(this.clockMs)
       }
     },
     watch: {
