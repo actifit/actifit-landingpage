@@ -233,3 +233,19 @@ describe('buildSpotlightMeta', () => {
 test('spotlightStorageKey is per round and lowercased user', () => {
   expect(spotlightStorageKey('r@1', 'Bob')).toBe('arena_spotlight_r@1_bob')
 })
+
+// KEEP IN STEP with actifit-bot tests/arena_spotlight.test.js "prefill detail = a routine title".
+describe('prefill detail = a routine title', () => {
+  const pre = d => 'Day 3/14 ✅ ' + d + ' — Join me: actifit.io/arena #actifit #actifitarena'
+  test.each([
+    'Hold Strong routine!', 'Hold Strong routine (Hard).', 'Hold Strong routine (Standard)!!', 'Rutina Hold Strong!',
+    'Hold Strong 루틴!', 'Комплекс Hold Strong.', '14-Day Mobility routine.', 'HOLD STRONG ROUTINE?!',
+    'Hold Strong routine' + '!'.repeat(80)
+  ])('an unedited prefill with routine "%s" fails, whatever its punctuation or length', (d) => {
+    expect(qualityCheck(pre(d)).ok).toBe(false)
+  })
+  test('user text after the routine still counts', () => {
+    expect(qualityCheck(pre('Hold Strong routine. My plank went way longer today and I feel so much stronger now')).ok).toBe(true)
+    expect(qualityCheck(pre('Hold Strong routine (Hard)') + ' My plank went way longer today and I feel stronger').ok).toBe(true)
+  })
+})

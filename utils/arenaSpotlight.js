@@ -59,10 +59,40 @@ const PREFILL = /[^\n✅.!?。！？]{0,100}?\p{Nd}+\s*\/\s*\p{Nd}+[^\n✅]{0,10
 const PREFILL_TAIL = /—\s*[^—\n]{0,40}?:\s*(?:https?:\/\/)?(?:www\.)?actifit\.io\/arena\/?/gi
 const PREFILL_MAX_DETAIL = 60
 
+// Routine titles in every language, from actifit-bot arena_routines/*.json (title +
+// i18n.*.title). KEEP IN STEP with the bot (knownRoutineTitle): a prefill detail that IS
+// a routine title, optionally with a "(level)", is always prefill, whatever its
+// punctuation or length.
+export const ROUTINE_TITLES = Object.freeze([
+  'Hold Strong routine',
+  'روتين Hold Strong',
+  'Hold Strong Routine',
+  'Rutina Hold Strong',
+  'Routine Hold Strong',
+  'Hold Strong रूटीन',
+  'Hold Strong ルーティン',
+  'Hold Strong 루틴',
+  'Hold Strong-routine',
+  'Trening Hold Strong',
+  'Rotina Hold Strong',
+  'Комплекс Hold Strong',
+  'Hold Strong rutini',
+  'Ìlànà Hold Strong',
+  'Hold Strong 练习',
+  '14-Day Mobility routine'
+])
+const titleKey = (t) => String(t || '').normalize('NFKC').toLowerCase().replace(/[^\p{L}\p{N}]+/gu, '')
+const ROUTINE_TITLE_KEYS = new Set(ROUTINE_TITLES.map(titleKey))
+function knownRoutineTitle (detail) {
+  const d = detail.trim().replace(/[\s.!?。！？؟…]+$/u, '')
+  return ROUTINE_TITLE_KEYS.has(titleKey(d)) || ROUTINE_TITLE_KEYS.has(titleKey(d.replace(/\s*[(（][^()（）]*[)）]$/u, '')))
+}
+
 function stripPrefill (text) {
   return text
     .replace(PREFILL, (m, detail) => {
       const d = detail.trim()
+      if (knownRoutineTitle(d)) return ' '
       return d.length <= PREFILL_MAX_DETAIL && !/[.!?。！？؟]/.test(d) ? ' ' : ' ' + detail + ' '
     })
     .replace(PREFILL_TAIL, ' ')
