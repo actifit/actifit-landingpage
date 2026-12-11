@@ -7,7 +7,7 @@
 			<h1 class="h2">Moderator Interface</h1>
 		</div>
 
-		<!-- /modAction is disabled server side (security maintenance after 2026-10-21) -->
+		<!-- moderator actions are approved one by one with Hive Keychain (utils/modActions.js) -->
 		<div v-if="!modActionsAvailable" class="alert alert-warning text-center m-2">{{ $t('mod_actions_unavailable') }}</div>
 		
 		<div class="col-md-12 row-sep m-2">
@@ -42,60 +42,39 @@
 			<h3>{{ $t('Hey') }} {{ user.account.name }}!</h3>
 		</div>
 		
-		<!-- moderator actions POST /modAction, which is disabled server side: hide them -->
+		<!-- each action is approved in Hive Keychain; reward votes and free signup links stay off -->
 		<template v-if="modActionsAvailable">
+		<div class="col-md-12 m-2 text-muted">Each action asks Hive Keychain to approve it with your active key.</div>
 		<div class="col-md-12 row-sep m-2">
 			<div class="row text-center action-title">VERIFY NEWBIE</div>
-			<div :action='this.actiapimod' method="get" class="p-2">
+			<div class="p-2">
 			  User: <input type="text" id="newbieaccount" name="newbieaccount" ref="newbieaccount" value=""><br>
 			  Social Media Verify Link: <input type="text" name="verif_link" ref="verif_link" value="https://" ><br>
-			  <input type="button"  value="Verify Newbie" v-on:click="processAction('verifynewbie')">
+			  <input type="button"  value="Verify Newbie" :disabled="actionInProgress" v-on:click="processAction('verifynewbie')">
 			  <div ref="verifynewbieresult" name="verifynewbieresult" class="text-brand" />
 			</div>
 		</div>
 		
 		<div class="col-md-12 row-sep m-2">
-			<div class="row text-center action-title">GENERATE FREE SIGNUP LINK</div>
-			<div :action='this.actiapimod' method="get" class="p-2">
-			  Signup Username: <input type="text" id="signusername" name="signusername" ref="signusername" value=""><br>
-			  Transaction Link: <input type="text" name="txlink" ref="txlink" id="txlink" value="https://"><br>
-			  <input type="button"  value="Generate Link" v-on:click="processAction('freesignup')">
-			  <div ref="freesignupresult" name="freesignupresult" class="text-brand" />
-			</div>
-		</div>
-		
-		<div class="col-md-12 row-sep m-2">
 			<div class="row text-center action-title">BAN USER</div>
-			<div :action='this.actiapimod' method="get" class="p-2">
+			<div class="p-2">
 			  User: <input type="text" id="banuser" name="banuser" ref="banuser" value=""><br>
 			  Ban Length: <input type="text" name="ban_length" ref="ban_length" value="10000" ><br>
 			  Ban Reason: <input type="text" name="ban_reason" ref="ban_reason" value="" ><br>
-			  <input type="button"  value="Ban Hammer" v-on:click="processAction('ban')">
+			  <input type="button"  value="Ban Hammer" :disabled="actionInProgress" v-on:click="processAction('ban')">
 			  <div ref="banresult" name="banresult" class="text-brand" />
 			</div>
 		</div>
 		
 		<div class="col-md-12 row-sep m-2">
 			<div class="text-center row action-title">UNBAN USER</div>
-			<div :action='this.actiapimod' method="get" class="p-2">
+			<div class="p-2">
 			  User: <input type="text" id="unbanuser" ref="unbanuser" name="unbanuser" value=""><br>
-			  <input type="button" value="UNBAN" v-on:click="processAction('unban')">
+			  <input type="button" value="UNBAN" :disabled="actionInProgress" v-on:click="processAction('unban')">
 			  <div ref="unbanresult" name="unbanresult" class="text-brand" />
 			</div>
 		</div>
 		
-		<div class="col-md-12 row-sep m-2">
-			<div class="text-center row action-title">ACTIFIT REWARD CONTEST</div>
-			<div :action='this.actiapimod' method="get" class="p-2">
-				POST URL:
-				<input type="text" id="fullurl" name="fullurl" ref="fullurl" size="100">
-				VP:
-				<input type="number" id="power" name="power" ref="power" min="0" max="100" value="100" style="width: 60px;" >
-				<br />
-				<input type="button" value="VOTE AWAY!" v-on:click="processAction('reward')">
-				<div name="rewardresult" ref="rewardresult" class="text-brand" />
-			</div>
-		</div>
 		</template>
 		
 		<div class="col-md-12 row-sep m-2" v-if="isAdmin">
@@ -235,6 +214,7 @@
 
   import { mapGetters } from 'vuex'
   import { MOD_ACTIONS_AVAILABLE } from '~/utils/sessionActions'
+  import { runModAction, keychainSigner } from '~/utils/modActions'
 
   export default {
 	head () {
@@ -257,7 +237,6 @@
 	  return {
 		showModal: false,
 		screenWidth: 1200,
-		actiapimod: process.env.actiAppUrl + 'modAction',//'http://localhost:3120/modAction', //
 		moderatorStats: [],
 		currentWeekStats: [],
 		priorWeekStats: [],
@@ -269,6 +248,7 @@
 		purchaseOrders: [],
 		isAdmin: false,
 		modActionsAvailable: MOD_ACTIONS_AVAILABLE,
+		actionInProgress: false,
 	  }
 	},
     computed: {
@@ -391,62 +371,40 @@
 		}
 	  },
 	  async processAction (targetAction){
-		//the forms are hidden while /modAction is disabled; never send it meanwhile
-		if (!this.modActionsAvailable) return;
-		
-		let url = new URL(this.actiapimod);
-		//compile all needed data and send it along the request for processing
-		let params = {
-			moderator: this.user.account.name,
-			targetAction: targetAction,
-		};
+		if (!this.modActionsAvailable || this.actionInProgress) return;
+		const ref = (name) => this.$refs[name].value.trim();
+		let fields = { targetAction: targetAction };
 		switch(targetAction){
-		
-			case 'ban': 
-						params.banuser = this.$refs['banuser'].value.trim();
-						params.ban_length = this.$refs['ban_length'].value.trim();
-						params.ban_reason = this.$refs['ban_reason'].value.trim();
+			case 'ban':
+						fields.banuser = ref('banuser');
+						fields.ban_length = ref('ban_length');
+						fields.ban_reason = ref('ban_reason');
 						break;
-			case 'unban': 
-						params.unbanuser = this.$refs['unbanuser'].value.trim();
-						break;
-			case 'reward': 
-						params.fullurl = this.$refs['fullurl'].value.trim();
-						params.power = this.$refs['power'].value.trim();
+			case 'unban':
+						fields.unbanuser = ref('unbanuser');
 						break;
 			case 'verifynewbie':
-						params.account = this.$refs['newbieaccount'].value.trim();
-						params.verif_link = this.$refs['verif_link'].value.trim();
-						break;
-						
-			case 'freesignup':
-						params.signusername = this.$refs['signusername'].value.trim();
-						params.txlink = this.$refs['txlink'].value.trim();
+						fields.account = ref('newbieaccount');
+						fields.verif_link = ref('verif_link');
 						break;
 		}
-		
+		const out = this.$refs[targetAction+'result'];
+		this.actionInProgress = true;
+		out.textContent = 'Waiting for Hive Keychain approval...';
 		try{
-			//sent with the login session, no funds password (the route is disabled for now)
-			let res = await fetch(url, {
-				method: 'POST',
-				headers: { 'Content-Type': 'application/json', 'x-acti-token': 'Bearer ' + localStorage.getItem('access_token') },
-				body: JSON.stringify(params),
+			//approved in Keychain with the moderator's active key; see utils/modActions.js
+			out.textContent = await runModAction({
+				apiUrl: process.env.actiAppUrl,
+				token: localStorage.getItem('access_token'),
+				moderator: this.user.account.name,
+				fields: fields,
+				sign: keychainSigner(this.user.account.name),
 			});
-			let outcome = await res.json().catch(() => ({ error: this.$t('error_performing_operation') }));
-			console.log(outcome);
-			let display = outcome;
-			if (outcome.error){
-				display = outcome.error;
-			}else if (outcome.status){
-				display = outcome.status;
-			}else if (outcome.ok){
-				display = 'success';
-			}
-			this.$refs[targetAction+'result'].textContent = String(display);
-			//update user data according to result
-
 		}catch(err){
 			console.error(err);
+			out.textContent = this.$t('error_performing_operation');
+		}finally{
+			this.actionInProgress = false;
 		}
 	  }
 	},
