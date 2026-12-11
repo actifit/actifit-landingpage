@@ -104,8 +104,11 @@ describe('requestReissueDownloadToken', () => {
 })
 
 describe('server-disabled actions show a note instead of their form', () => {
-  it('buying AFIT and moderator actions stay off until the backend re-enables them', () => {
-    expect([BUY_AFIT_AVAILABLE, MOD_ACTIONS_AVAILABLE]).toEqual([false, false])
+  it('buying AFIT stays off until the backend re-enables it', () => {
+    expect(BUY_AFIT_AVAILABLE).toBe(false)
+  })
+  it('moderator actions are back on (each approved with Keychain, see modActions.spec.js)', () => {
+    expect(MOD_ACTIONS_AVAILABLE).toBe(true)
   })
   it('sending AFIT and starting a move to H-E are back on (the backend re-enabled them)', () => {
     expect([AFIT_TIPS_AVAILABLE, AFIT_MOVE_TO_HE_AVAILABLE]).toEqual([true, true])
@@ -118,13 +121,14 @@ describe('server-disabled actions show a note instead of their form', () => {
     const src = fs.readFileSync(path.join(ROOT, file), 'utf8')
     for (const k of keys) expect(src).toContain(`$t('${k}')`)
   })
-  it('mods-access hides the /modAction forms and never sends one while disabled', () => {
+  it('mods-access shows only the actions the server accepts, behind the flag', () => {
     const src = fs.readFileSync(path.join(ROOT, 'pages/mods-access.vue'), 'utf8')
     const start = src.indexOf('<template v-if="modActionsAvailable">')
     expect(start).toBeGreaterThan(0)
     const block = src.slice(start, src.indexOf('</template>', start))
-    for (const action of ['verifynewbie', 'freesignup', "'ban'", "'unban'", "'reward'"]) expect(block).toContain(action)
-    expect(src).toMatch(/async processAction \(targetAction\)\{\s*\/\/[^\n]*\n\s*if \(!this\.modActionsAvailable\) return;/)
+    for (const action of ['verifynewbie', "'ban'", "'unban'"]) expect(block).toContain(action)
+    for (const action of ['freesignup', "'reward'"]) expect(block).not.toContain(action)
+    expect(src).toMatch(/async processAction \(targetAction\)\{\s*if \(!this\.modActionsAvailable \|\| this\.actionInProgress\) return;/)
   })
 })
 

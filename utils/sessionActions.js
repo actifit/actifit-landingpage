@@ -11,8 +11,9 @@
  *  - sending AFIT to another user                   POST /tipAccount
  *  - starting / adjusting a daily move to H-E        POST /initiateAFITMoveSE
  *
- * Buying AFIT (/confirmBuyAction) and moderator actions (/modAction) are still disabled
- * server side, so the site shows a "temporarily unavailable" note instead of their forms.
+ * Buying AFIT (/confirmBuyAction) is still disabled server side, so the site shows a
+ * "temporarily unavailable" note instead of its form. Moderator actions are back, each
+ * approved with Hive Keychain (utils/modActions.js).
  * Each flow has a flag below: false puts the note back in place of the form. If a route
  * answers 503 (disabled for security maintenance) anyway, the form shows the same note
  * as its error instead of failing silently.
@@ -25,7 +26,7 @@ import { exchangeErrorText } from './afitExchange'
 export const AFIT_TIPS_AVAILABLE = true
 export const AFIT_MOVE_TO_HE_AVAILABLE = true
 export const BUY_AFIT_AVAILABLE = false
-export const MOD_ACTIONS_AVAILABLE = false
+export const MOD_ACTIONS_AVAILABLE = true
 
 /*
  * More flows that are disabled server side (HTTP 503) or whose backend job is paused since
