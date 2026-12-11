@@ -1,36 +1,70 @@
 // Moderator actions are approved one by one with Hive Keychain (utils/modActions.js).
 import fs from 'fs'
 import path from 'path'
-import { runModAction, keychainSigner, MOD_ENABLED_ACTIONS, KEYCHAIN_MISSING } from '~/utils/modActions'
+import { runModAction, keychainSigner, expectedMessage, MOD_ENABLED_ACTIONS, KEYCHAIN_MISSING } from '~/utils/modActions'
 
 const ROOT = path.join(__dirname, '../../..')
 const API = 'https://api.example/'
 const reply = (body) => Promise.resolve({ json: () => Promise.resolve(body) })
 afterEach(() => { delete global.fetch; delete window.hive_keychain })
 
+const NONCE = 'ab'.repeat(32)
+// what the bot sends for `fields` (actifit-bot mod_actions.js actionMessage)
+const BAN_MSG = 'Moderator action on actifit.io\nmoderator: alice\naction: ban\nban_length: 10\nban_reason: spam\nuser: bob\nnonce: ' + NONCE
+
 describe('runModAction', () => {
   const fields = { targetAction: 'ban', banuser: 'bob', ban_length: '10', ban_reason: 'spam' }
+  const run = (sign, extra = {}) => runModAction(Object.assign({ apiUrl: API, token: 't', moderator: 'alice', fields, sign, canSign: () => true }, extra))
 
   it('asks for a challenge, signs its message, then sends only the nonce and signature', async () => {
     global.fetch = jest.fn()
-      .mockReturnValueOnce(reply({ success: true, nonce: 'n1', message: 'Moderator action on actifit.io\n...' }))
+      .mockReturnValueOnce(reply({ success: true, nonce: NONCE, message: BAN_MSG }))
       .mockReturnValueOnce(reply({ status: 'success' }))
     const sign = jest.fn(async () => ({ signature: 'sig1' }))
-    const out = await runModAction({ apiUrl: API, token: 'tok', fields, sign, canSign: () => true })
+    const out = await run(sign, { token: 'tok' })
     expect(out).toBe('success')
-    expect(sign).toHaveBeenCalledWith('Moderator action on actifit.io\n...')
+    expect(sign).toHaveBeenCalledWith(BAN_MSG)
     const [u1, o1] = global.fetch.mock.calls[0]
     expect(u1).toBe(API + 'modActionChallenge')
     expect(JSON.parse(o1.body)).toEqual(fields)
     expect(o1.headers['x-acti-token']).toBe('Bearer tok')
     const [u2, o2] = global.fetch.mock.calls[1]
     expect(u2).toBe(API + 'modAction')
-    expect(JSON.parse(o2.body)).toEqual({ nonce: 'n1', signature: 'sig1' })
+    expect(JSON.parse(o2.body)).toEqual({ nonce: NONCE, signature: 'sig1' })
+  })
+
+  it('never signs a message the page did not build itself (hostile or compromised API)', async () => {
+    // Keychain signs RAW BYTES for {"type":"Buffer",...}: this would sign a Hive transaction
+    const hostile = [
+      { nonce: NONCE, message: '{"type":"Buffer","data":[190,234,176,222]}' },
+      { nonce: NONCE, message: BAN_MSG.replace('user: bob', 'user: carol') },
+      { nonce: NONCE, message: BAN_MSG.replace('action: ban', 'action: unban') },
+      { nonce: NONCE, message: BAN_MSG.replace('moderator: alice', 'moderator: mallory') },
+      { nonce: 'cd'.repeat(32), message: BAN_MSG },
+      { nonce: 'not-hex', message: BAN_MSG.replace(NONCE, 'not-hex') },
+      { nonce: NONCE, message: BAN_MSG + '\nextra: line' },
+      { nonce: NONCE, message: 'Log in to example.com\nnonce: ' + NONCE }
+    ]
+    for (const c of hostile) {
+      global.fetch = jest.fn().mockReturnValueOnce(reply(Object.assign({ success: true }, c)))
+      const sign = jest.fn(async () => ({ signature: 's' }))
+      expect(await run(sign)).toMatch(/nothing was signed/)
+      expect(sign).not.toHaveBeenCalled()
+      expect(global.fetch).toHaveBeenCalledTimes(1)
+    }
+  })
+
+  it('builds the same text as the bot for typed input (@, case, spaces)', () => {
+    expect(expectedMessage('alice', NONCE, { targetAction: 'ban', banuser: ' @Bob ', ban_length: ' 10 ', ban_reason: ' spam   bot ' }))
+      .toBe(BAN_MSG.replace('ban_reason: spam', 'ban_reason: spam bot'))
+    expect(expectedMessage('alice', NONCE, { targetAction: 'verifynewbie', account: 'New1', verif_link: ' https://x.com/p ' }))
+      .toBe('Moderator action on actifit.io\nmoderator: alice\naction: verifynewbie\nuser: new1\nverif_link: https://x.com/p\nnonce: ' + NONCE)
+    expect(expectedMessage('alice', NONCE, { targetAction: 'reward' })).toBeNull()
   })
 
   it('stops before the action when the moderator declines, showing Keychain\'s reason', async () => {
-    global.fetch = jest.fn().mockReturnValueOnce(reply({ success: true, nonce: 'n1', message: 'm' }))
-    const out = await runModAction({ apiUrl: API, token: 't', fields, sign: async () => ({ error: 'Key not found' }), canSign: () => true })
+    global.fetch = jest.fn().mockReturnValueOnce(reply({ success: true, nonce: NONCE, message: BAN_MSG }))
+    const out = await run(async () => ({ error: 'Key not found' }))
     expect(out).toBe('Key not found')
     expect(global.fetch).toHaveBeenCalledTimes(1)
   })
@@ -43,25 +77,25 @@ describe('runModAction', () => {
 
   it('shows the server error from either step', async () => {
     global.fetch = jest.fn().mockReturnValueOnce(reply({ error: 'Enter a ban reason' }))
-    expect(await runModAction({ apiUrl: API, token: 't', fields, sign: async () => ({ signature: 's' }), canSign: () => true })).toBe('Enter a ban reason')
+    expect(await run(async () => ({ signature: 's' }))).toBe('Enter a ban reason')
     global.fetch = jest.fn()
-      .mockReturnValueOnce(reply({ success: true, nonce: 'n', message: 'm' }))
+      .mockReturnValueOnce(reply({ success: true, nonce: NONCE, message: BAN_MSG }))
       .mockReturnValueOnce(reply({ error: 'This approval expired. Please try again.' }))
-    expect(await runModAction({ apiUrl: API, token: 't', fields, sign: async () => ({ signature: 's' }), canSign: () => true })).toBe('This approval expired. Please try again.')
+    expect(await run(async () => ({ signature: 's' }))).toBe('This approval expired. Please try again.')
   })
 
   it('an expired login reply ({ success: false, message }) is not shown as success', async () => {
     global.fetch = jest.fn()
-      .mockReturnValueOnce(reply({ success: true, nonce: 'n', message: 'm' }))
+      .mockReturnValueOnce(reply({ success: true, nonce: NONCE, message: BAN_MSG }))
       .mockReturnValueOnce(reply({ success: false, message: 'Token is not valid' }))
-    expect(await runModAction({ apiUrl: API, token: 't', fields, sign: async () => ({ signature: 's' }), canSign: () => true })).toBe('Token is not valid')
+    expect(await run(async () => ({ signature: 's' }))).toBe('Token is not valid')
   })
 
   it('a non-JSON or rate-limited reply gives a clear message', async () => {
     global.fetch = jest.fn().mockReturnValueOnce(Promise.resolve({ status: 404, json: () => Promise.reject(new Error('not json')) }))
-    expect(await runModAction({ apiUrl: API, token: 't', fields, sign: async () => ({ signature: 's' }), canSign: () => true })).toBe('Please try again shortly.')
+    expect(await run(async () => ({ signature: 's' }))).toBe('Please try again shortly.')
     global.fetch = jest.fn().mockReturnValueOnce(Promise.resolve({ status: 429, json: () => Promise.reject(new Error('text')) }))
-    expect(await runModAction({ apiUrl: API, token: 't', fields, sign: async () => ({ signature: 's' }), canSign: () => true })).toMatch(/Too many moderator actions/)
+    expect(await run(async () => ({ signature: 's' }))).toMatch(/Too many moderator actions/)
   })
 
   it('never sends actions that are still off (reward votes, free signup links)', async () => {

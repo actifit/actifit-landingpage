@@ -11,6 +11,32 @@
  */
 export const MOD_ENABLED_ACTIONS = ['ban', 'unban', 'verifynewbie']
 
+/*
+ * NEVER sign text just because the server sent it. Keychain signs RAW BYTES when the text
+ * parses as {"type":"Buffer","data":[...]}, so a hostile or compromised API could get an
+ * active-key signature on a real Hive transaction (a transfer, a power-down). The page
+ * therefore builds the message itself from what the moderator typed, exactly as the bot
+ * does (actifit-bot mod_actions.js normalizeAction + actionMessage), and signs only if the
+ * server's message is that same text.
+ */
+const cleanAccount = (v) => String(v || '').trim().replace(/^@/, '').toLowerCase()
+const SIGNED_FIELDS = {
+  ban: (f) => ({ user: cleanAccount(f.banuser), ban_length: String(f.ban_length || '').trim(), ban_reason: String(f.ban_reason || '').trim().replace(/ {2,}/g, ' ') }),
+  unban: (f) => ({ user: cleanAccount(f.unbanuser) }),
+  verifynewbie: (f) => ({ user: cleanAccount(f.account), verif_link: String(f.verif_link || '').trim() })
+}
+
+// The exact text the moderator approves, or null if the action/nonce is not one we sign.
+export function expectedMessage (moderator, nonce, fields) {
+  const build = SIGNED_FIELDS[fields && fields.targetAction]
+  if (!build || typeof nonce !== 'string' || !/^[0-9a-f]{64}$/.test(nonce)) return null
+  const params = build(fields)
+  const lines = ['Moderator action on actifit.io', 'moderator: ' + moderator, 'action: ' + fields.targetAction]
+  for (const key of Object.keys(params).sort()) lines.push(key + ': ' + params[key])
+  lines.push('nonce: ' + nonce)
+  return lines.join('\n')
+}
+
 export const KEYCHAIN_MISSING = 'Hive Keychain with your active key is required for moderator actions.'
 // the server's approval expires after 3 minutes, so there is no point waiting longer
 const SIGN_TIMEOUT_MS = 3 * 60 * 1000
@@ -47,16 +73,19 @@ async function postJson (url, token, body) {
  * @param {object} o
  * @param {string} o.apiUrl     the bot API base, ending in '/'
  * @param {string} o.token      the login session token
+ * @param {string} o.moderator  the logged-in moderator (the account that signs)
  * @param {object} o.fields     targetAction plus the action's fields
  * @param {(message) => Promise<{signature}|{error}>} o.sign
  * @param {() => boolean} [o.canSign]  checked before asking the server for a challenge
  */
-export async function runModAction ({ apiUrl, token, fields, sign, canSign = keychainAvailable }) {
+export async function runModAction ({ apiUrl, token, moderator, fields, sign, canSign = keychainAvailable }) {
   if (!MOD_ENABLED_ACTIONS.includes(fields && fields.targetAction)) return 'This action is not available yet.'
   if (!canSign()) return KEYCHAIN_MISSING
   const challenge = await postJson(apiUrl + 'modActionChallenge', token, fields)
   if (challenge.error || !challenge.nonce || !challenge.message) return String(challenge.error || challenge.message || 'Please try again shortly.')
-  const signed = (await sign(challenge.message)) || {}
+  const expected = expectedMessage(moderator, challenge.nonce, fields)
+  if (!expected || challenge.message !== expected) return 'The server asked to approve something other than this action, so nothing was signed.'
+  const signed = (await sign(expected)) || {}
   if (!signed.signature) return String(signed.error || 'The action was not approved in Hive Keychain.')
   const outcome = await postJson(apiUrl + 'modAction', token, { nonce: challenge.nonce, signature: signed.signature })
   // only a { status } reply means the action ran: an expired login answers

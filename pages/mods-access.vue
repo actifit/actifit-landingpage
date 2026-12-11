@@ -396,6 +396,7 @@
 			out.textContent = await runModAction({
 				apiUrl: process.env.actiAppUrl,
 				token: localStorage.getItem('access_token'),
+				moderator: this.user.account.name,
 				fields: fields,
 				sign: keychainSigner(this.user.account.name),
 			});
