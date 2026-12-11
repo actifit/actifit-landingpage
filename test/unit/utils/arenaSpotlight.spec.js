@@ -1,5 +1,5 @@
 import {
-  pendingSpotlightWinner, qualityCheck, spotlightHint, spotlightBody, buildSpotlightMeta, spotlightStorageKey, SPOTLIGHT_QUALITY
+  pendingSpotlightWinner, qualityCheck, knownRoutineTitle, ROUTINE_TITLES, spotlightHint, spotlightBody, buildSpotlightMeta, spotlightStorageKey, SPOTLIGHT_QUALITY
 } from '~/utils/arenaSpotlight'
 
 const ORDER = ['manuvert', 'irisworld', 'tom45p', 'chessguy-actifit', 'beelshops', 'wahaceggy']
@@ -237,15 +237,37 @@ test('spotlightStorageKey is per round and lowercased user', () => {
 // KEEP IN STEP with actifit-bot tests/arena_spotlight.test.js "prefill detail = a routine title".
 describe('prefill detail = a routine title', () => {
   const pre = d => 'Day 3/14 ✅ ' + d + ' — Join me: actifit.io/arena #actifit #actifitarena'
+  const LONG = ['Rutina de fuerza y estiramiento para todo el cuerpo']
   test.each([
-    'Hold Strong routine!', 'Hold Strong routine (Hard).', 'Hold Strong routine (Standard)!!', 'Rutina Hold Strong!',
-    'Hold Strong 루틴!', 'Комплекс Hold Strong.', '14-Day Mobility routine.', 'HOLD STRONG ROUTINE?!',
-    'Hold Strong routine' + '!'.repeat(80)
-  ])('an unedited prefill with routine "%s" fails, whatever its punctuation or length', (d) => {
-    expect(qualityCheck(pre(d)).ok).toBe(false)
+    'Hold Strong routine', 'Hold Strong routine!', 'Hold Strong routine (Hard).', 'Hold Strong routine · Difícil',
+    'Hold Strong routine - Schwer 💪', 'Hard: Hold Strong routine', 'Rutina Hold Strong (Difícil)!!', 'Hold Strong 루틴 · 어려움',
+    'Комплекс Hold Strong（Сложный）', 'HOLD  STRONG\u00a0ROUTINE?!', '14-Day Mobility routine.'
+  ])('"%s" is a routine title (+ level)', (d) => {
+    expect(knownRoutineTitle(d)).toBe(true)
   })
-  test('user text after the routine still counts', () => {
-    expect(qualityCheck(pre('Hold Strong routine. My plank went way longer today and I feel so much stronger now')).ok).toBe(true)
+  test.each([
+    'Hold Strong routine (finally nailed the plank, so proud)', 'Hold Strong routine was tough today', 'My own words', '',
+    'Hold Strong', 'Hard'
+  ])('"%s" is NOT (the user\'s text stays)', (d) => {
+    expect(knownRoutineTitle(d)).toBe(false)
+  })
+  test('an unedited share of a long routine title fails in every form', () => {
+    for (const d of [LONG[0] + ' (Difícil)', LONG[0] + ' · Difícil', LONG[0] + ' · Difícil!! 💪', 'Difícil: ' + LONG[0] + '.']) {
+      expect(knownRoutineTitle(d, LONG)).toBe(true)
+    }
+    expect(knownRoutineTitle(LONG[0] + ' (hoy terminé todas las series sin parar, estoy orgulloso)', LONG)).toBe(false)
+  })
+  test('bare shares fail; text after or inside a non-level bracket counts', () => {
+    expect(qualityCheck(pre('Hold Strong routine · Difícil!!')).ok).toBe(false)
+    expect(qualityCheck(pre('Hold Strong routine (finally nailed the plank, so proud of myself today)')).ok).toBe(true)
     expect(qualityCheck(pre('Hold Strong routine (Hard)') + ' My plank went way longer today and I feel stronger').ok).toBe(true)
+  })
+  test('ROUTINE_TITLES matches the bot\'s pinned set', () => {
+    expect([...new Set(ROUTINE_TITLES)].sort()).toEqual([
+      '14-Day Mobility routine', 'Hold Strong Routine', 'Hold Strong routine', 'Hold Strong rutini', 'Hold Strong रूटीन',
+      'Hold Strong ルーティン', 'Hold Strong 练习', 'Hold Strong 루틴', 'Hold Strong-routine', 'Rotina Hold Strong',
+      'Routine Hold Strong', 'Rutina Hold Strong', 'Trening Hold Strong', 'Ìlànà Hold Strong', 'Комплекс Hold Strong',
+      'روتين Hold Strong'
+    ].sort())
   })
 })

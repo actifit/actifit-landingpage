@@ -59,10 +59,12 @@ const PREFILL = /[^\n✅.!?。！？]{0,100}?\p{Nd}+\s*\/\s*\p{Nd}+[^\n✅]{0,10
 const PREFILL_TAIL = /—\s*[^—\n]{0,40}?:\s*(?:https?:\/\/)?(?:www\.)?actifit\.io\/arena\/?/gi
 const PREFILL_MAX_DETAIL = 60
 
-// Routine titles in every language, from actifit-bot arena_routines/*.json (title +
-// i18n.*.title). KEEP IN STEP with the bot (knownRoutineTitle): a prefill detail that IS
-// a routine title, optionally with a "(level)", is always prefill, whatever its
-// punctuation or length.
+// Routine titles in every language (actifit-bot arena_routines/*.json title +
+// i18n.*.title) and the level names the site and apps write next to them. A prefill
+// detail whose letters and digits are exactly a title, or a title plus a level name
+// (either order), is prefill whatever its brackets, separator, punctuation, emoji or
+// length; anything else there is the user's text. KEEP IN STEP with actifit-bot
+// (knownRoutineTitle, LEVEL_NAMES, and its pinned routineTitles test).
 export const ROUTINE_TITLES = Object.freeze([
   'Hold Strong routine',
   'روتين Hold Strong',
@@ -81,11 +83,25 @@ export const ROUTINE_TITLES = Object.freeze([
   'Hold Strong 练习',
   '14-Day Mobility routine'
 ])
-const titleKey = (t) => String(t || '').normalize('NFKC').toLowerCase().replace(/[^\p{L}\p{N}]+/gu, '')
-const ROUTINE_TITLE_KEYS = new Set(ROUTINE_TITLES.map(titleKey))
-function knownRoutineTitle (detail) {
-  const d = detail.trim().replace(/[\s.!?。！？؟…]+$/u, '')
-  return ROUTINE_TITLE_KEYS.has(titleKey(d)) || ROUTINE_TITLE_KEYS.has(titleKey(d.replace(/\s*[(（][^()（）]*[)）]$/u, '')))
+export const LEVEL_NAMES = Object.freeze([
+  'Easy', 'Standard', 'Hard', 'سهل', 'عادي', 'صعب', 'Leicht', 'Schwer', 'Fácil', 'Estándar', 'Difícil', 'Facile', 'Difficile', 'आसान', 'सामान्य', 'कठिन', 'やさしい', '標準', 'きつい', 'Łatwy', 'Standardowy', 'Trudny', 'Padrão', 'Лёгкий', 'Стандартный', 'Сложный', 'Kolay', 'Standart', 'Zor', 'Легкий', 'Стандартний', 'Складний', '简单', '标准', '困难', '쉬움', '보통', '어려움', 'Makkelijk', 'Standaard', 'Zwaar', 'Normal', 'Rọrùn', 'Àárín', 'Le'
+])
+const titleKey = t => String(t || '').normalize('NFKC').toLowerCase().replace(/[^\p{L}\p{N}]+/gu, '')
+let prefillDetailKeys = null
+export function knownRoutineTitle (detail, titles) {
+  let keys = prefillDetailKeys
+  if (titles || !keys) {
+    keys = new Set()
+    const levels = LEVEL_NAMES.map(titleKey).filter(Boolean)
+    for (const t of (titles || ROUTINE_TITLES)) {
+      const k = titleKey(t)
+      keys.add(k)
+      for (const l of levels) { keys.add(k + l); keys.add(l + k) }
+    }
+    if (!titles) prefillDetailKeys = keys
+  }
+  const d = titleKey(detail)
+  return d !== '' && keys.has(d)
 }
 
 function stripPrefill (text) {
