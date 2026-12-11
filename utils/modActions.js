@@ -7,9 +7,14 @@
  *    shared with many Hive apps, so they are not enough for moderator actions).
  * 3. POST /modAction with { nonce, signature } only. The server runs the action it stored.
  *
- * Reward votes and free signup links stay off server side until they get their own limits.
+ * Reward votes stay off server side until they get their own limits. Free signup links are
+ * limited by the bot (3 a day and 10 a week per moderator; each works once, for 7 days).
  */
-export const MOD_ENABLED_ACTIONS = ['ban', 'unban', 'verifynewbie']
+export const MOD_ENABLED_ACTIONS = ['ban', 'unban', 'verifynewbie', 'freesignup']
+
+// the only links shown to the moderator as free signup links: a hostile API must not be able
+// to hand a moderator some other page to pass on
+const SIGNUP_LINK_RE = /^https:\/\/actifit\.io\/signup\?promo=[A-Za-z0-9_-]{1,64}$/
 
 /*
  * NEVER sign text just because the server sent it. Keychain signs RAW BYTES when the text
@@ -23,7 +28,8 @@ const cleanAccount = (v) => String(v || '').trim().replace(/^@/, '').toLowerCase
 const SIGNED_FIELDS = {
   ban: (f) => ({ user: cleanAccount(f.banuser), ban_length: String(f.ban_length || '').trim(), ban_reason: String(f.ban_reason || '').trim().replace(/\s+/gu, ' ') }),
   unban: (f) => ({ user: cleanAccount(f.unbanuser) }),
-  verifynewbie: (f) => ({ user: cleanAccount(f.account), verif_link: String(f.verif_link || '').trim() })
+  verifynewbie: (f) => ({ user: cleanAccount(f.account), verif_link: String(f.verif_link || '').trim() }),
+  freesignup: (f) => ({ user: cleanAccount(f.signusername), txlink: String(f.txlink || '').trim() })
 }
 
 // The exact text the moderator approves, or null if the action/nonce is not one we sign.
@@ -68,9 +74,44 @@ async function postJson (url, token, body) {
     headers: { 'Content-Type': 'application/json', 'x-acti-token': 'Bearer ' + token },
     body: JSON.stringify(body)
   })
-  if (res.status === 429) return { error: 'Too many moderator actions from this connection. Please wait a few minutes.' }
   const json = await res.json().catch(() => null)
+  // a 429 is either the bot's own limit (it says which) or the per-connection rate limit
+  if (res.status === 429) return { error: (json && typeof json.error === 'string' && json.error) || 'Too many moderator actions from this connection. Please wait a few minutes.' }
   return json || { error: 'Please try again shortly.' }
+}
+
+// 'YYYY-MM-DD HH:MM UTC', or '' for anything that is not a date
+const shortDate = (v) => {
+  const d = new Date(v)
+  return isNaN(d.getTime()) ? '' : d.toISOString().slice(0, 16).replace('T', ' ') + ' UTC'
+}
+
+/**
+ * The moderator's own free signup links from the last week: { links: [{ for_user,
+ * code_start, state, expires }] } or { error }. The bot sends only the first characters of
+ * each code: the full link is shown once, when it is made.
+ */
+export async function fetchFreeSignups ({ apiUrl, token }) {
+  try {
+    const res = await fetch(apiUrl + 'modFreeSignups', { headers: { 'x-acti-token': 'Bearer ' + token } })
+    const json = await res.json().catch(() => null)
+    if (!json || !Array.isArray(json.links)) {
+      const why = json && (json.error || json.message)
+      return { error: typeof why === 'string' && why ? why : 'Please try again shortly.' }
+    }
+    const links = json.links
+      .filter((l) => l && typeof l.code_start === 'string' && /^[A-Za-z0-9_-]{4}$/.test(l.code_start))
+      .map((l) => ({
+        // shown only when it is a Hive account name, so a hostile API cannot write messages here
+        for_user: /^[a-z][a-z0-9.-]{2,15}$/.test(cleanAccount(l.for_user)) ? cleanAccount(l.for_user) : '',
+        code_start: l.code_start,
+        state: ['used', 'unused', 'expired'].includes(l.state) ? l.state : '',
+        expires: shortDate(l.expires_at)
+      }))
+    return { links }
+  } catch (err) {
+    return { error: 'Please try again shortly.' }
+  }
 }
 
 /**
@@ -96,5 +137,9 @@ export async function runModAction ({ apiUrl, token, moderator, fields, sign, ca
   // only a { status } reply means the action ran: an expired login answers
   // { success: false, message } without an error field
   if (outcome.error || !outcome.status) return String(outcome.error || outcome.message || 'Please try again shortly.')
+  if (fields.targetAction === 'freesignup' && outcome.status === 'success') {
+    if (typeof outcome.link !== 'string' || !SIGNUP_LINK_RE.test(outcome.link)) return 'The link was made, but the server sent it in an unexpected form, so it is not shown. Please tell the team.'
+    return 'Free signup link (copy it now, it is shown only once; works once, until ' + (shortDate(outcome.expires_at) || 'it expires') + '): ' + outcome.link
+  }
   return String(outcome.status)
 }

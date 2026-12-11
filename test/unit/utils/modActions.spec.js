@@ -1,7 +1,7 @@
 // Moderator actions are approved one by one with Hive Keychain (utils/modActions.js).
 import fs from 'fs'
 import path from 'path'
-import { runModAction, keychainSigner, expectedMessage, MOD_ENABLED_ACTIONS, KEYCHAIN_MISSING } from '~/utils/modActions'
+import { runModAction, keychainSigner, expectedMessage, fetchFreeSignups, MOD_ENABLED_ACTIONS, KEYCHAIN_MISSING } from '~/utils/modActions'
 
 const ROOT = path.join(__dirname, '../../..')
 const API = 'https://api.example/'
@@ -101,16 +101,71 @@ describe('runModAction', () => {
     expect(await run(async () => ({ signature: 's' }))).toBe('Please try again shortly.')
     global.fetch = jest.fn().mockReturnValueOnce(Promise.resolve({ status: 429, json: () => Promise.reject(new Error('text')) }))
     expect(await run(async () => ({ signature: 's' }))).toMatch(/Too many moderator actions/)
+    // the bot's own limit says which one was reached
+    global.fetch = jest.fn().mockReturnValueOnce(Promise.resolve({ status: 429, json: () => Promise.resolve({ error: 'You can make up to 3 free signup links a day. Please try again later.' }) }))
+    expect(await run(async () => ({ signature: 's' }))).toMatch(/3 free signup links a day/)
   })
 
-  it('never sends actions that are still off (reward votes, free signup links)', async () => {
+  it('never sends actions that are still off (reward votes)', async () => {
     global.fetch = jest.fn()
-    for (const a of ['reward', 'freesignup', 'other']) {
+    for (const a of ['reward', 'other']) {
       expect(await runModAction({ apiUrl: API, token: 't', fields: { targetAction: a }, sign: async () => ({ signature: 's' }), canSign: () => true })).toBe('This action is not available yet.')
     }
     expect(global.fetch).not.toHaveBeenCalled()
-    expect(MOD_ENABLED_ACTIONS).toEqual(['ban', 'unban', 'verifynewbie'])
+    expect(MOD_ENABLED_ACTIONS).toEqual(['ban', 'unban', 'verifynewbie', 'freesignup'])
   })
+})
+
+describe('free signup links', () => {
+  const fields = { targetAction: 'freesignup', signusername: '@NewGuy', txlink: ' https://x.com/r/1 ' }
+  const MSG = 'Moderator action on actifit.io\nmoderator: alice\naction: freesignup\ntxlink: https://x.com/r/1\nuser: newguy\nnonce: ' + NONCE
+  const run = () => runModAction({ apiUrl: API, token: 't', moderator: 'alice', fields, sign: async () => ({ signature: 's' }), canSign: () => true })
+
+  it('signs the same text as the bot', () => {
+    expect(expectedMessage('alice', NONCE, fields)).toBe(MSG)
+    expect(expectedMessage('alice', NONCE, Object.assign({}, fields, { txlink: 'https://x.com/a\nnonce: 1' }))).toBeNull()
+  })
+
+  it('shows the new link with its expiry', async () => {
+    global.fetch = jest.fn()
+      .mockReturnValueOnce(reply({ success: true, nonce: NONCE, message: MSG }))
+      .mockReturnValueOnce(reply({ status: 'success', link: 'https://actifit.io/signup?promo=Ab-_12', expires_at: '2026-12-19T10:00:00.000Z' }))
+    expect(await run()).toBe('Free signup link (copy it now, it is shown only once; works once, until 2026-12-19 10:00 UTC): https://actifit.io/signup?promo=Ab-_12')
+  })
+
+  it('never shows a link to anywhere but the actifit.io signup page', async () => {
+    for (const link of ['https://evil.example/signup?promo=x', 'https://actifit.io.evil.example/signup?promo=x', 'javascript:alert(1)', 'https://actifit.io/signup?promo=x&next=//evil']) {
+      global.fetch = jest.fn()
+        .mockReturnValueOnce(reply({ success: true, nonce: NONCE, message: MSG }))
+        .mockReturnValueOnce(reply({ status: 'success', link }))
+      const out = await run()
+      expect(out).not.toContain(link)
+      expect(out).toMatch(/unexpected form/)
+    }
+  })
+
+  it('lists the moderator\'s own links by the first characters of their codes only', async () => {
+    global.fetch = jest.fn().mockReturnValueOnce(reply({ links: [
+      { for_user: 'newguy', code_start: 'Ab12', state: 'unused', expires_at: '2026-12-19T10:00:00.000Z' },
+      { for_user: 'x', link: 'https://evil.example/', state: 'unused' },
+      { for_user: 'y', code_start: '<b>x', state: 'used' },
+      { for_user: 'claim it at evil.example', code_start: 'Ef56', state: '<b>', expires_at: 'nope' }
+    ] }))
+    const out = await fetchFreeSignups({ apiUrl: API, token: 't' })
+    expect(global.fetch.mock.calls[0][0]).toBe(API + 'modFreeSignups')
+    expect(global.fetch.mock.calls[0][1].headers['x-acti-token']).toBe('Bearer t')
+    expect(out).toEqual({ links: [
+      { for_user: 'newguy', code_start: 'Ab12', state: 'unused', expires: '2026-12-19 10:00 UTC' },
+      { for_user: '', code_start: 'Ef56', state: '', expires: '' }
+    ] })
+    global.fetch = jest.fn().mockReturnValueOnce(reply({ error: 'Account does not have proper privileges' }))
+    expect(await fetchFreeSignups({ apiUrl: API, token: 't' })).toEqual({ error: 'Account does not have proper privileges' })
+    global.fetch = jest.fn().mockReturnValueOnce(reply({ error: { html: '<b>x</b>' } }))
+    expect(await fetchFreeSignups({ apiUrl: API, token: 't' })).toEqual({ error: 'Please try again shortly.' })
+    global.fetch = jest.fn().mockReturnValueOnce(Promise.reject(new Error('offline')))
+    expect((await fetchFreeSignups({ apiUrl: API, token: 't' })).error).toBeTruthy()
+  })
+
 })
 
 describe('keychainSigner', () => {
@@ -136,10 +191,10 @@ describe('mods-access page', () => {
     expect(src).not.toMatch(/actiAppUrl \+ 'modAction'/)
   })
   it('disables the action buttons while an approval is pending', () => {
-    expect(src.match(/:disabled="actionInProgress" v-on:click="processAction\(/g)).toHaveLength(3)
+    expect(src.match(/:disabled="actionInProgress" v-on:click="processAction\(/g)).toHaveLength(4)
   })
-  it('hides the reward vote and free signup forms', () => {
+  it('hides the reward vote form and shows the free signup form', () => {
     expect(src).not.toMatch(/processAction\('reward'\)/)
-    expect(src).not.toMatch(/processAction\('freesignup'\)/)
+    expect(src).toMatch(/processAction\('freesignup'\)/)
   })
 })
