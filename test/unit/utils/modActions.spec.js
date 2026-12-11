@@ -59,6 +59,8 @@ describe('runModAction', () => {
       .toBe(BAN_MSG.replace('ban_reason: spam', 'ban_reason: spam bot'))
     expect(expectedMessage('alice', NONCE, { targetAction: 'verifynewbie', account: 'New1', verif_link: ' https://x.com/p ' }))
       .toBe('Moderator action on actifit.io\nmoderator: alice\naction: verifynewbie\nuser: new1\nverif_link: https://x.com/p\nnonce: ' + NONCE)
+    expect(expectedMessage('alice', NONCE, { targetAction: 'ban', banuser: 'bob', ban_length: '10', ban_reason: 'spam\u3000\u00a0bot' }))
+      .toBe(BAN_MSG.replace('ban_reason: spam', 'ban_reason: spam bot'))
     expect(expectedMessage('alice', NONCE, { targetAction: 'reward' })).toBeNull()
   })
 

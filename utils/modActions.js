@@ -21,7 +21,7 @@ export const MOD_ENABLED_ACTIONS = ['ban', 'unban', 'verifynewbie']
  */
 const cleanAccount = (v) => String(v || '').trim().replace(/^@/, '').toLowerCase()
 const SIGNED_FIELDS = {
-  ban: (f) => ({ user: cleanAccount(f.banuser), ban_length: String(f.ban_length || '').trim(), ban_reason: String(f.ban_reason || '').trim().replace(/ {2,}/g, ' ') }),
+  ban: (f) => ({ user: cleanAccount(f.banuser), ban_length: String(f.ban_length || '').trim(), ban_reason: String(f.ban_reason || '').trim().replace(/\s+/gu, ' ') }),
   unban: (f) => ({ user: cleanAccount(f.unbanuser) }),
   verifynewbie: (f) => ({ user: cleanAccount(f.account), verif_link: String(f.verif_link || '').trim() })
 }
