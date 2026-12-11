@@ -87,19 +87,24 @@ const shortDate = (v) => {
 }
 
 /**
- * The moderator's own free signup links from the last week: { links: [{ for_user, link,
- * state, expires }] } or { error }. Links that are not actifit.io signup links are dropped.
+ * The moderator's own free signup links from the last week: { links: [{ for_user,
+ * code_start, state, expires }] } or { error }. The bot sends only the first characters of
+ * each code: the full link is shown once, when it is made.
  */
 export async function fetchFreeSignups ({ apiUrl, token }) {
   try {
     const res = await fetch(apiUrl + 'modFreeSignups', { headers: { 'x-acti-token': 'Bearer ' + token } })
     const json = await res.json().catch(() => null)
-    if (!json || !Array.isArray(json.links)) return { error: (json && (json.error || json.message)) || 'Please try again shortly.' }
+    if (!json || !Array.isArray(json.links)) {
+      const why = json && (json.error || json.message)
+      return { error: typeof why === 'string' && why ? why : 'Please try again shortly.' }
+    }
     const links = json.links
-      .filter((l) => l && typeof l.link === 'string' && SIGNUP_LINK_RE.test(l.link))
+      .filter((l) => l && typeof l.code_start === 'string' && /^[A-Za-z0-9_-]{4}$/.test(l.code_start))
       .map((l) => ({
-        for_user: cleanAccount(l.for_user),
-        link: l.link,
+        // shown only when it is a Hive account name, so a hostile API cannot write messages here
+        for_user: /^[a-z][a-z0-9.-]{2,15}$/.test(cleanAccount(l.for_user)) ? cleanAccount(l.for_user) : '',
+        code_start: l.code_start,
         state: ['used', 'unused', 'expired'].includes(l.state) ? l.state : '',
         expires: shortDate(l.expires_at)
       }))
@@ -133,8 +138,8 @@ export async function runModAction ({ apiUrl, token, moderator, fields, sign, ca
   // { success: false, message } without an error field
   if (outcome.error || !outcome.status) return String(outcome.error || outcome.message || 'Please try again shortly.')
   if (fields.targetAction === 'freesignup' && outcome.status === 'success') {
-    if (typeof outcome.link !== 'string' || !SIGNUP_LINK_RE.test(outcome.link)) return 'The link was made, but the server sent it in an unexpected form. Find it in your links below.'
-    return 'Free signup link (works once, until ' + (shortDate(outcome.expires_at) || 'it expires') + '): ' + outcome.link
+    if (typeof outcome.link !== 'string' || !SIGNUP_LINK_RE.test(outcome.link)) return 'The link was made, but the server sent it in an unexpected form, so it is not shown. Please tell the team.'
+    return 'Free signup link (copy it now, it is shown only once; works once, until ' + (shortDate(outcome.expires_at) || 'it expires') + '): ' + outcome.link
   }
   return String(outcome.status)
 }

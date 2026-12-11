@@ -130,7 +130,7 @@ describe('free signup links', () => {
     global.fetch = jest.fn()
       .mockReturnValueOnce(reply({ success: true, nonce: NONCE, message: MSG }))
       .mockReturnValueOnce(reply({ status: 'success', link: 'https://actifit.io/signup?promo=Ab-_12', expires_at: '2026-12-19T10:00:00.000Z' }))
-    expect(await run()).toBe('Free signup link (works once, until 2026-12-19 10:00 UTC): https://actifit.io/signup?promo=Ab-_12')
+    expect(await run()).toBe('Free signup link (copy it now, it is shown only once; works once, until 2026-12-19 10:00 UTC): https://actifit.io/signup?promo=Ab-_12')
   })
 
   it('never shows a link to anywhere but the actifit.io signup page', async () => {
@@ -144,24 +144,28 @@ describe('free signup links', () => {
     }
   })
 
-  it('lists the moderator\'s own links, dropping anything that is not a signup link', async () => {
+  it('lists the moderator\'s own links by the first characters of their codes only', async () => {
     global.fetch = jest.fn().mockReturnValueOnce(reply({ links: [
-      { for_user: 'newguy', link: 'https://actifit.io/signup?promo=Ab12', state: 'unused', expires_at: '2026-12-19T10:00:00.000Z' },
+      { for_user: 'newguy', code_start: 'Ab12', state: 'unused', expires_at: '2026-12-19T10:00:00.000Z' },
       { for_user: 'x', link: 'https://evil.example/', state: 'unused' },
-      { for_user: 'y', link: 'https://actifit.io/signup?promo=Cd34', state: '<b>', expires_at: 'nope' }
+      { for_user: 'y', code_start: '<b>x', state: 'used' },
+      { for_user: 'claim it at evil.example', code_start: 'Ef56', state: '<b>', expires_at: 'nope' }
     ] }))
     const out = await fetchFreeSignups({ apiUrl: API, token: 't' })
     expect(global.fetch.mock.calls[0][0]).toBe(API + 'modFreeSignups')
     expect(global.fetch.mock.calls[0][1].headers['x-acti-token']).toBe('Bearer t')
     expect(out).toEqual({ links: [
-      { for_user: 'newguy', link: 'https://actifit.io/signup?promo=Ab12', state: 'unused', expires: '2026-12-19 10:00 UTC' },
-      { for_user: 'y', link: 'https://actifit.io/signup?promo=Cd34', state: '', expires: '' }
+      { for_user: 'newguy', code_start: 'Ab12', state: 'unused', expires: '2026-12-19 10:00 UTC' },
+      { for_user: '', code_start: 'Ef56', state: '', expires: '' }
     ] })
     global.fetch = jest.fn().mockReturnValueOnce(reply({ error: 'Account does not have proper privileges' }))
     expect(await fetchFreeSignups({ apiUrl: API, token: 't' })).toEqual({ error: 'Account does not have proper privileges' })
+    global.fetch = jest.fn().mockReturnValueOnce(reply({ error: { html: '<b>x</b>' } }))
+    expect(await fetchFreeSignups({ apiUrl: API, token: 't' })).toEqual({ error: 'Please try again shortly.' })
     global.fetch = jest.fn().mockReturnValueOnce(Promise.reject(new Error('offline')))
     expect((await fetchFreeSignups({ apiUrl: API, token: 't' })).error).toBeTruthy()
   })
+
 })
 
 describe('keychainSigner', () => {

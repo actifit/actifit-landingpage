@@ -86,12 +86,12 @@
 			  <div class="mt-2" v-if="freeSignupsError">{{ freeSignupsError }}</div>
 			  <table class="table table-sm mt-2" v-else-if="freeSignups.length">
 				<thead class="text-brand">
-				  <tr><th scope="col">For</th><th scope="col">Link</th><th scope="col">State</th><th scope="col">Expires</th></tr>
+				  <tr><th scope="col">For</th><th scope="col">Code</th><th scope="col">State</th><th scope="col">Expires</th></tr>
 				</thead>
 				<tbody>
-				  <tr v-for="entry in freeSignups" :key="entry.link">
-					<td>@{{ entry.for_user }}</td>
-					<td class="text-break">{{ entry.link }}</td>
+				  <tr v-for="(entry, index) in freeSignups" :key="index + entry.code_start">
+					<td>{{ entry.for_user ? '@' + entry.for_user : '' }}</td>
+					<td>{{ entry.code_start }}…</td>
 					<td>{{ entry.state }}</td>
 					<td>{{ entry.expires }}</td>
 				  </tr>
@@ -276,6 +276,7 @@
 		actionInProgress: false,
 		freeSignups: [],
 		freeSignupsError: '',
+		freeSignupsRequest: 0,
 	  }
 	},
     computed: {
@@ -298,13 +299,19 @@
 		return false;
 	  }
     },
+    watch: {
+	  // the moderators' list arrives after mount; only moderators ask for their links
+	  isUserModerator: {
+		immediate: true,
+		handler (isMod) { if (isMod && process.client) this.loadFreeSignups() }
+	  }
+	},
     async mounted () {
 	  this.screenWidth = screen.width;
 	  this.fetchUserInfo();
 	  
 	  //grab moderators' list
 		this.$store.dispatch('fetchModerators').catch(() => {})
-		this.loadFreeSignups()
 		
 		//grab moderators weekly stats
 		let res = await fetch(process.env.actiAppUrl + 'moderatorWeeklyStats');
@@ -399,10 +406,13 @@
 		}
 	  },
 	  async loadFreeSignups (){
-		if (!this.modActionsAvailable) return;
+		if (!this.modActionsAvailable || !this.isUserModerator) return;
 		const token = localStorage.getItem('access_token');
 		if (!token) return;
+		// only the latest request may fill the table
+		const request = ++this.freeSignupsRequest;
 		const out = await fetchFreeSignups({ apiUrl: process.env.actiAppUrl, token: token });
+		if (request !== this.freeSignupsRequest) return;
 		this.freeSignupsError = out.error ? 'Your free signup links could not be loaded: ' + out.error : '';
 		this.freeSignups = out.links || [];
 	  },
@@ -446,7 +456,14 @@
 		}finally{
 			this.actionInProgress = false;
 		}
-		if (targetAction === 'freesignup') this.loadFreeSignups();
+		if (targetAction === 'freesignup') {
+			// a made link clears the form, so the same person is not given a second one by mistake
+			if (out.textContent.startsWith('Free signup link')) {
+				this.$refs['signusername'].value = '';
+				this.$refs['txlink'].value = 'https://';
+			}
+			this.loadFreeSignups();
+		}
 	  }
 	},
   }
