@@ -53,11 +53,9 @@ export const SPOTLIGHT_QUALITY = Object.freeze({
   minDistinctPairRatio: 0.2
 })
 
-const PREFILL = new RegExp(
-  '[^\\n✅.!?。！？]{0,100}?\\p{Nd}+\\s*/\\s*\\p{Nd}+[^\\n✅]{0,100}✅' +
-  '([^\\n✅—]{0,200}?)' +
-  '\\s*—\\s*[^—\\n]{0,40}?:\\s*(?:https?://)?(?:www\\.)?actifit\\.io/arena/?' +
-  '(?:\\s*#actifit(?:arena)?(?![\\p{L}\\p{N}_]))*', 'giu')
+// A regex LITERAL on purpose: Babel rewrites Unicode property escapes only in literals, and the
+// client build targets browsers without Unicode property escapes.
+const PREFILL = /[^\n✅.!?。！？]{0,100}?\p{Nd}+\s*\/\s*\p{Nd}+[^\n✅]{0,100}✅([^\n✅—]{0,200}?)\s*—\s*[^—\n]{0,40}?:\s*(?:https?:\/\/)?(?:www\.)?actifit\.io\/arena\/?(?:\s*#actifit(?:arena)?(?![\p{L}\p{N}_]))*/giu
 const PREFILL_TAIL = /—\s*[^—\n]{0,40}?:\s*(?:https?:\/\/)?(?:www\.)?actifit\.io\/arena\/?/gi
 const PREFILL_MAX_DETAIL = 60
 
@@ -103,7 +101,7 @@ export function qualityCheck (body, q = SPOTLIGHT_QUALITY) {
     .replace(/\bhttps?:\/\/\S+/gi, ' ')
     .replace(/\b(?:www\.)?[a-z0-9-]+\.(?:io|com|net|org|blog|app|me|tv|co)\b\S*/gi, ' ')
     .replace(/(^|\s)[@#][\p{L}\p{N}_.-]+/gu, ' ')
-    .replace(/\p{Extended_Pictographic}|[\u{1F3FB}-\u{1F3FF}‍️]/gu, ' ')
+    .replace(/\p{Extended_Pictographic}|[\u{1F3FB}-\u{1F3FF}\u200d\ufe0f]/gu, ' ')
     .replace(/(\p{L})\1{2,}/gu, '$1$1')
     .toLowerCase()
   if (LOREM.test(text)) return { ok: false, reason: 'lorem ipsum' }
@@ -148,6 +146,8 @@ export function spotlightHint (text) {
   const r = qualityCheck(spotlightBody(text))
   if (r.ok) return null
   if (r.reason === 'too short' || r.reason === 'too few words') return 'more'
+  // Still typing: a few letters are "write more", not "too generic".
+  if (r.reason === 'no content beyond prefill or generic comments' && (String(text || '').match(/\p{L}/gu) || []).length < SPOTLIGHT_QUALITY.minLetters) return 'more'
   if (r.reason === 'no content beyond prefill or generic comments' || r.reason === 'lorem ipsum' || r.reason === 'repeated words') return 'generic'
   return 'real'
 }
