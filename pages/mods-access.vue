@@ -42,7 +42,7 @@
 			<h3>{{ $t('Hey') }} {{ user.account.name }}!</h3>
 		</div>
 		
-		<!-- each action is approved in Hive Keychain; reward votes and free signup links stay off -->
+		<!-- each action is approved in Hive Keychain; reward votes stay off -->
 		<template v-if="modActionsAvailable">
 		<div class="col-md-12 m-2 text-muted">Each action asks Hive Keychain to approve it with your active key.</div>
 		<div class="col-md-12 row-sep m-2">
@@ -72,6 +72,31 @@
 			  User: <input type="text" id="unbanuser" ref="unbanuser" name="unbanuser" value=""><br>
 			  <input type="button" value="UNBAN" :disabled="actionInProgress" v-on:click="processAction('unban')">
 			  <div ref="unbanresult" name="unbanresult" class="text-brand" />
+			</div>
+		</div>
+		
+		<div class="col-md-12 row-sep m-2">
+			<div class="text-center row action-title">FREE SIGNUP LINK</div>
+			<div class="p-2">
+			  <div class="text-muted">Up to 3 links a day (10 a week). Each link creates one account, works once and expires after 7 days. It pays no referral reward.</div>
+			  Account name they want: <input type="text" id="signusername" ref="signusername" name="signusername" value=""><br>
+			  Link to their request or payment: <input type="text" ref="txlink" name="txlink" value="https://"><br>
+			  <input type="button" value="Generate Link" :disabled="actionInProgress" v-on:click="processAction('freesignup')">
+			  <div ref="freesignupresult" name="freesignupresult" class="text-brand text-break" />
+			  <div class="mt-2" v-if="freeSignupsError">{{ freeSignupsError }}</div>
+			  <table class="table table-sm mt-2" v-else-if="freeSignups.length">
+				<thead class="text-brand">
+				  <tr><th scope="col">For</th><th scope="col">Code</th><th scope="col">State</th><th scope="col">Expires</th></tr>
+				</thead>
+				<tbody>
+				  <tr v-for="(entry, index) in freeSignups" :key="index + entry.code_start">
+					<td>{{ entry.for_user ? '@' + entry.for_user : '' }}</td>
+					<td>{{ entry.code_start }}…</td>
+					<td>{{ entry.state }}</td>
+					<td>{{ entry.expires }}</td>
+				  </tr>
+				</tbody>
+			  </table>
 			</div>
 		</div>
 		
@@ -214,7 +239,7 @@
 
   import { mapGetters } from 'vuex'
   import { MOD_ACTIONS_AVAILABLE } from '~/utils/sessionActions'
-  import { runModAction, keychainSigner } from '~/utils/modActions'
+  import { runModAction, keychainSigner, fetchFreeSignups } from '~/utils/modActions'
 
   export default {
 	head () {
@@ -249,6 +274,9 @@
 		isAdmin: false,
 		modActionsAvailable: MOD_ACTIONS_AVAILABLE,
 		actionInProgress: false,
+		freeSignups: [],
+		freeSignupsError: '',
+		freeSignupsRequest: 0,
 	  }
 	},
     computed: {
@@ -271,6 +299,13 @@
 		return false;
 	  }
     },
+    watch: {
+	  // the moderators' list arrives after mount; only moderators ask for their links
+	  isUserModerator: {
+		immediate: true,
+		handler (isMod) { if (isMod && process.client) this.loadFreeSignups() }
+	  }
+	},
     async mounted () {
 	  this.screenWidth = screen.width;
 	  this.fetchUserInfo();
@@ -370,6 +405,17 @@
 		  }
 		}
 	  },
+	  async loadFreeSignups (){
+		if (!this.modActionsAvailable || !this.isUserModerator) return;
+		const token = localStorage.getItem('access_token');
+		if (!token) return;
+		// only the latest request may fill the table
+		const request = ++this.freeSignupsRequest;
+		const out = await fetchFreeSignups({ apiUrl: process.env.actiAppUrl, token: token });
+		if (request !== this.freeSignupsRequest) return;
+		this.freeSignupsError = out.error ? 'Your free signup links could not be loaded: ' + out.error : '';
+		this.freeSignups = out.links || [];
+	  },
 	  async processAction (targetAction){
 		if (!this.modActionsAvailable || this.actionInProgress) return;
 		const ref = (name) => this.$refs[name].value.trim();
@@ -386,6 +432,10 @@
 			case 'verifynewbie':
 						fields.account = ref('newbieaccount');
 						fields.verif_link = ref('verif_link');
+						break;
+			case 'freesignup':
+						fields.signusername = ref('signusername');
+						fields.txlink = ref('txlink');
 						break;
 		}
 		const out = this.$refs[targetAction+'result'];
@@ -405,6 +455,14 @@
 			out.textContent = this.$t('error_performing_operation');
 		}finally{
 			this.actionInProgress = false;
+		}
+		if (targetAction === 'freesignup') {
+			// a made link clears the form, so the same person is not given a second one by mistake
+			if (out.textContent.startsWith('Free signup link')) {
+				this.$refs['signusername'].value = '';
+				this.$refs['txlink'].value = 'https://';
+			}
+			this.loadFreeSignups();
 		}
 	  }
 	},
