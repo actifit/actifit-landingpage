@@ -37,6 +37,7 @@ async function postJson (url, token, body) {
     headers: { 'Content-Type': 'application/json', 'x-acti-token': 'Bearer ' + token },
     body: JSON.stringify(body)
   })
+  if (res.status === 429) return { error: 'Too many moderator actions from this connection. Please wait a few minutes.' }
   const json = await res.json().catch(() => null)
   return json || { error: 'Please try again shortly.' }
 }
@@ -58,6 +59,8 @@ export async function runModAction ({ apiUrl, token, fields, sign, canSign = key
   const signed = (await sign(challenge.message)) || {}
   if (!signed.signature) return String(signed.error || 'The action was not approved in Hive Keychain.')
   const outcome = await postJson(apiUrl + 'modAction', token, { nonce: challenge.nonce, signature: signed.signature })
-  if (outcome.error) return String(outcome.error)
-  return String(outcome.status || 'success')
+  // only a { status } reply means the action ran: an expired login answers
+  // { success: false, message } without an error field
+  if (outcome.error || !outcome.status) return String(outcome.error || outcome.message || 'Please try again shortly.')
+  return String(outcome.status)
 }

@@ -50,7 +50,7 @@
 			<div class="p-2">
 			  User: <input type="text" id="newbieaccount" name="newbieaccount" ref="newbieaccount" value=""><br>
 			  Social Media Verify Link: <input type="text" name="verif_link" ref="verif_link" value="https://" ><br>
-			  <input type="button"  value="Verify Newbie" v-on:click="processAction('verifynewbie')">
+			  <input type="button"  value="Verify Newbie" :disabled="actionInProgress" v-on:click="processAction('verifynewbie')">
 			  <div ref="verifynewbieresult" name="verifynewbieresult" class="text-brand" />
 			</div>
 		</div>
@@ -61,7 +61,7 @@
 			  User: <input type="text" id="banuser" name="banuser" ref="banuser" value=""><br>
 			  Ban Length: <input type="text" name="ban_length" ref="ban_length" value="10000" ><br>
 			  Ban Reason: <input type="text" name="ban_reason" ref="ban_reason" value="" ><br>
-			  <input type="button"  value="Ban Hammer" v-on:click="processAction('ban')">
+			  <input type="button"  value="Ban Hammer" :disabled="actionInProgress" v-on:click="processAction('ban')">
 			  <div ref="banresult" name="banresult" class="text-brand" />
 			</div>
 		</div>
@@ -70,7 +70,7 @@
 			<div class="text-center row action-title">UNBAN USER</div>
 			<div class="p-2">
 			  User: <input type="text" id="unbanuser" ref="unbanuser" name="unbanuser" value=""><br>
-			  <input type="button" value="UNBAN" v-on:click="processAction('unban')">
+			  <input type="button" value="UNBAN" :disabled="actionInProgress" v-on:click="processAction('unban')">
 			  <div ref="unbanresult" name="unbanresult" class="text-brand" />
 			</div>
 		</div>

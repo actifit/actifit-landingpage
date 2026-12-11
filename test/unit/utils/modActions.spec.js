@@ -50,6 +50,20 @@ describe('runModAction', () => {
     expect(await runModAction({ apiUrl: API, token: 't', fields, sign: async () => ({ signature: 's' }), canSign: () => true })).toBe('This approval expired. Please try again.')
   })
 
+  it('an expired login reply ({ success: false, message }) is not shown as success', async () => {
+    global.fetch = jest.fn()
+      .mockReturnValueOnce(reply({ success: true, nonce: 'n', message: 'm' }))
+      .mockReturnValueOnce(reply({ success: false, message: 'Token is not valid' }))
+    expect(await runModAction({ apiUrl: API, token: 't', fields, sign: async () => ({ signature: 's' }), canSign: () => true })).toBe('Token is not valid')
+  })
+
+  it('a non-JSON or rate-limited reply gives a clear message', async () => {
+    global.fetch = jest.fn().mockReturnValueOnce(Promise.resolve({ status: 404, json: () => Promise.reject(new Error('not json')) }))
+    expect(await runModAction({ apiUrl: API, token: 't', fields, sign: async () => ({ signature: 's' }), canSign: () => true })).toBe('Please try again shortly.')
+    global.fetch = jest.fn().mockReturnValueOnce(Promise.resolve({ status: 429, json: () => Promise.reject(new Error('text')) }))
+    expect(await runModAction({ apiUrl: API, token: 't', fields, sign: async () => ({ signature: 's' }), canSign: () => true })).toMatch(/Too many moderator actions/)
+  })
+
   it('never sends actions that are still off (reward votes, free signup links)', async () => {
     global.fetch = jest.fn()
     for (const a of ['reward', 'freesignup', 'other']) {
@@ -81,6 +95,9 @@ describe('mods-access page', () => {
     expect(src).toMatch(/runModAction\(\{/)
     expect(src).toMatch(/keychainSigner\(this\.user\.account\.name\)/)
     expect(src).not.toMatch(/actiAppUrl \+ 'modAction'/)
+  })
+  it('disables the action buttons while an approval is pending', () => {
+    expect(src.match(/:disabled="actionInProgress" v-on:click="processAction\(/g)).toHaveLength(3)
   })
   it('hides the reward vote and free signup forms', () => {
     expect(src).not.toMatch(/processAction\('reward'\)/)
