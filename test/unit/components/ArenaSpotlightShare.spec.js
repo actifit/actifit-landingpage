@@ -28,16 +28,27 @@ describe('components/ArenaSpotlightShare', () => {
     ]))
   })
 
-  it('opens with an empty text and Post disabled until there are enough words', async () => {
+  it('opens with an empty text; Post stays disabled until the text passes the bot\'s quality check', async () => {
     const w = make()
     expect(w.find('textarea').element.value).toBe('')
     expect(w.find('.arena-spot__post').attributes('disabled')).toBe('disabled')
-    expect(w.find('.arena-spot__hint').exists()).toBe(true)
-    await w.find('textarea').setValue('great #actifit #arena')
+    expect(w.find('.arena-spot__hint').exists()).toBe(false) // nothing typed: no nagging
+    await w.find('textarea').setValue('Glad I made it this week')
     expect(w.find('.arena-spot__post').attributes('disabled')).toBe('disabled')
+    expect(w.find('.arena-spot__hint').text()).toBe('Arena_Spotlight_Hint_More')
+    await w.find('textarea').setValue('Nice post, thanks for sharing, keep it up! Great work')
+    expect(w.find('.arena-spot__hint').text()).toBe('Arena_Spotlight_Hint_Generic')
+    await w.find('textarea').setValue('asdf qwer zxcv hjkl uiop asdfgh qwerty zxcvb')
+    expect(w.find('.arena-spot__hint').text()).toBe('Arena_Spotlight_Hint_Real')
     await w.find('textarea').setValue(GOOD)
     expect(w.find('.arena-spot__post').attributes('disabled')).toBeUndefined()
     expect(w.find('.arena-spot__hint').exists()).toBe(false)
+  })
+
+  it('a short Hangul reply the bot accepts can be posted', async () => {
+    const w = make()
+    await w.find('textarea').setValue('오늘 많이 걸었어요')
+    expect(w.find('.arena-spot__post').attributes('disabled')).toBeUndefined()
   })
 
   it('posts a reply tagged with this round under the current container thread', async () => {
@@ -63,12 +74,38 @@ describe('components/ArenaSpotlightShare', () => {
     expect(w.emitted('posted')).toBeTruthy()
   })
 
-  it('a reload after posting shows the posted state', async () => {
+  it('a reload after posting shows the posted state, and "Post another reply" reopens an empty composer', async () => {
     localStorage.setItem(KEY, 'https://ecency.com/@alice/re-ecency-waves-1')
-    const w = make()
+    const trx = jest.fn().mockResolvedValue({ success: true })
+    const w = make({ trx })
     await w.vm.$nextTick()
+    expect(w.find('.arena-spot__ok').text()).toContain('Arena_Spotlight_Done')
     expect(w.find('.arena-spot__ok a').attributes('href')).toBe('https://ecency.com/@alice/re-ecency-waves-1')
     expect(w.find('form').exists()).toBe(false)
+    await w.find('.arena-spot__again').trigger('click')
+    expect(w.find('textarea').element.value).toBe('')
+    await w.find('textarea').setValue(GOOD)
+    await w.find('form').trigger('submit')
+    await flush()
+    const permlink = trx.mock.calls[0][1].permlink
+    expect(permlink).not.toBe('re-ecency-waves-1')
+    expect(localStorage.getItem(KEY)).toBe('https://ecency.com/@alice/' + permlink)
+    expect(w.find('form').exists()).toBe(false)
+  })
+
+  it('a parent fetched over an hour ago is looked up again, with a new permlink', async () => {
+    const trx = jest.fn().mockResolvedValueOnce({ success: false }).mockResolvedValueOnce({ success: true })
+    const now = jest.spyOn(Date, 'now').mockReturnValue(1765353600000)
+    const w = make({ trx })
+    await w.find('textarea').setValue(GOOD)
+    await w.find('form').trigger('submit')
+    await flush()
+    now.mockReturnValue(1765353600000 + 2 * 60 * 60 * 1000)
+    await w.find('form').trigger('submit')
+    await flush()
+    expect(mockCallAsync).toHaveBeenCalledTimes(2)
+    expect(trx.mock.calls[1][1].permlink).not.toBe(trx.mock.calls[0][1].permlink)
+    now.mockRestore()
   })
 
   it('a failed broadcast shows the error and keeps the text; a retry reuses the permlink', async () => {

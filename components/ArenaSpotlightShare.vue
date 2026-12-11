@@ -1,10 +1,13 @@
 <template>
   <section class="arena-spot" :class="{ 'is-highlight': highlight }" aria-labelledby="arena-spot-title">
     <h2 id="arena-spot-title" class="arena-spot__title"><i class="fas fa-star" aria-hidden="true"></i> {{ $t('Arena_Spotlight_Title') }}</h2>
-    <p v-if="replyUrl" class="arena-spot__ok" role="status">
-      <i class="fas fa-check-circle" aria-hidden="true"></i> {{ $t('Arena_Spotlight_Done') }}
-      <a :href="replyUrl" target="_blank" rel="noopener noreferrer">{{ $t('Arena_Share_View') }}</a>
-    </p>
+    <template v-if="replyUrl && !again">
+      <p class="arena-spot__ok" role="status">
+        <i class="fas fa-check-circle" aria-hidden="true"></i> {{ $t('Arena_Spotlight_Done') }}
+        <a :href="replyUrl" target="_blank" rel="noopener noreferrer">{{ $t('Arena_Share_View') }}</a>
+      </p>
+      <button type="button" class="arena-spot__again" @click="postAnother">{{ $t('Arena_Spotlight_Again') }}</button>
+    </template>
     <template v-else>
       <p class="arena-spot__body">{{ $t('Arena_Spotlight_Body') }}</p>
       <form class="arena-spot__form" @submit.prevent="post">
@@ -14,10 +17,10 @@
         </select>
         <label class="arena-spot__label" for="arena-spot-text">{{ $t('Arena_Share_Message') }}</label>
         <textarea id="arena-spot-text" v-model="text" class="arena-spot__text" rows="4" maxlength="2000" :placeholder="$t('Arena_Spotlight_Placeholder')" :disabled="posting"></textarea>
-        <p v-if="!enough" class="arena-spot__hint">{{ $t('Arena_Spotlight_Min_Words', { n: minWords }) }}</p>
+        <p v-if="hint" class="arena-spot__hint">{{ $t(hintKey) }}</p>
         <p v-if="error" class="arena-spot__error" role="alert">{{ error }}</p>
         <div class="arena-spot__actions">
-          <button type="submit" class="arena-spot__post" :disabled="posting || !enough">
+          <button type="submit" class="arena-spot__post" :disabled="posting || !passes">
             <i v-if="posting" class="fas fa-circle-notch fa-spin" aria-hidden="true"></i>
             {{ posting ? $t('Arena_Share_Posting') : $t('Arena_Share_Post') }}
           </button>
@@ -32,12 +35,17 @@
   import {
     SHARE_CONTAINERS, DEFAULT_SHARE_CONTAINER, sharePermlink, buildShareComment, shareReplyUrl, pickContainerPost
   } from '~/utils/arenaShare'
-  import { SPOTLIGHT_MIN_WORDS, spotlightWordCount, buildSpotlightMeta, spotlightStorageKey } from '~/utils/arenaSpotlight'
+  import { spotlightHint, spotlightBody, buildSpotlightMeta, spotlightStorageKey } from '~/utils/arenaSpotlight'
+
+  // The container's thread changes over time; a parent fetched longer ago is looked up again.
+  const PARENT_MAX_AGE_MS = 60 * 60 * 1000
+  const HINT_KEYS = { more: 'Arena_Spotlight_Hint_More', generic: 'Arena_Spotlight_Hint_Generic', real: 'Arena_Spotlight_Hint_Real' }
 
   // The Spotlight composer for a drawn winner (the page decides eligibility from
   // GET /arena/spotlight/:id). Same signing path and containers as the check-in
   // share; the text starts empty on purpose: the bot only votes a reply with the
-  // winner's own words in it.
+  // winner's own words in it, and Post stays off until the text passes the same
+  // quality check the bot applies (utils/arenaSpotlight qualityCheck, a port).
   export default {
     name: 'ArenaSpotlightShare',
     props: {
@@ -53,19 +61,31 @@
         posting: false,
         error: '',
         replyUrl: '',
-        minWords: SPOTLIGHT_MIN_WORDS,
+        again: false,         // "Post another reply" after a successful post
         // A retry re-sends the same permlink under the same parent (an edit, never a
         // duplicate). Reset when the container changes.
         permlink: '',
-        parent: null
+        parent: null,
+        parentAt: 0
       }
     },
     computed: {
       storageKey () {
         return spotlightStorageKey(this.ch.id, this.username)
       },
-      enough () {
-        return spotlightWordCount(this.text) >= SPOTLIGHT_MIN_WORDS
+      // 'more' | 'generic' | 'real' while the bot would refuse the text; null once it passes
+      quality () {
+        return spotlightHint(this.text)
+      },
+      passes () {
+        return this.quality === null
+      },
+      // nothing typed yet: the box text already says what to write
+      hint () {
+        return this.text.trim() ? this.quality : null
+      },
+      hintKey () {
+        return HINT_KEYS[this.hint] || HINT_KEYS.more
       }
     },
     watch: {
@@ -86,17 +106,30 @@
         let saved = null
         try { saved = localStorage.getItem(this.storageKey) } catch (e) { saved = null }
         this.replyUrl = saved && /^https:\/\//.test(saved) ? saved : ''
+        this.again = false
+      },
+      // The bot may still refuse a reply (e.g. it stopped being votable): let the
+      // winner write another one.
+      postAnother () {
+        this.text = ''
+        this.error = ''
+        this.permlink = ''
+        this.parent = null
+        this.again = true
       },
       async latestContainerPost (account) {
         const posts = await hive.api.callAsync('bridge.get_account_posts', { sort: 'posts', account, limit: 5 })
         return pickContainerPost(posts, account)
       },
       async post () {
-        if (this.posting || !this.enough) return
+        if (this.posting || !this.passes) return
         this.error = ''
         if (this.$keychainMissing && this.$keychainMissing()) { this.error = this.$t('Arena_Spotlight_Failed'); return }
         this.posting = true
         const container = this.container
+        // A stale parent is looked up again, and a new parent needs a new permlink
+        // (Hive never moves a comment to another parent).
+        if (this.parent && Date.now() - this.parentAt > PARENT_MAX_AGE_MS) { this.parent = null; this.permlink = '' }
         const permlink = this.permlink || sharePermlink(container, Date.now())
         this.permlink = permlink
         try {
@@ -104,18 +137,20 @@
             const parent = await this.latestContainerPost(container)
             if (!parent) { this.error = this.$t('Arena_Share_No_Thread'); return }
             this.parent = parent
+            this.parentAt = Date.now()
           }
           const version = this.$config && this.$config.appVersion
           const params = buildShareComment({
             author: this.username,
             parent: this.parent,
-            body: this.text.trim() + ' #actifit',
+            body: spotlightBody(this.text),
             meta: buildSpotlightMeta(this.ch, version),
             permlink
           })
           const res = await this.$processTrxFunc('comment', params, false)
           if (res && res.success) {
             this.replyUrl = shareReplyUrl(container, this.username, permlink)
+            this.again = false
             try { localStorage.setItem(this.storageKey, this.replyUrl) } catch (e) { /* remembered for this view only */ }
             this.$emit('posted', this.replyUrl)
             return
@@ -148,5 +183,7 @@
   .arena-spot__post:disabled { opacity: 0.6; }
   .arena-spot__post:focus-visible, .arena-spot__ok a:focus-visible { outline: 2px solid #e31337; outline-offset: 2px; }
   .arena-spot__ok { background: #e9f7ef; color: #1a8f4c; border-radius: 10px; padding: 10px 12px; font-size: 0.9rem; margin: 0; }
+  .arena-spot__again { margin-top: 8px; background: transparent; border: 1px solid #d1d5db; color: #6b7280; font-weight: 600; padding: 6px 12px; border-radius: 8px; }
+  .arena-spot__again:focus-visible { outline: 2px solid #e31337; outline-offset: 2px; }
   .arena-spot__ok a { color: #1a8f4c; font-weight: 700; text-decoration: underline; margin-left: 4px; }
 </style>

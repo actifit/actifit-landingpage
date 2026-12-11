@@ -37,6 +37,9 @@
         <div v-if="showSpotlight" ref="spotlight">
           <ArenaSpotlightShare :ch="ch" :username="myUsername" :highlight="spotlightHint" />
         </div>
+        <div v-else-if="spotlightHint && !isLoggedIn" class="arena-round-note" role="status">
+          <a href="#" class="arena-round-note__link" @click.prevent="openLogin">{{ $t('Arena_Spotlight_Login') }} <i class="fas fa-arrow-right" aria-hidden="true"></i></a>
+        </div>
 
         <div class="row mt-4">
           <!-- Main column -->
@@ -680,7 +683,7 @@
       async loadSpotlight () {
         const run = ++this.spotlightRun
         this.spotlight = null
-        if (!this.isLoggedIn || !this.ch || this.ch.state !== 'settled') return
+        if (!this.isLoggedIn || !this.ch || !['settled', 'archived'].includes(this.ch.state)) return
         let doc = null
         try {
           const res = await fetch(process.env.actiAppUrl + 'arena/spotlight/' + encodeURIComponent(this.ch.id))
