@@ -1,7 +1,7 @@
 // Moderator actions are approved one by one with Hive Keychain (utils/modActions.js).
 import fs from 'fs'
 import path from 'path'
-import { runModAction, keychainSigner, MOD_ENABLED_ACTIONS } from '~/utils/modActions'
+import { runModAction, keychainSigner, MOD_ENABLED_ACTIONS, KEYCHAIN_MISSING } from '~/utils/modActions'
 
 const ROOT = path.join(__dirname, '../../..')
 const API = 'https://api.example/'
@@ -15,8 +15,8 @@ describe('runModAction', () => {
     global.fetch = jest.fn()
       .mockReturnValueOnce(reply({ success: true, nonce: 'n1', message: 'Moderator action on actifit.io\n...' }))
       .mockReturnValueOnce(reply({ status: 'success' }))
-    const sign = jest.fn(async () => 'sig1')
-    const out = await runModAction({ apiUrl: API, token: 'tok', fields, sign, declinedText: 'declined' })
+    const sign = jest.fn(async () => ({ signature: 'sig1' }))
+    const out = await runModAction({ apiUrl: API, token: 'tok', fields, sign, canSign: () => true })
     expect(out).toBe('success')
     expect(sign).toHaveBeenCalledWith('Moderator action on actifit.io\n...')
     const [u1, o1] = global.fetch.mock.calls[0]
@@ -28,26 +28,32 @@ describe('runModAction', () => {
     expect(JSON.parse(o2.body)).toEqual({ nonce: 'n1', signature: 'sig1' })
   })
 
-  it('stops before the action when Keychain is missing or the moderator declines', async () => {
+  it('stops before the action when the moderator declines, showing Keychain\'s reason', async () => {
     global.fetch = jest.fn().mockReturnValueOnce(reply({ success: true, nonce: 'n1', message: 'm' }))
-    const out = await runModAction({ apiUrl: API, token: 't', fields, sign: async () => null, declinedText: 'declined' })
-    expect(out).toBe('declined')
+    const out = await runModAction({ apiUrl: API, token: 't', fields, sign: async () => ({ error: 'Key not found' }), canSign: () => true })
+    expect(out).toBe('Key not found')
     expect(global.fetch).toHaveBeenCalledTimes(1)
+  })
+
+  it('without Keychain, asks the server nothing', async () => {
+    global.fetch = jest.fn()
+    expect(await runModAction({ apiUrl: API, token: 't', fields, sign: async () => ({ signature: 's' }) })).toBe(KEYCHAIN_MISSING)
+    expect(global.fetch).not.toHaveBeenCalled()
   })
 
   it('shows the server error from either step', async () => {
     global.fetch = jest.fn().mockReturnValueOnce(reply({ error: 'Enter a ban reason' }))
-    expect(await runModAction({ apiUrl: API, token: 't', fields, sign: async () => 's', declinedText: 'd' })).toBe('Enter a ban reason')
+    expect(await runModAction({ apiUrl: API, token: 't', fields, sign: async () => ({ signature: 's' }), canSign: () => true })).toBe('Enter a ban reason')
     global.fetch = jest.fn()
       .mockReturnValueOnce(reply({ success: true, nonce: 'n', message: 'm' }))
       .mockReturnValueOnce(reply({ error: 'This approval expired. Please try again.' }))
-    expect(await runModAction({ apiUrl: API, token: 't', fields, sign: async () => 's', declinedText: 'd' })).toBe('This approval expired. Please try again.')
+    expect(await runModAction({ apiUrl: API, token: 't', fields, sign: async () => ({ signature: 's' }), canSign: () => true })).toBe('This approval expired. Please try again.')
   })
 
   it('never sends actions that are still off (reward votes, free signup links)', async () => {
     global.fetch = jest.fn()
     for (const a of ['reward', 'freesignup', 'other']) {
-      expect(await runModAction({ apiUrl: API, token: 't', fields: { targetAction: a }, sign: async () => 's', declinedText: 'd' })).toBe('This action is not available yet.')
+      expect(await runModAction({ apiUrl: API, token: 't', fields: { targetAction: a }, sign: async () => ({ signature: 's' }), canSign: () => true })).toBe('This action is not available yet.')
     }
     expect(global.fetch).not.toHaveBeenCalled()
     expect(MOD_ENABLED_ACTIONS).toEqual(['ban', 'unban', 'verifynewbie'])
@@ -57,13 +63,15 @@ describe('runModAction', () => {
 describe('keychainSigner', () => {
   it('signs with the active key and returns the signature', async () => {
     window.hive_keychain = { requestSignBuffer: jest.fn((a, m, k, cb) => cb({ success: true, result: 'abc' })) }
-    expect(await keychainSigner('alice')('msg')).toBe('abc')
+    expect(await keychainSigner('alice')('msg')).toEqual({ signature: 'abc' })
     expect(window.hive_keychain.requestSignBuffer.mock.calls[0].slice(0, 3)).toEqual(['alice', 'msg', 'Active'])
   })
-  it('returns null without Keychain or when the request is declined', async () => {
-    expect(await keychainSigner('alice')('msg')).toBeNull()
-    window.hive_keychain = { requestSignBuffer: jest.fn((a, m, k, cb) => cb({ success: false })) }
-    expect(await keychainSigner('alice')('msg')).toBeNull()
+  it('returns an error without Keychain, when declined, or when Keychain never answers', async () => {
+    expect(await keychainSigner('alice')('msg')).toEqual({ error: KEYCHAIN_MISSING })
+    window.hive_keychain = { requestSignBuffer: jest.fn((a, m, k, cb) => cb({ success: false, message: 'Request was canceled by the user.' })) }
+    expect(await keychainSigner('alice')('msg')).toEqual({ error: 'Request was canceled by the user.' })
+    window.hive_keychain = { requestSignBuffer: jest.fn() }
+    expect((await keychainSigner('alice', 10)('msg')).error).toMatch(/did not answer/)
   })
 })
 

@@ -392,13 +392,12 @@
 		this.actionInProgress = true;
 		out.textContent = 'Waiting for Hive Keychain approval...';
 		try{
-			//approved in Keychain with the moderator's posting key; see utils/modActions.js
+			//approved in Keychain with the moderator's active key; see utils/modActions.js
 			out.textContent = await runModAction({
 				apiUrl: process.env.actiAppUrl,
 				token: localStorage.getItem('access_token'),
 				fields: fields,
 				sign: keychainSigner(this.user.account.name),
-				declinedText: window.hive_keychain ? 'The action was not approved in Hive Keychain.' : this.$t('keychain_not_detected'),
 			});
 		}catch(err){
 			console.error(err);

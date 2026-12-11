@@ -11,12 +11,22 @@
  */
 export const MOD_ENABLED_ACTIONS = ['ban', 'unban', 'verifynewbie']
 
-// Asks Keychain to sign `message` with `account`'s active key: the signature, or null.
-export function keychainSigner (account) {
+export const KEYCHAIN_MISSING = 'Hive Keychain with your active key is required for moderator actions.'
+// the server's approval expires after 3 minutes, so there is no point waiting longer
+const SIGN_TIMEOUT_MS = 3 * 60 * 1000
+
+export const keychainAvailable = () => typeof window !== 'undefined' && !!window.hive_keychain
+
+// Asks Keychain to sign `message` with `account`'s active key. Resolves to
+// { signature } or { error } (Keychain's own message when it gives one).
+export function keychainSigner (account, timeoutMs = SIGN_TIMEOUT_MS) {
   return (message) => new Promise((resolve) => {
-    if (typeof window === 'undefined' || !window.hive_keychain) { resolve(null); return }
+    if (!keychainAvailable()) { resolve({ error: KEYCHAIN_MISSING }); return }
+    const timer = setTimeout(() => resolve({ error: 'Hive Keychain did not answer. Please try again.' }), timeoutMs)
     window.hive_keychain.requestSignBuffer(account, message, 'Active', (response) => {
-      resolve(response && response.success === true ? response.result : null)
+      clearTimeout(timer)
+      if (response && response.success === true && response.result) resolve({ signature: response.result })
+      else resolve({ error: (response && response.message) || 'The action was not approved in Hive Keychain.' })
     })
   })
 }
@@ -37,16 +47,17 @@ async function postJson (url, token, body) {
  * @param {string} o.apiUrl     the bot API base, ending in '/'
  * @param {string} o.token      the login session token
  * @param {object} o.fields     targetAction plus the action's fields
- * @param {(message) => Promise<string|null>} o.sign
- * @param {string} o.declinedText   shown when Keychain is missing or the moderator declines
+ * @param {(message) => Promise<{signature}|{error}>} o.sign
+ * @param {() => boolean} [o.canSign]  checked before asking the server for a challenge
  */
-export async function runModAction ({ apiUrl, token, fields, sign, declinedText }) {
+export async function runModAction ({ apiUrl, token, fields, sign, canSign = keychainAvailable }) {
   if (!MOD_ENABLED_ACTIONS.includes(fields && fields.targetAction)) return 'This action is not available yet.'
+  if (!canSign()) return KEYCHAIN_MISSING
   const challenge = await postJson(apiUrl + 'modActionChallenge', token, fields)
   if (challenge.error || !challenge.nonce || !challenge.message) return String(challenge.error || challenge.message || 'Please try again shortly.')
-  const signature = await sign(challenge.message)
-  if (!signature) return declinedText
-  const outcome = await postJson(apiUrl + 'modAction', token, { nonce: challenge.nonce, signature })
+  const signed = (await sign(challenge.message)) || {}
+  if (!signed.signature) return String(signed.error || 'The action was not approved in Hive Keychain.')
+  const outcome = await postJson(apiUrl + 'modAction', token, { nonce: challenge.nonce, signature: signed.signature })
   if (outcome.error) return String(outcome.error)
   return String(outcome.status || 'success')
 }
