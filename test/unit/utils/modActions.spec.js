@@ -62,6 +62,9 @@ describe('runModAction', () => {
     expect(expectedMessage('alice', NONCE, { targetAction: 'ban', banuser: 'bob', ban_length: '10', ban_reason: 'spam\u3000\u00a0bot' }))
       .toBe(BAN_MSG.replace('ban_reason: spam', 'ban_reason: spam bot'))
     expect(expectedMessage('alice', NONCE, { targetAction: 'reward' })).toBeNull()
+    for (const a of ['constructor', '__proto__', 'toString', 'hasOwnProperty']) expect(expectedMessage('alice', NONCE, { targetAction: a, banuser: 'bob' })).toBeNull()
+    expect(expectedMessage('alice', NONCE, { targetAction: 'unban', unbanuser: 'bob\nuser: carol' })).toBeNull()
+    expect(expectedMessage('alice', NONCE, { targetAction: 'verifynewbie', account: 'new1', verif_link: 'https://x\u2028y' })).toBeNull()
   })
 
   it('stops before the action when the moderator declines, showing Keychain\'s reason', async () => {

@@ -27,10 +27,15 @@ const SIGNED_FIELDS = {
 }
 
 // The exact text the moderator approves, or null if the action/nonce is not one we sign.
+const ONE_LINE = (v) => !/[\p{C}\p{Zl}\p{Zp}]/u.test(v)
 export function expectedMessage (moderator, nonce, fields) {
-  const build = SIGNED_FIELDS[fields && fields.targetAction]
-  if (!build || typeof nonce !== 'string' || !/^[0-9a-f]{64}$/.test(nonce)) return null
-  const params = build(fields)
+  const action = fields && fields.targetAction
+  if (typeof action !== 'string' || !Object.prototype.hasOwnProperty.call(SIGNED_FIELDS, action)) return null
+  if (typeof nonce !== 'string' || !/^[0-9a-f]{64}$/.test(nonce)) return null
+  const params = SIGNED_FIELDS[action](fields)
+  // the same limits as the bot: never build a message from values it would refuse
+  if (!/^[a-z][a-z0-9.-]{2,15}$/.test(params.user)) return null
+  if (!Object.values(params).every((v) => ONE_LINE(v))) return null
   const lines = ['Moderator action on actifit.io', 'moderator: ' + moderator, 'action: ' + fields.targetAction]
   for (const key of Object.keys(params).sort()) lines.push(key + ': ' + params[key])
   lines.push('nonce: ' + nonce)
