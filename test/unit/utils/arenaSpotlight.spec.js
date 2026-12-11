@@ -262,6 +262,11 @@ describe('prefill detail = a routine title', () => {
     expect(qualityCheck(pre('Hold Strong routine (finally nailed the plank, so proud of myself today)')).ok).toBe(true)
     expect(qualityCheck(pre('Hold Strong routine (Hard)') + ' My plank went way longer today and I feel stronger').ok).toBe(true)
   })
+  test('stripPrefill uses the rule (looser thresholds, so only the strip decides)', () => {
+    const q = { ...SPOTLIGHT_QUALITY, minWords: 2, minLetters: 10 }
+    expect(qualityCheck(pre('Hold Strong routine!'), q).ok).toBe(false)
+    expect(qualityCheck(pre('Hold Strong routine · Difícil!!'), q).ok).toBe(false)
+  })
   test('ROUTINE_TITLES matches the bot\'s pinned set', () => {
     expect([...new Set(ROUTINE_TITLES)].sort()).toEqual([
       '14-Day Mobility routine', 'Hold Strong Routine', 'Hold Strong routine', 'Hold Strong rutini', 'Hold Strong रूटीन',

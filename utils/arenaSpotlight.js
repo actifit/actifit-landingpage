@@ -98,7 +98,7 @@ export function knownRoutineTitle (detail, titles) {
       keys.add(k)
       for (const l of levels) { keys.add(k + l); keys.add(l + k) }
     }
-    if (!titles) prefillDetailKeys = keys
+    if (!titles && keys.size) prefillDetailKeys = keys
   }
   const d = titleKey(detail)
   return d !== '' && keys.has(d)
