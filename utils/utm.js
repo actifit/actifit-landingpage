@@ -5,8 +5,8 @@
  *
  *   utm_source   where the link was posted: copy, share, x, whatsapp, telegram,
  *                facebook, native, hive, android, ios, ...
- *   utm_medium   share (a person shared it), social (our own accounts),
- *                paid_social (ads), notification
+ *   utm_medium   social (shares and our own posts: GA4 Organic Social),
+ *                paid_social (ads), email. Other values land in GA4's Unassigned.
  *   utm_campaign what was shared: post_share, referral, free_signup, arena_invite, ...
  *   utm_content  optional: the item (post permlink, challenge id, ad name)
  *

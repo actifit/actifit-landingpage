@@ -18,7 +18,7 @@ Every actifit.io link that leaves the site (shared by a person, posted by us, or
 | Post / report / comment "copy link" | `utm_source=copy&utm_medium=social&utm_campaign=post_share` |
 | Referral link (copy / share buttons) | `utm_source=copy` or `share`, `utm_medium=social&utm_campaign=referral` |
 | Free referral links | `utm_source=copy&utm_medium=social&utm_campaign=free_signup` |
-| Arena "Invite friends" (with #628) | `?referrer=<user>&utm_source=<channel>&utm_medium=social&utm_campaign=arena_invite&utm_content=<challenge id>` |
+| Arena "Invite friends" (with #628) | `?referrer=<user>&utm_source=<channel>&utm_medium=social&utm_campaign=arena_invite&utm_content=<challenge or series id>` |
 
 The canonical URL of every page is its path only, so tagged links never create duplicate pages for search engines. Use `withUtm()` from [utils/utm.js](../utils/utm.js) for new links.
 
@@ -38,7 +38,7 @@ In each ad's **URL parameters** field:
 utm_source={{site_source_name}}&utm_medium=paid_social&utm_campaign={{campaign.name}}&utm_content={{ad.name}}
 ```
 
-Keep campaign and ad names lowercase with `_` instead of spaces, so they read cleanly in GA4.
+Keep campaign and ad names lowercase with `_` instead of spaces, so they read cleanly in GA4. Meta fills `{{site_source_name}}` with `fb`, `ig`, `msg` or `an`; clicks from Messenger (`msg`) and Audience Network (`an`) may land in GA4's Paid Other rather than Paid Social. Check the first campaign's channel report.
 
 ## Our own posts (Hive, X, Discord, Panoply social copy)
 
