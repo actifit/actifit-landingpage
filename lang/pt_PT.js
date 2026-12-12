@@ -175,7 +175,7 @@ module.exports = {
   Arena_Share_Text_Session: "Sessão {n}/{total} · {title}",
   Arena_Share_Join: "junta-te a mim",
   Arena_Invite_Title: "Convida amigos",
-  Arena_Invite_Copy: "Envia aos teus amigos o teu link para este desafio. Se criarem uma conta Actifit através dele, contam como tua referência.",
+  Arena_Invite_Copy: "Envia aos teus amigos o teu link para este desafio. Se criarem uma conta Actifit através dele, contam como teus referidos.",
   Arena_Invite_Link: "O teu link de convite",
   Arena_Invite_Copy_Btn: "Copiar",
   Arena_Invite_Copied: "Copiado",

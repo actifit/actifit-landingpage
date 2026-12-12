@@ -1,5 +1,5 @@
 import {
-  INVITE_CHANNELS, isChallengeId, cleanReferrer, buildInviteUrl, arenaReturnPath, inviteSignupPath
+  REFERRER_KEY, REFERRER_TTL_MS, rememberReferrer, rememberedReferrer, INVITE_CHANNELS, isChallengeId, cleanReferrer, buildInviteUrl, arenaReturnPath, inviteSignupPath
 } from '~/utils/arenaInvite'
 
 describe('arenaInvite', () => {
@@ -23,7 +23,7 @@ describe('arenaInvite', () => {
       expect(cleanReferrer('ura-soul')).toBe('ura-soul')
     })
     it('drops anything else', () => {
-      for (const bad of ['', 'ab', 'a'.repeat(17), '1abc', 'abc-', 'a..b', 'ab.c', 'x<script>', 'abc&utm_source=x', ['abc'], null]) {
+      for (const bad of ['', 'ab', 'a'.repeat(17), '1abc', 'abc-', 'a..b', 'ab.c', 'ab.cd', 'abc.de', 'a--b', 'x<script>', 'abc&utm_source=x', ['abc'], null]) {
         expect(cleanReferrer(bad)).toBe('')
       }
     })
@@ -79,6 +79,23 @@ describe('arenaInvite', () => {
     it('drops a malformed referrer, and the way back for a bad id', () => {
       expect(inviteSignupPath('hold-strong', 'x&y')).toBe('/signup?redirect=%2Farena%2Fhold-strong')
       expect(inviteSignupPath('a/b', 'mcfarhat')).toBe('/signup')
+    })
+  })
+
+  describe('remembered referrer', () => {
+    beforeEach(() => localStorage.clear())
+    it('keeps a valid referrer for 30 days', () => {
+      rememberReferrer('Bob', 1000)
+      expect(rememberedReferrer(1000 + REFERRER_TTL_MS - 1)).toBe('bob')
+      expect(rememberedReferrer(1000 + REFERRER_TTL_MS)).toBe('')
+    })
+    it('ignores invalid names and tampered storage', () => {
+      rememberReferrer('x&y', 1000)
+      expect(localStorage.getItem(REFERRER_KEY)).toBeNull()
+      localStorage.setItem(REFERRER_KEY, '{bad json')
+      expect(rememberedReferrer(1000)).toBe('')
+      localStorage.setItem(REFERRER_KEY, JSON.stringify({ name: 'evil<script>', until: 9e15 }))
+      expect(rememberedReferrer(1000)).toBe('')
     })
   })
 })

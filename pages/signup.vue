@@ -384,7 +384,7 @@ import { VueReCaptcha } from 'vue-recaptcha-v3'
 import { mapGetters } from 'vuex'
 import Vue from 'vue'
 import { SIGNUP_AVAILABLE } from '~/utils/sessionActions'
-import { arenaReturnPath } from '~/utils/arenaInvite'
+import { arenaReturnPath, rememberedReferrer } from '~/utils/arenaInvite'
 
 // Signup is the only page that loads reCAPTCHA v3 (login dropped it in 1.14.32), and
 // it needs a token per account created, so the registration lives here and must stay
@@ -491,7 +491,8 @@ export default {
     }
 
     //a referral link with a malformed name is ignored rather than blocking signup
-    const referrer = String(this.$route.query.referrer || '').trim().toLowerCase();
+    //no referrer on the link: the last Arena invite this browser opened (kept 30 days)
+    const referrer = String(this.$route.query.referrer || rememberedReferrer() || '').trim().toLowerCase();
     if (referrer && hive.utils.validateAccountName(referrer) == null) this.referrer = referrer;
 
     //the amount, memo and AFIT reward now come from the server's quote, not from prices read here

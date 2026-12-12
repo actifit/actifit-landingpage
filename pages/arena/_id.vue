@@ -189,6 +189,8 @@
 
           <!-- Sidebar: participate -->
           <div class="col-lg-4" :class="{ 'order-1 order-lg-2 mb-4 mb-lg-0': isRoutine }">
+            <!-- sticky as one block, so the invite panel never slides under the card -->
+            <div class="arena-side">
             <!-- Routine challenge, joined: "Your progress" (design states B-E) -->
             <div v-if="isRoutine && joined" class="arena-participate arena-progress">
               <h2 class="arena-participate__h">{{ $t('Arena_Your_Progress') }}</h2>
@@ -267,14 +269,18 @@
                   {{ acting ? joinLabel + '…' : joinLabel }}
                 </button>
                 <template v-else>
-                  <p v-if="invitedBy" class="arena-participate__invited"><i class="fas fa-user-friends" aria-hidden="true"></i> {{ $t('Arena_Invited_By', { user: '@' + invitedBy }) }}</p>
+                  <p v-if="invitedBy" class="arena-participate__invited"><i class="fas fa-user-friends" aria-hidden="true"></i> {{ $t('Arena_Invited_By', { user: '\u2068@' + invitedBy + '\u2069' }) }}</p>
                   <a href="#" @click.prevent="openLogin" class="arena-participate__cta">
                     {{ $t('Arena_Login_To_Join') }} <i class="fas fa-arrow-right" aria-hidden="true"></i>
                   </a>
                   <nuxt-link :to="signupPath" no-prefetch class="arena-participate__signup">{{ $t('Arena_Invite_Signup') }}</nuxt-link>
                 </template>
               </template>
-              <!-- else: closed & not joined → no CTA -->
+              <!-- closed & not joined: no CTA, except for an invited visitor, who can still sign up with the referrer -->
+              <template v-else-if="invitedBy && !isLoggedIn">
+                <p class="arena-participate__invited"><i class="fas fa-user-friends" aria-hidden="true"></i> {{ $t('Arena_Invited_By', { user: '\u2068@' + invitedBy + '\u2069' }) }}</p>
+                <nuxt-link :to="signupPath" no-prefetch class="arena-participate__signup">{{ $t('Arena_Invite_Signup') }}</nuxt-link>
+              </template>
 
               <p v-if="actionMsg" class="arena-participate__msg" role="status">{{ actionMsg }}</p>
 
@@ -290,7 +296,8 @@
             </div>
 
             <!-- "Join me in this challenge": the athlete's referral link to it (#208) -->
-            <ArenaInvite v-if="canInvite" :challenge-id="ch.id" :title="ch.title || ''" :username="myUsername" />
+            <ArenaInvite v-if="canInvite" :challenge-id="inviteId" :title="ch.title || ''" :username="myUsername" />
+            </div>
           </div>
         </div>
       </div>
@@ -322,7 +329,7 @@
   import ArenaSpotlightShare from '~/components/ArenaSpotlightShare'
   import { pendingSpotlightWinner } from '~/utils/arenaSpotlight'
   import ArenaInvite from '~/components/ArenaInvite'
-  import { cleanReferrer, inviteSignupPath, isChallengeId } from '~/utils/arenaInvite'
+  import { cleanReferrer, inviteSignupPath, buildInviteUrl, rememberReferrer } from '~/utils/arenaInvite'
 
   export default {
     mixins: [arenaClock],
@@ -450,16 +457,23 @@
       joinable () {
         return !!(this.ch && ['open', 'active'].includes(this.ch.state))
       },
-      // invites only while the challenge can still be joined
+      // the id an invite links to: the series for a recurring challenge, so the link
+      // still works after this round ends (a bare series id opens its current round
+      // and keeps the query); the challenge itself otherwise
+      inviteId () {
+        if (!this.ch) return ''
+        return isSeriesChallenge(this.ch) ? seriesIdOf(this.ch) : String(this.ch.id)
+      },
+      // "join me": only an athlete in the challenge, while it can still be joined
       canInvite () {
-        return !!(this.isLoggedIn && this.myUsername && this.joinable && isChallengeId(String(this.ch.id)))
+        return !!(this.isLoggedIn && this.joined && this.joinable && buildInviteUrl(this.inviteId, this.myUsername, 'copy'))
       },
       // the account that shared the link this visitor opened (?referrer=), if well formed
       invitedBy () {
         return cleanReferrer(this.$route && this.$route.query && this.$route.query.referrer)
       },
       signupPath () {
-        return inviteSignupPath(String(this.ch.id), this.invitedBy)
+        return inviteSignupPath(this.inviteId, this.invitedBy)
       },
       cat () {
         return catalogFor(this.ch)
@@ -685,6 +699,8 @@
       this.stopPolling()
     },
     async mounted () {
+      // an invite's referrer outlives this page: signup falls back to it (#208)
+      rememberReferrer(this.invitedBy)
       // Rehydrate the session from localStorage FIRST — this page is a primary
       // deep-link / social-share entry point, so on a fresh load the steemconnect
       // user isn't restored yet (other pages do this in their own mounted). Without
@@ -1109,9 +1125,8 @@
     border-radius: 14px;
     padding: 20px;
     box-shadow: 0 6px 20px rgba(227, 19, 55, 0.07);
-    position: sticky;
-    top: 90px;
   }
+  .arena-side { position: sticky; top: 90px; }
   .arena-participate__h {
     font-size: 1.15rem;
     font-weight: 800;
@@ -1205,7 +1220,8 @@
   .arena-participate__note i { color: #1a8f4c; margin-right: 5px; }
 
   @media (max-width: 991px) {
-    .arena-participate { position: static; margin-top: 24px; }
+    .arena-side { position: static; }
+    .arena-participate { margin-top: 24px; }
     .arena-hero__title { font-size: 1.6rem; }
   }
 

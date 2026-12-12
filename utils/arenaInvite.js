@@ -25,8 +25,13 @@ export const INVITE_CHANNELS = [
 
 // Challenge ids are slugs, optionally a round: "hold-strong@2026-01-04".
 const CHALLENGE_ID_RE = /^[A-Za-z0-9][A-Za-z0-9._-]{0,95}(@[0-9]{4}-[0-9]{2}-[0-9]{2})?$/
-// Hive account names: 3-16 chars, lowercase letters, digits, dots and dashes.
-const HIVE_NAME_RE = /^(?=.{3,16}$)[a-z][a-z0-9-]*[a-z0-9](\.[a-z][a-z0-9-]*[a-z0-9])*$/
+// Hive account names: 3-16 chars in all; each dot-separated part at least 3 chars,
+// starting with a letter, ending with a letter or digit, no '--' (Hive's own rules).
+const HIVE_PART_RE = /^[a-z][a-z0-9-]+[a-z0-9]$/
+function isHiveName (name) {
+  return name.length >= 3 && name.length <= 16 &&
+    name.split('.').every(p => HIVE_PART_RE.test(p) && !p.includes('--'))
+}
 const CHANNEL_RE = /^[a-z0-9_]{1,24}$/
 
 export function isChallengeId (id) {
@@ -36,7 +41,7 @@ export function isChallengeId (id) {
 /** A referrer from a link, or '' when it is not a well-formed Hive account name. */
 export function cleanReferrer (raw) {
   const name = typeof raw === 'string' ? raw.trim().toLowerCase() : ''
-  return HIVE_NAME_RE.test(name) ? name : ''
+  return isHiveName(name) ? name : ''
 }
 
 /**
@@ -71,4 +76,23 @@ export function inviteSignupPath (challengeId, referrer) {
   if (!isChallengeId(challengeId)) return '/signup'
   const ref = cleanReferrer(referrer)
   return '/signup?' + (ref ? 'referrer=' + ref + '&' : '') + 'redirect=' + encodeURIComponent('/arena/' + challengeId)
+}
+
+// The referrer of the last invite this browser opened, kept for 30 days so a visitor
+// who signs up later, from another page, still counts as that athlete's referral.
+// An explicit ?referrer on the signup link always wins.
+export const REFERRER_KEY = 'actifit_invite_referrer'
+export const REFERRER_TTL_MS = 30 * 24 * 60 * 60 * 1000
+
+export function rememberReferrer (name, nowMs = Date.now()) {
+  const ref = cleanReferrer(name)
+  if (!ref) return
+  try { localStorage.setItem(REFERRER_KEY, JSON.stringify({ name: ref, until: nowMs + REFERRER_TTL_MS })) } catch (e) { /* no storage: the link still carries it */ }
+}
+
+export function rememberedReferrer (nowMs = Date.now()) {
+  let saved = null
+  try { saved = JSON.parse(localStorage.getItem(REFERRER_KEY) || 'null') } catch (e) { saved = null }
+  if (!saved || typeof saved !== 'object' || !(Number(saved.until) > nowMs)) return ''
+  return cleanReferrer(saved.name)
 }
