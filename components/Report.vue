@@ -155,7 +155,7 @@ export default {
   },
   computed: {
     shareUrl () {
-      return postShareUrl(this.report.author, this.report.permlink, 'share')
+      return postShareUrl(this.report.author, this.report.permlink, 'x')
     },
     ...mapGetters('steemconnect', ['user']),
     ...mapGetters(['moderators']),

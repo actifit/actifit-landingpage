@@ -2,8 +2,8 @@ import { withUtm, postShareUrl } from '~/utils/utm'
 
 describe('utils/utm', () => {
   it('tags actifit.io links', () => {
-    expect(withUtm('https://actifit.io/signup?referrer=alice', { source: 'copy', medium: 'share', campaign: 'referral' }))
-      .toBe('https://actifit.io/signup?referrer=alice&utm_source=copy&utm_medium=share&utm_campaign=referral')
+    expect(withUtm('https://actifit.io/signup?referrer=alice', { source: 'copy', medium: 'social', campaign: 'referral' }))
+      .toBe('https://actifit.io/signup?referrer=alice&utm_source=copy&utm_medium=social&utm_campaign=referral')
     expect(withUtm('https://www.actifit.io/arena', { source: 'x' })).toBe('https://www.actifit.io/arena?utm_source=x')
   })
   it('replaces tags the link already has instead of doubling them', () => {
@@ -25,6 +25,6 @@ describe('utils/utm', () => {
     expect(withUtm('https://actifit.io/a', { source: 'a b', medium: 'x&y=z', campaign: 'ok' })).toBe('https://actifit.io/a?utm_campaign=ok')
   })
   it('builds post share links', () => {
-    expect(postShareUrl('alice', 'my-run', 'copy')).toBe('https://actifit.io/@alice/my-run?utm_source=copy&utm_medium=share&utm_campaign=post_share')
+    expect(postShareUrl('alice', 'my-run', 'copy')).toBe('https://actifit.io/@alice/my-run?utm_source=copy&utm_medium=social&utm_campaign=post_share')
   })
 })

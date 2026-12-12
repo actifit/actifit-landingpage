@@ -35,5 +35,5 @@ export function withUtm (link, tags) {
 
 /** A Hive post or report on actifit.io, as shared from its share buttons or copy link. */
 export function postShareUrl (author, permlink, source) {
-  return withUtm('https://actifit.io/@' + author + '/' + permlink, { source, medium: 'share', campaign: 'post_share' })
+  return withUtm('https://actifit.io/@' + author + '/' + permlink, { source, medium: 'social', campaign: 'post_share' })
 }

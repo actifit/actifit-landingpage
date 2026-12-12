@@ -214,10 +214,10 @@
     computed: {
       // the referral link as copied, and as sent through the share buttons (UTM-tagged, #210)
       refCopyUrl () {
-        return withUtm(this.refUrl, { source: 'copy', medium: 'share', campaign: 'referral' })
+        return withUtm(this.refUrl, { source: 'copy', medium: 'social', campaign: 'referral' })
       },
       refShareUrl () {
-        return withUtm(this.refUrl, { source: 'share', medium: 'share', campaign: 'referral' })
+        return withUtm(this.refUrl, { source: 'share', medium: 'social', campaign: 'referral' })
       },
       ...mapGetters('steemconnect', ['user']),
       ...mapGetters(['userTokens', 'referrals', 'userRank']),
@@ -247,7 +247,7 @@
 	},
 	methods: {
       freeLinkUrl (code) {
-        return withUtm(this.refUrl + '&promo=' + encodeURIComponent(code), { source: 'copy', medium: 'share', campaign: 'free_signup' })
+        return withUtm(this.refUrl + '&promo=' + encodeURIComponent(code), { source: 'copy', medium: 'social', campaign: 'free_signup' })
       },
 	  copyContent (event) {
 		  /* Get the text field */
