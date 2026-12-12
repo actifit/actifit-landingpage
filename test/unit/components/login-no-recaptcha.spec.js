@@ -144,7 +144,7 @@ describe('reCAPTCHA registration', () => {
       .filter((d) => fs.existsSync(path.join(root, d)))
       .flatMap(vueFiles)
       .flatMap((f) => (read(f).match(/<(nuxt-link|NuxtLink)\b[^>]*>/g) || [])
-        .filter((tag) => /\/signup\b/.test(tag))
+        .filter((tag) => /\/signup\b|"signupPath"/.test(tag))
         .map((tag) => ({ f, tag })))
     expect(links.length).toBeGreaterThanOrEqual(2) // UserMenu, arena/_id
     links.forEach(({ f, tag }) => expect(`${f}: ${tag}`).toMatch(/\bno-prefetch\b/))

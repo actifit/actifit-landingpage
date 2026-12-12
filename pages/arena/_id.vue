@@ -267,10 +267,11 @@
                   {{ acting ? joinLabel + '…' : joinLabel }}
                 </button>
                 <template v-else>
+                  <p v-if="invitedBy" class="arena-participate__invited"><i class="fas fa-user-friends" aria-hidden="true"></i> {{ $t('Arena_Invited_By', { user: '@' + invitedBy }) }}</p>
                   <a href="#" @click.prevent="openLogin" class="arena-participate__cta">
                     {{ $t('Arena_Login_To_Join') }} <i class="fas fa-arrow-right" aria-hidden="true"></i>
                   </a>
-                  <nuxt-link :to="`/signup?redirect=/arena/${ch.id}`" no-prefetch class="arena-participate__signup">{{ $t('Arena_Participate') }}</nuxt-link>
+                  <nuxt-link :to="signupPath" no-prefetch class="arena-participate__signup">{{ $t('Arena_Invite_Signup') }}</nuxt-link>
                 </template>
               </template>
               <!-- else: closed & not joined → no CTA -->
@@ -287,6 +288,9 @@
 
               <p class="arena-participate__note"><i class="fas fa-shield-alt" aria-hidden="true"></i> {{ isRoutine ? $t('Arena_Routine_Fair_Play') : $t('Arena_Fair_Play') }}</p>
             </div>
+
+            <!-- "Join me in this challenge": the athlete's referral link to it (#208) -->
+            <ArenaInvite v-if="canInvite" :challenge-id="ch.id" :title="ch.title || ''" :username="myUsername" />
           </div>
         </div>
       </div>
@@ -317,6 +321,8 @@
   import ArenaCheckinShare from '~/components/ArenaCheckinShare'
   import ArenaSpotlightShare from '~/components/ArenaSpotlightShare'
   import { pendingSpotlightWinner } from '~/utils/arenaSpotlight'
+  import ArenaInvite from '~/components/ArenaInvite'
+  import { cleanReferrer, inviteSignupPath, isChallengeId } from '~/utils/arenaInvite'
 
   export default {
     mixins: [arenaClock],
@@ -340,7 +346,8 @@
       LoginModal,
       ArenaRoutinePlayer,
       ArenaCheckinShare,
-      ArenaSpotlightShare
+      ArenaSpotlightShare,
+      ArenaInvite
     },
     // Fetch server-side so head() emits per-challenge title/description/og:image
     // for crawlers and social shares, and so navigating between challenges always
@@ -442,6 +449,17 @@
       },
       joinable () {
         return !!(this.ch && ['open', 'active'].includes(this.ch.state))
+      },
+      // invites only while the challenge can still be joined
+      canInvite () {
+        return !!(this.isLoggedIn && this.myUsername && this.joinable && isChallengeId(String(this.ch.id)))
+      },
+      // the account that shared the link this visitor opened (?referrer=), if well formed
+      invitedBy () {
+        return cleanReferrer(this.$route && this.$route.query && this.$route.query.referrer)
+      },
+      signupPath () {
+        return inviteSignupPath(String(this.ch.id), this.invitedBy)
       },
       cat () {
         return catalogFor(this.ch)
@@ -1138,6 +1156,8 @@
     text-decoration: none;
   }
   .arena-participate__signup:hover { text-decoration: underline; }
+  .arena-participate__invited { background: #fdecef; color: #b0102b; border-radius: 8px; padding: 8px 10px; font-size: 0.85rem; font-weight: 600; margin: 0 0 10px; }
+  .arena-participate__invited i { margin-right: 4px; }
   .arena-participate__joined {
     display: flex;
     align-items: center;

@@ -250,6 +250,10 @@
                         <i class="fas fa-download mr-1"></i>{{ $t('signup.download_keys_backup') }}
                       </button>
                       <div v-html="$t('signup.signup_completion')" class="text-center"></div>
+                      <!-- invited to a challenge: back to it once the keys are saved (never automatic) -->
+                      <nuxt-link v-if="returnPath" :to="loginPath" class="btn btn-brand btn-lg w-100 mt-3">
+                        <i class="fas fa-trophy mr-1"></i>{{ $t('Arena_Invite_Back') }}
+                      </nuxt-link>
                     </div>
                     <div v-else>
                       <div class="alert alert-danger mt-3 text-left" v-html="$t('error_account_creation')"></div>
@@ -263,7 +267,7 @@
 
             <!-- Login CTA -->
             <div class="signup-login-cta mb-4">
-              <a href="/login" class="signup-login-link">{{ $t('signup.login_cta') }} &rarr;</a>
+              <a :href="loginPath" class="signup-login-link">{{ $t('signup.login_cta') }} &rarr;</a>
             </div>
 
           </div>
@@ -380,6 +384,7 @@ import { VueReCaptcha } from 'vue-recaptcha-v3'
 import { mapGetters } from 'vuex'
 import Vue from 'vue'
 import { SIGNUP_AVAILABLE } from '~/utils/sessionActions'
+import { arenaReturnPath } from '~/utils/arenaInvite'
 
 // Signup is the only page that loads reCAPTCHA v3 (login dropped it in 1.14.32), and
 // it needs a token per account created, so the registration lives here and must stay
@@ -453,6 +458,13 @@ export default {
       if (this.accountCreated) return 3;
       if (this.processStarted || this.quote) return 2;
       return 1;
+    },
+    //the challenge an Arena invite came from (?redirect=/arena/<id>); nothing else is honoured
+    returnPath() {
+      return arenaReturnPath(this.$route.query.redirect);
+    },
+    loginPath() {
+      return this.returnPath ? '/login?redirect=' + encodeURIComponent(this.returnPath) : '/login';
     }
   },
   beforeDestroy() {
