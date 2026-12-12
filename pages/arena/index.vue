@@ -299,4 +299,19 @@
     padding: 4px 10px;
     border-radius: 20px;
   }
+  /* Dark mode (`.dark-mode` on <html>). The media strip stays light: the art is drawn on white. */
+  .dark-mode .arena-create-cta { background: #3a2228; color: #ff5a6e; }
+  .dark-mode .arena-create-cta:hover,
+  .dark-mode .arena-create-cta:focus-visible { background: #4a2a31; border-color: #ff5a6e; }
+  .dark-mode .arena-card { background: #2a2a2a; border-color: #3a3a3a; box-shadow: 0 2px 10px rgba(0, 0, 0, 0.35); }
+  .dark-mode .arena-card:hover,
+  .dark-mode .arena-card:focus { border-color: #6b2a35; box-shadow: 0 14px 30px rgba(0, 0, 0, 0.45); }
+  .dark-mode .arena-card__title { color: #f3f4f6; }
+  .dark-mode .arena-card__tagline { color: #d1d5db; }
+  .dark-mode .arena-card__meta { color: #9ca3af; }
+  .dark-mode .arena-card__meta li i,
+  .dark-mode .arena-countdown i,
+  .dark-mode .arena-card__cta { color: #ff5a6e; }
+  .dark-mode .arena-countdown { background: #333; color: #e5e7eb; }
+  .dark-mode .arena-card__prizes { background: #3a2228; color: #e5e7eb; }
 </style>

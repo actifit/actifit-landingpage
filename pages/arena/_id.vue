@@ -1262,4 +1262,65 @@
   .arena-guided { display: block; width: 100%; margin-top: 12px; padding: 10px; border-radius: 10px; background: #fff; border: 2px solid #e31337; color: #e31337; font-weight: 700; }
   .arena-guided:hover { background: #fdecef; }
   .arena-progress .arena-participate__leave { margin-top: 8px; }
+  /* Dark mode: the site toggles `.dark-mode` on <html> (plugins/dark-mode.js). */
+  .dark-mode .arena-back,
+  .dark-mode .arena-round-note__link,
+  .dark-mode .arena-participate__signup,
+  .dark-mode .arena-routine-retry { color: #ff5a6e; }
+  .dark-mode .arena-round-note { background: #3a2c14; color: #f5d29a; border-color: #6b4a14; }
+  .dark-mode .arena-facts li { background: #2a2a2a; border-color: #3a3a3a; }
+  .dark-mode .arena-facts__k { color: #9ca3af; }
+  .dark-mode .arena-facts__v { color: #f3f4f6; }
+  .dark-mode .arena-block__h { color: #f3f4f6; border-bottom-color: #3a3a3a; }
+  .dark-mode .arena-block p,
+  .dark-mode .arena-safety { color: #d1d5db; }
+  .dark-mode .arena-block__sub,
+  .dark-mode .arena-fairplay,
+  .dark-mode .arena-badge-offer__label { color: #9ca3af; }
+  .dark-mode .arena-prizes,
+  .dark-mode .arena-routine-prize { background: #3a2228; }
+  .dark-mode .arena-routine-prize__main { color: #f3f4f6 !important; }
+  .dark-mode .arena-standings th { color: #9ca3af; }
+  .dark-mode .arena-standings th,
+  .dark-mode .arena-standings td { border-bottom-color: #3a3a3a; }
+  .dark-mode .arena-standings td,
+  .dark-mode .arena-standings tr.is-top td { color: #e5e7eb; }
+  .dark-mode .arena-standings tr.is-top .c-rank { color: #ff5a6e; }
+  .dark-mode .arena-standings tr.is-me td { background: #3a2228; }
+  .dark-mode .mini-cal i { background: #4b4b4b; }
+  .dark-mode .mini-cal i.is-done { background: #e31337; }
+  .dark-mode .arena-participate { background: #2a2a2a; border-color: #3a3a3a; box-shadow: 0 6px 20px rgba(0, 0, 0, 0.35); }
+  .dark-mode .arena-participate__h,
+  .dark-mode .arena-merits__value { color: #f3f4f6; }
+  .dark-mode .arena-participate__p,
+  .dark-mode .arena-participate__msg { color: #d1d5db; }
+  .dark-mode .arena-participate__note,
+  .dark-mode .arena-merits__label,
+  .dark-mode .arena-progress__sub,
+  .dark-mode .arena-progress__hint { color: #9ca3af; }
+  .dark-mode .arena-merits { border-top-color: #3a3a3a; }
+  .dark-mode .arena-participate__leave { border-color: #4b4b4b; color: #d1d5db; }
+  .dark-mode .arena-participate__leave:hover { border-color: #ff5a6e; color: #ff5a6e; }
+  .dark-mode .arena-participate__invited { background: #3a2228; color: #ffb3bf; }
+  .dark-mode .day-grid li { border-color: #4b4b4b; color: #d1d5db; }
+  .dark-mode .day-grid li.is-done { background: #e31337; border-color: #e31337; color: #fff; }
+  .dark-mode .day-grid li.is-missed { background: #333; border-color: #333; }
+  .dark-mode .day-grid li.is-today { border-color: #ff5a6e; color: #ff5a6e; }
+  .dark-mode .progress-stats div { background: #333; }
+  .dark-mode .progress-stats b { color: #f3f4f6; }
+  .dark-mode .progress-stats span { color: #9ca3af; }
+  .dark-mode .arena-checkin.is-recording { background: #3a2228; color: #ff5a6e; }
+  .dark-mode .arena-checkin.is-done { background: #16301f; color: #4ade80; }
+  .dark-mode .arena-checkin-error { background: #3a2228; color: #ffb3bf; }
+  .dark-mode .arena-guided { background: transparent; border-color: #ff5a6e; color: #ff5a6e; }
+  .dark-mode .arena-guided:hover { background: #3a2228; }
+  .dark-mode .arena-move { background: #2a2a2a; border-color: #3a3a3a; color: #f3f4f6; }
+  .dark-mode .arena-move:hover { border-color: #ff5a6e; }
+  .dark-mode .arena-move span { color: #9ca3af; }
+  .dark-mode .arena-levels__label { color: #f3f4f6; }
+  .dark-mode .arena-levels__btn { background: transparent; border-color: #ff5a6e; color: #ff5a6e; }
+  .dark-mode .arena-levels__btn.is-on { background: #e31337; border-color: #e31337; color: #fff; }
+  @keyframes arena-pulse-dark { 50% { background: #3a2228; } }
+  .dark-mode .day-grid li.is-spin { animation-name: arena-pulse-dark; }
+  @media (prefers-reduced-motion: reduce) { .dark-mode .day-grid li.is-spin { background: #3a2228; } }
 </style>

@@ -186,4 +186,15 @@
   .arena-share__btn:focus-visible, .arena-share__post:focus-visible, .arena-share__cancel:focus-visible, .arena-share__ok a:focus-visible { outline: 2px solid #e31337; outline-offset: 2px; }
   .arena-share__ok { background: #e9f7ef; color: #1a8f4c; border-radius: 10px; padding: 10px 12px; font-size: 0.9rem; margin: 0; }
   .arena-share__ok a { color: #1a8f4c; font-weight: 700; text-decoration: underline; margin-left: 4px; }
+  /* Dark mode (`.dark-mode` on <html>) */
+  .dark-mode .arena-share__btn { background: transparent; border-color: #ff5a6e; color: #ff5a6e; }
+  .dark-mode .arena-share__btn:hover { background: #3a2228; }
+  .dark-mode .arena-share__form { background: #333; border-color: #3a3a3a; }
+  .dark-mode .arena-share__label { color: #d1d5db; }
+  .dark-mode .arena-share__select,
+  .dark-mode .arena-share__text { background: #212121; border-color: #4b4b4b; color: #f3f4f6; }
+  .dark-mode .arena-share__error { background: #3a2228; color: #ffb3bf; }
+  .dark-mode .arena-share__cancel { border-color: #4b4b4b; color: #d1d5db; }
+  .dark-mode .arena-share__ok { background: #16301f; color: #4ade80; }
+  .dark-mode .arena-share__ok a { color: #4ade80; }
 </style>
