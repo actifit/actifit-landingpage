@@ -63,7 +63,7 @@
           @open-modal="post.pstId = pstId; $store.commit('setActivePost', post)"
         >
           <template #extra-actions>
-            <social-sharing :url="'https://actifit.io/@' + post.author + '/' + post.permlink" :title="post.title" :description="socialSharingDesc" :quote="socialSharingQuote" :hashtags="hashtags" twitter-user="actifit_fitness" network-tag="a" inline-template>
+            <social-sharing :url="shareUrl" :title="post.title" :description="socialSharingDesc" :quote="socialSharingQuote" :hashtags="hashtags" twitter-user="actifit_fitness" network-tag="a" inline-template>
               <span class="share-links-actifit">
                 <network network="twitter"><i class="fab fa-x-twitter text-brand" title="twitter"></i></network>
               </span>
@@ -105,6 +105,7 @@
 import UserHoverCard from './UserHoverCard.vue'
 import { mapGetters } from 'vuex'
 import SocialSharing from 'vue-social-sharing'
+import { postShareUrl } from '~/utils/utm'
 import { commonCardMixin } from '~/plugins/commonCardMixin.js'
 
 // Import new components
@@ -123,6 +124,9 @@ export default {
     CardActions
   },
   computed: {
+    shareUrl () {
+      return postShareUrl(this.post.author, this.post.permlink, 'share')
+    },
     ...mapGetters('steemconnect', ['user']),
     ...mapGetters(['moderators', 'userPosts']),
     cardData () { return this.post },
