@@ -112,7 +112,8 @@ async function blogPosts (deadline = Date.now() + BUILD_MS) {
   const seen = new Set()
   let start = null
   for (let i = 0; i < BLOG_MAX_PAGES; i++) {
-    if (Date.now() > deadline) throw new Error('build deadline passed')
+    // past page 1, a deadline or node failure keeps the articles already found
+    if (Date.now() > deadline) { if (i === 0) throw new Error('build deadline passed'); break }
     const params = { sort: 'posts', account: BLOG_ACCOUNT, limit: PAGE_SIZE }
     if (start) { params.start_author = BLOG_ACCOUNT; params.start_permlink = start }
     let raw = null
@@ -126,7 +127,7 @@ async function blogPosts (deadline = Date.now() + BUILD_MS) {
         lastErr = err
       }
     }
-    if (!raw) throw lastErr
+    if (!raw) { if (i === 0) throw lastErr; break }
     for (const p of raw) {
       if (!p || typeof p !== 'object' || p.author !== BLOG_ACCOUNT || p.parent_author) continue
       const stats = p.stats || {}

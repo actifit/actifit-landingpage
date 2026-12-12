@@ -20,7 +20,7 @@
         <article class="blog-featured">
           <nuxt-link :to="featured.url" class="blog-featured__link">
             <div class="blog-featured__media">
-              <img v-if="featured.image" :src="thumb(featured.image, 1200)" :alt="featured.title" />
+              <img v-if="featured.image" :src="thumb(featured.image, 1200)" alt="" />
             </div>
             <div class="blog-featured__body">
               <p class="blog-meta">{{ dateLabel(featured.created) }} · {{ $t('Blog_Read_Time', { n: featured.minutes }) }}</p>
@@ -35,7 +35,7 @@
           <article v-for="c in rest" :key="c.permlink" class="blog-card">
             <nuxt-link :to="c.url" class="blog-card__link">
               <div class="blog-card__media">
-                <img v-if="c.image" :src="thumb(c.image, 640)" :alt="c.title" loading="lazy" />
+                <img v-if="c.image" :src="thumb(c.image, 640)" alt="" loading="lazy" />
               </div>
               <div class="blog-card__body">
                 <p class="blog-meta">{{ dateLabel(c.created) }} · {{ $t('Blog_Read_Time', { n: c.minutes }) }}</p>
@@ -65,19 +65,35 @@
   import Footer from '~/components/Footer'
   import { BLOG_NODES, BLOG_PAGE_SIZE, blogCards, blogPageParams, mergeCards } from '~/utils/blog'
 
-  const CALL_MS = 8000
+  const BUDGET_MS = 6000 // the whole lookup, both nodes together
 
-  // One page of articles after `last`, as cards, plus whether Hive returned a full
-  // page (so there may be more). Tries each node in turn; throws when all fail.
-  async function fetchBlogPage (last) {
-    let lastErr
+  // One page of articles after `cursor` (the last raw post seen), as cards, plus the
+  // next cursor and whether Hive returned a full page (so there may be more). Tries
+  // each node in turn within one hard deadline: axios's own timeout only bounds the
+  // gap between packets on Node, so a trickling node could hold a server render open.
+  async function fetchBlogPage (cursor) {
+    const deadline = Date.now() + BUDGET_MS
+    let lastErr = new Error('no time left')
     for (const node of BLOG_NODES) {
+      const left = deadline - Date.now()
+      if (left <= 0) break
+      const controller = new AbortController()
+      const timer = setTimeout(() => controller.abort(), left)
       try {
-        const { data } = await axios.post(node, { jsonrpc: '2.0', method: 'bridge.get_account_posts', params: blogPageParams(last), id: 1 }, { timeout: CALL_MS })
-        if (data && Array.isArray(data.result)) return { cards: blogCards(data.result), full: data.result.length >= BLOG_PAGE_SIZE }
+        const { data } = await axios.post(node, { jsonrpc: '2.0', method: 'bridge.get_account_posts', params: blogPageParams(cursor), id: 1 }, { signal: controller.signal, timeout: left })
+        if (data && Array.isArray(data.result)) {
+          const last = data.result[data.result.length - 1]
+          return {
+            cards: blogCards(data.result),
+            cursor: last && typeof last.permlink === 'string' ? { permlink: last.permlink } : null,
+            full: data.result.length >= BLOG_PAGE_SIZE
+          }
+        }
         lastErr = new Error('no result')
       } catch (e) {
         lastErr = e
+      } finally {
+        clearTimeout(timer)
       }
     }
     throw lastErr
@@ -91,13 +107,13 @@
       // never rejects: a Hive outage renders the empty state with a retry, not an error page
       try {
         const page = await fetchBlogPage(null)
-        return { cards: page.cards, hasMore: page.full, failed: false }
+        return { cards: page.cards, cursor: page.cursor, hasMore: page.full, failed: false }
       } catch (e) {
-        return { cards: [], hasMore: false, failed: true }
+        return { cards: [], cursor: null, hasMore: false, failed: true }
       }
     },
     data () {
-      return { cards: [], hasMore: false, failed: false, loading: false }
+      return { cards: [], cursor: null, hasMore: false, failed: false, loading: false }
     },
     head () {
       const title = this.$t('Blog_Title') + ' | Actifit.io'
@@ -105,9 +121,10 @@
       const meta = [
         { hid: 'description', name: 'description', content: desc },
         { hid: 'ogtitle', property: 'og:title', content: title },
-        { hid: 'ogdescription', property: 'og:description', content: desc }
+        { hid: 'ogdescription', property: 'og:description', content: desc },
+        { hid: 'ogtype', property: 'og:type', content: 'website' }
       ]
-      if (this.featured && this.featured.image) meta.push({ hid: 'ogimage', property: 'og:image', content: this.featured.image })
+      if (this.featured && this.featured.image) meta.push({ hid: 'ogimage', property: 'og:image', content: this.thumb(this.featured.image, 1200) })
       return { title, meta }
     },
     computed: {
@@ -135,10 +152,10 @@
         this.loading = true
         this.failed = false
         try {
-          const page = await fetchBlogPage(this.cards[this.cards.length - 1])
-          const before = this.cards.length
+          const page = await fetchBlogPage(this.cursor)
           this.cards = mergeCards(this.cards, page.cards)
-          this.hasMore = page.full && this.cards.length > before
+          this.hasMore = page.full && !!page.cursor && page.cursor.permlink !== (this.cursor && this.cursor.permlink)
+          this.cursor = page.cursor
         } catch (e) {
           this.failed = true
         } finally {
@@ -150,6 +167,7 @@
         try {
           const page = await fetchBlogPage(null)
           this.cards = page.cards
+          this.cursor = page.cursor
           this.hasMore = page.full
           this.failed = false
         } catch (e) {

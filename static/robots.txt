@@ -20,6 +20,7 @@ Allow: /$
 Allow: /@
 Allow: /market
 Allow: /arena
+Disallow: /blog/new
 Allow: /blog
 Allow: /activity
 Allow: /communities

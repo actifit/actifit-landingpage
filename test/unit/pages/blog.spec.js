@@ -25,7 +25,7 @@ describe('pages/blog (#209)', () => {
     expect(axios.post.mock.calls.map(c => c[0])).toEqual(['https://hiveapi.actifit.io', 'https://api.hive.blog'])
     axios.post.mockReset()
     axios.post.mockRejectedValue(new Error('down'))
-    expect(await BlogPage.asyncData()).toEqual({ cards: [], hasMore: false, failed: true })
+    expect(await BlogPage.asyncData()).toEqual({ cards: [], cursor: null, hasMore: false, failed: true })
   })
 
   it('loads more after the last article without repeating it', async () => {
@@ -39,5 +39,26 @@ describe('pages/blog (#209)', () => {
     expect(axios.post.mock.calls[1][1].params.start_permlink).toBe('p19')
     expect(ctx.cards.map(c => c.permlink).slice(-2)).toEqual(['p19', 'q'])
     expect(ctx.hasMore).toBe(false)
+  })
+})
+
+describe('pages/blog template (#209)', () => {
+  const { shallowMount } = require('@vue/test-utils')
+  it('renders titles as text and covers through the image proxy', () => {
+    const cards = [
+      { permlink: 'a', title: '<img src=x onerror=alert(1)>', url: '/@actifit.social/a', image: 'https://usermedia.actifit.io/A', created: Date.parse('2026-10-16T08:00:00Z'), excerpt: 'Ex', minutes: 2 },
+      { permlink: 'b', title: 'Second', url: '/@actifit.social/b', image: '', created: Date.parse('2026-10-09T08:00:00Z'), excerpt: 'Ex2', minutes: 1 }
+    ]
+    const w = shallowMount(BlogPage, {
+      data: () => ({ cards, cursor: null, hasMore: false, failed: false, loading: false }),
+      mocks: { $t: (k, p) => k + (p ? JSON.stringify(p) : ''), $i18n: { locale: 'en' } },
+      stubs: { NavbarBrand: true, Footer: true, 'nuxt-link': { template: '<a><slot /></a>' } }
+    })
+    expect(w.html()).not.toContain('<img src=x')
+    expect(w.find('.blog-featured__title').text()).toBe('<img src=x onerror=alert(1)>')
+    expect(w.find('.blog-featured__media img').attributes('src')).toBe('https://images.hive.blog/1200x0/https://usermedia.actifit.io/A')
+    expect(w.find('.blog-featured__media img').attributes('alt')).toBe('')
+    expect(w.findAll('.blog-card')).toHaveLength(1)
+    expect(w.find('.blog-meta').text()).toBe('October 16, 2026 · Blog_Read_Time{"n":2}')
   })
 })

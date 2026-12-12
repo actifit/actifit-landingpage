@@ -281,5 +281,20 @@ describe('blog articles (@actifit.social, /blog)', () => {
     const xml = await built()
     expect(xml).toContain('/@alice/ok')
   })
+
+  it('keeps the articles already found when a later page fails', async () => {
+    const blog = []
+    for (let i = 0; i < 25; i++) blog.push(article('a' + i, i + 10))
+    let n = 0
+    setPost(async (url, body) => {
+      if (body.method !== 'bridge.get_account_posts') return { data: { result: [] } }
+      if (body.params.start_permlink) throw new Error('down') // page 2, both nodes
+      n++
+      return { data: { result: blog.slice(0, 20) } }
+    })
+    const got = await handler._test.blogPosts()
+    expect(got).toHaveLength(20)
+    expect(n).toBe(1)
+  })
 })
 
