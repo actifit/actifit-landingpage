@@ -39,6 +39,7 @@ const CACHEABLE_EXACT = new Set([
   '/proposals',
   '/consultants',
   '/faq',
+  '/blog',
   '/market',
   '/yieldfarming',
   '/privacy-policy',
