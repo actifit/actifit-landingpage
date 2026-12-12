@@ -44,7 +44,7 @@
 	  </div>
 
 	  <!-- more ways to earn: SBI votes and the HSBIDAO:AFITX pool (#212) -->
-	  <SbiHighlight />
+	  <div class="col-md-12"><SbiHighlight /></div>
 
 	  <div class="col-md-12" v-html="$t('yield_farm_note')"></div>
 
