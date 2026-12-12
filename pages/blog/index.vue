@@ -72,6 +72,16 @@
   // next cursor and whether Hive returned a full page (so there may be more). Tries
   // each node in turn within one hard deadline: axios's own timeout only bounds the
   // gap between packets on Node, so a trickling node could hold a server render open.
+  // The deadline is a timer race plus an axios cancel token, not AbortController:
+  // Nuxt runs page code on the server in a VM context that has no AbortController.
+  function withDeadline (request, ms, cancel) {
+    let timer
+    const late = new Promise((resolve, reject) => {
+      timer = setTimeout(() => { cancel(); reject(new Error('deadline')) }, ms)
+    })
+    return Promise.race([request, late]).finally(() => clearTimeout(timer))
+  }
+
   async function fetchBlogPage (cursor) {
     const deadline = Date.now() + BUDGET_MS
     let lastErr = new Error('no time left')
@@ -79,10 +89,10 @@
       const remaining = deadline - Date.now()
       if (remaining <= 0) break
       const left = i < BLOG_NODES.length - 1 ? Math.min(remaining, NODE_MS) : remaining
-      const controller = new AbortController()
-      const timer = setTimeout(() => controller.abort(), left)
+      const source = axios.CancelToken.source()
       try {
-        const { data } = await axios.post(node, { jsonrpc: '2.0', method: 'bridge.get_account_posts', params: blogPageParams(cursor), id: 1 }, { signal: controller.signal, timeout: left })
+        const body = { jsonrpc: '2.0', method: 'bridge.get_account_posts', params: blogPageParams(cursor), id: 1 }
+        const { data } = await withDeadline(axios.post(node, body, { cancelToken: source.token, timeout: left }), left, () => source.cancel('deadline'))
         if (data && Array.isArray(data.result)) {
           const last = data.result[data.result.length - 1]
           return {
@@ -94,8 +104,6 @@
         lastErr = new Error('no result')
       } catch (e) {
         lastErr = e
-      } finally {
-        clearTimeout(timer)
       }
     }
     throw lastErr

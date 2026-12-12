@@ -1,7 +1,10 @@
 import axios from 'axios'
 import BlogPage from '~/pages/blog/index.vue'
 
-jest.mock('axios', () => ({ post: jest.fn() }))
+jest.mock('axios', () => ({
+  post: jest.fn(),
+  CancelToken: { source: () => { const token = { cancelled: false }; return { token, cancel: () => { token.cancelled = true } } } }
+}))
 
 const article = (permlink, day) => ({
   author: 'actifit.social', permlink, title: 'T ' + permlink, created: `2026-10-${String(day).padStart(2, '0')}T08:00:00`, body: 'Body text here.',
@@ -31,14 +34,13 @@ describe('pages/blog (#209)', () => {
   it('a slow first node gets only its share, so the second node still answers', async () => {
     jest.useFakeTimers()
     try {
-      // the first node never answers by itself: it only ends when its time is up
-      axios.post.mockImplementationOnce((url, body, opts) => new Promise((resolve, reject) => {
-        opts.signal.addEventListener('abort', () => reject(new Error('aborted')))
-      })).mockResolvedValueOnce({ data: { result: [article('a', 16)] } })
+      // the first node never answers: only the deadline ends it, and it is cancelled
+      axios.post.mockImplementationOnce(() => new Promise(() => {})).mockResolvedValueOnce({ data: { result: [article('a', 16)] } })
       const pending = BlogPage.asyncData()
       expect(axios.post.mock.calls[0][2].timeout).toBeLessThanOrEqual(3000)
       jest.advanceTimersByTime(3000)
       const data = await pending
+      expect(axios.post.mock.calls[0][2].cancelToken.cancelled).toBe(true)
       expect(data.failed).toBe(false)
       expect(data.cards).toHaveLength(1)
       expect(axios.post.mock.calls[1][2].timeout).toBeGreaterThanOrEqual(2900)
