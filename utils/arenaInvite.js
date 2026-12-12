@@ -3,7 +3,7 @@
  * to a challenge that carries their account as the referrer:
  *
  *   https://actifit.io/arena/<id>?referrer=<user>&utm_source=<channel>
- *     &utm_medium=share&utm_campaign=arena_invite&utm_content=<id>
+ *     &utm_medium=social&utm_campaign=arena_invite&utm_content=<id>
  *
  * A visitor without an account who opens it is offered signup with that referrer
  * and, once the account exists, a button back to the challenge. The Android and
@@ -56,7 +56,7 @@ export function buildInviteUrl (challengeId, sharer, channel) {
   return INVITE_BASE + encodeURIComponent(challengeId) +
     '?referrer=' + ref +
     '&utm_source=' + source +
-    '&utm_medium=share' +
+    '&utm_medium=social' +
     '&utm_campaign=' + INVITE_CAMPAIGN +
     '&utm_content=' + encodeURIComponent(challengeId)
 }

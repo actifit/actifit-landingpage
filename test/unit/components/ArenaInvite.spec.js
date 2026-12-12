@@ -2,7 +2,7 @@ import { mount } from '@vue/test-utils'
 import ArenaInvite from '~/components/ArenaInvite.vue'
 
 const flush = async () => { for (let i = 0; i < 6; i++) await Promise.resolve() }
-const LINK = 'https://actifit.io/arena/def_hold_strong?referrer=alice&utm_source=copy&utm_medium=share&utm_campaign=arena_invite&utm_content=def_hold_strong'
+const LINK = 'https://actifit.io/arena/def_hold_strong?referrer=alice&utm_source=copy&utm_medium=social&utm_campaign=arena_invite&utm_content=def_hold_strong'
 
 const make = () => mount(ArenaInvite, {
   propsData: { challengeId: 'def_hold_strong', title: 'Hold Strong', username: 'alice' },

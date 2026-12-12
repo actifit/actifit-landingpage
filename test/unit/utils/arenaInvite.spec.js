@@ -32,7 +32,7 @@ describe('arenaInvite', () => {
   describe('buildInviteUrl', () => {
     it('builds the documented format', () => {
       expect(buildInviteUrl('hold-strong@2026-01-04', 'mcfarhat', 'whatsapp')).toBe(
-        'https://actifit.io/arena/hold-strong%402026-01-04?referrer=mcfarhat&utm_source=whatsapp&utm_medium=share&utm_campaign=arena_invite&utm_content=hold-strong%402026-01-04')
+        'https://actifit.io/arena/hold-strong%402026-01-04?referrer=mcfarhat&utm_source=whatsapp&utm_medium=social&utm_campaign=arena_invite&utm_content=hold-strong%402026-01-04')
     })
     it('falls back to utm_source=copy for an unknown channel', () => {
       expect(buildInviteUrl('hold-strong', 'mcfarhat', 'a b&c')).toContain('utm_source=copy&')
