@@ -15,9 +15,17 @@ const BOTH_NODES = ['https://hiveapi.actifit.io', 'https://api.hive.blog']
 // A fake bridge: `posts` newest first, paged the way get_ranked_posts pages: the next
 // page starts AFTER the start post (checked live). `overlap` mimics condenser-style
 // paging, which repeats it.
-function fakeHive (posts, { failNodes = [], overlap = false } = {}) {
+// The blog lookup (bridge.get_account_posts for @actifit.social) answers from `blog`
+// and is not counted in `calls`, which stay the community lookups.
+function fakeHive (posts, { failNodes = [], overlap = false, blog = [], blogFails = false } = {}) {
   const calls = []
   setPost(async (url, body) => {
+    if (body.method === 'bridge.get_account_posts') {
+      if (blogFails) throw new Error('down')
+      const { start_permlink: bp, limit: bl } = body.params
+      const bfrom = bp ? blog.findIndex((x) => x.permlink === bp) + 1 : 0
+      return { data: { result: blog.slice(bfrom, bfrom + bl) } }
+    }
     calls.push(url)
     if (failNodes.includes(url)) throw new Error('down')
     const { start_author: a, start_permlink: p, limit } = body.params
@@ -165,8 +173,11 @@ describe('serving', () => {
   it('serves the old copy immediately while an hourly rebuild runs', async () => {
     fakeHive([post('alice', 'ok', 1)])
     const old = await built()
-    let release
-    setPost(() => new Promise((resolve) => { release = () => resolve({ data: { result: [post('bob', 'new', 1)] } }) }))
+    const pending = [] // the community and blog lookups both wait
+    const release = () => pending.forEach((r) => r())
+    setPost((url, body) => new Promise((resolve) => {
+      pending.push(() => resolve({ data: { result: body.method === 'bridge.get_account_posts' ? [] : [post('bob', 'new', 1)] } }))
+    }))
     expect(currentXml(NOW + constants.TTL_MS + 1)).toBe(old) // the rebuild is pending
     release()
     await whenBuilt()
@@ -231,3 +242,44 @@ describe('wiring', () => {
     expect(robots).toMatch(/^Allow: \/sitemap-posts\.xml$/m) // Applebot's allow-list
   })
 })
+
+describe('blog articles (@actifit.social, /blog)', () => {
+  const article = (permlink, days, extra) => Object.assign({ author: 'actifit.social', permlink, created: hoursAgo(days * 24), updated: hoursAgo(days * 24) }, extra)
+
+  it('lists every blog article whatever its age, once, after the community posts', async () => {
+    const blog = [article('fresh', 1), article('old-one', 120), article('older', 400)]
+    fakeHive([post('alice', 'ok', 1), post('actifit.social', 'fresh', 24)], { blog })
+    const xml = await built()
+    expect(xml).toContain('/@actifit.social/old-one')
+    expect(xml).toContain('/@actifit.social/older')
+    expect(xml.match(/\/@actifit\.social\/fresh</g)).toHaveLength(1)
+    expect(xml.indexOf('/@alice/ok')).toBeLessThan(xml.indexOf('/@actifit.social/old-one'))
+  })
+
+  it('leaves out replies, other authors, hidden or greyed-out and malformed articles', async () => {
+    const blog = [
+      article('good', 3), article('reply', 3, { parent_author: 'x' }), { ...article('reblog', 3), author: 'someone' },
+      article('hidden', 3, { stats: { hide: true } }), article('gray', 3, { stats: { gray: true } }), article('Bad<Permlink', 3)
+    ]
+    fakeHive([], { blog })
+    const xml = await built()
+    expect(xml).toContain('/@actifit.social/good')
+    for (const p of ['reply', 'reblog', 'hidden', 'gray', 'Bad']) expect(xml).not.toContain('/' + p)
+  })
+
+  it('pages through more than one page of articles', async () => {
+    const blog = []
+    for (let i = 0; i < 45; i++) blog.push(article('a' + i, i + 10))
+    fakeHive([], { blog })
+    const got = await handler._test.blogPosts()
+    expect(got.map((p) => p.permlink)).toEqual(blog.map((p) => p.permlink))
+  })
+
+  it('still publishes the community posts when only the blog lookup fails', async () => {
+    jest.spyOn(console, 'log').mockImplementation(() => {})
+    fakeHive([post('alice', 'ok', 1)], { blogFails: true })
+    const xml = await built()
+    expect(xml).toContain('/@alice/ok')
+  })
+})
+

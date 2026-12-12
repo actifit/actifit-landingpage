@@ -29,6 +29,7 @@
           <a href="/market" @click.prevent="$router.push('/market')">{{ $t('Market') }}</a>
           <a href="/yieldfarming" @click.prevent="$router.push('/yieldfarming')">{{ $t('yield_farming') }}</a>
           <a href="/referrals" @click.prevent="$router.push('/referrals')">{{ $t('Refer_A_Friend') }}</a>
+          <a href="/blog" @click.prevent="$router.push('/blog')">{{ $t('Blog_Title') }}</a>
           <a href="/whitepaper/Actifit_White_Paper.pdf" target="_blank" rel="noopener noreferrer">{{ $t('Whitepaper') }}</a>
           <a href="/faq">{{ $t('FAQ') }}</a>
         </div>

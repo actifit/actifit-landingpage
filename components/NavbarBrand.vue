@@ -35,6 +35,14 @@
             </a>
           </li>
 
+          <li class="nav-item btn btn-brand m-1 nav-item-border" :title="$t('Blog_Title')">
+            <a class="nav-link text-white d-flex align-items-center justify-content-center w-100 h-100"
+               href="/blog"
+               @click.prevent="$router.push('/blog'); closeMenu()">
+              <i class="fas fa-newspaper text-white"></i><span>{{ $t('Blog_Title') }}</span>
+            </a>
+          </li>
+
           <li class="nav-item btn btn-brand m-1 nav-item-border" :title="$t('New_Blog')" v-if="user">
             <a class="nav-link text-white d-flex align-items-center justify-content-center w-100 h-100"
                :href="localePath('/@' + user.account.name + '/blog/new')"

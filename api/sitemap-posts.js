@@ -27,6 +27,10 @@ const TTL_MS = 60 * 60 * 1000
 const RETRY_MS = 5 * 60 * 1000 // after a failed build, before trying Hive again
 const CALL_MS = 15 * 1000 // one bridge call, start to finish
 const BUILD_MS = 90 * 1000 // a whole build
+// The blog's articles (/blog, @actifit.social) are listed whatever their age and
+// wherever they were posted: they are the site's long-form content, so they stay.
+const BLOG_ACCOUNT = 'actifit.social'
+const BLOG_MAX_PAGES = 10 // 200 articles
 
 const http = axios.create({ maxContentLength: 5 * 1024 * 1024 })
 // axios's `timeout` only bounds the gap between packets on Node, so a node that trickles
@@ -102,6 +106,57 @@ async function recentPosts (now = Date.now(), deadline = Date.now() + BUILD_MS) 
   return out
 }
 
+// Every visible root article of the blog account, newest first, same shape as recentPosts.
+async function blogPosts (deadline = Date.now() + BUILD_MS) {
+  const out = []
+  const seen = new Set()
+  let start = null
+  for (let i = 0; i < BLOG_MAX_PAGES; i++) {
+    if (Date.now() > deadline) throw new Error('build deadline passed')
+    const params = { sort: 'posts', account: BLOG_ACCOUNT, limit: PAGE_SIZE }
+    if (start) { params.start_author = BLOG_ACCOUNT; params.start_permlink = start }
+    let raw = null
+    let lastErr
+    for (const node of NODES) {
+      try {
+        const { data } = await post(node, { jsonrpc: '2.0', method: 'bridge.get_account_posts', params, id: 1 })
+        if (data && Array.isArray(data.result)) { raw = data.result; break }
+        lastErr = new Error((data && data.error && data.error.message) || 'no result')
+      } catch (err) {
+        lastErr = err
+      }
+    }
+    if (!raw) throw lastErr
+    for (const p of raw) {
+      if (!p || typeof p !== 'object' || p.author !== BLOG_ACCOUNT || p.parent_author) continue
+      const stats = p.stats || {}
+      if (stats.hide || stats.gray || !SAFE_PERMLINK.test(p.permlink) || seen.has(p.permlink)) continue
+      const created = time(p.created)
+      if (!Number.isFinite(created)) continue
+      seen.add(p.permlink)
+      const updated = time(p.updated)
+      out.push({ author: p.author, permlink: p.permlink, created, updated: Number.isFinite(updated) ? updated : created })
+    }
+    if (raw.length < PAGE_SIZE) break
+    const last = raw[raw.length - 1]
+    if (!last || typeof last.permlink !== 'string' || last.permlink === start) break
+    start = last.permlink
+  }
+  return out
+}
+
+// The community's recent posts plus the blog's articles, each listed once. The blog
+// is extra: if only its lookup fails, the community posts are still published.
+async function allPosts (now = Date.now()) {
+  const deadline = Date.now() + BUILD_MS
+  const [recent, blog] = await Promise.all([
+    recentPosts(now, deadline),
+    blogPosts(deadline).catch((err) => { console.log('sitemap-posts: blog lookup failed - ' + (err && err.message)); return [] })
+  ])
+  const keys = new Set(recent.map((p) => p.author + '/' + p.permlink))
+  return recent.concat(blog.filter((p) => !keys.has(p.author + '/' + p.permlink)))
+}
+
 function buildXml (posts) {
   const day = (ms) => new Date(ms).toISOString().slice(0, 10)
   const urls = []
@@ -126,7 +181,7 @@ function startBuildIfDue (now) {
   const fresh = cache.xml && now - cache.builtAt < TTL_MS
   const coolingDown = now - cache.failedAt < RETRY_MS
   if (fresh || coolingDown) return null
-  building = recentPosts(now)
+  building = allPosts(now)
     .then((posts) => { cache = { xml: buildXml(posts), builtAt: now, failedAt: 0 } })
     .catch((err) => {
       console.log('sitemap-posts: build failed - ' + (err && err.message))
@@ -168,7 +223,7 @@ if (process.env.NODE_ENV !== 'test') {
 
 module.exports = handler
 module.exports._test = {
-  recentPosts, buildXml, currentXml, startBuildIfDue,
+  recentPosts, blogPosts, allPosts, buildXml, currentXml, startBuildIfDue,
   // the build currently running, if any (tests wait on it)
   whenBuilt: () => building || Promise.resolve(),
   reset: () => { cache = { xml: null, builtAt: 0, failedAt: 0 }; building = null },
