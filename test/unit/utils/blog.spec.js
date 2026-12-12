@@ -18,6 +18,7 @@ describe('utils/blog', () => {
     expect(e.endsWith('…')).toBe(true)
     expect(e.length).toBeLessThanOrEqual(31)
     expect(excerpt('Short.', 30)).toBe('Short.')
+    expect(excerpt('# Walk More\n\nA short body.', 180, 'Walk More')).toBe('A short body.')
   })
 
   it('estimates reading time, at least a minute', () => {

@@ -37,8 +37,10 @@ export function plainText (body) {
 }
 
 /** The first `max` characters of the article's text, cut at a word, with an ellipsis. */
-export function excerpt (body, max = 180) {
-  const text = plainText(body)
+export function excerpt (body, max = 180, title = '') {
+  let text = plainText(body)
+  // articles often open with their own title as a heading: don't repeat it on the card
+  if (title && text.toLowerCase().startsWith(title.toLowerCase())) text = text.slice(title.length).trim()
   if (text.length <= max) return text
   const cut = text.slice(0, max)
   const space = cut.lastIndexOf(' ')
@@ -76,7 +78,7 @@ export function blogCard (post) {
     url: '/@' + BLOG_ACCOUNT + '/' + post.permlink,
     image: coverImage(post),
     created,
-    excerpt: excerpt(post.body),
+    excerpt: excerpt(post.body, 180, title),
     minutes: readMinutes(post.body)
   }
 }
