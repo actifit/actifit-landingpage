@@ -302,7 +302,7 @@
   /* Dark mode (`.dark-mode` on <html>). The media strip stays light: the art is drawn on white. */
   .dark-mode .arena-create-cta { background: #3a2228; color: #ff5a6e; }
   .dark-mode .arena-create-cta:hover,
-  .dark-mode .arena-create-cta:focus-visible { background: #4a2a31; border-color: #ff5a6e; }
+  .dark-mode .arena-create-cta:focus-visible { background: #3a2228; border-color: #ff7a8a; color: #ff7a8a; }
   .dark-mode .arena-card { background: #2a2a2a; border-color: #3a3a3a; box-shadow: 0 2px 10px rgba(0, 0, 0, 0.35); }
   .dark-mode .arena-card:hover,
   .dark-mode .arena-card:focus { border-color: #6b2a35; box-shadow: 0 14px 30px rgba(0, 0, 0, 0.45); }

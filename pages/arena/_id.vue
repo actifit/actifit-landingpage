@@ -1252,7 +1252,7 @@
   .progress-stats b { display: block; font-size: 1.2rem; }
   .progress-stats span { font-size: 0.8rem; color: #6b7280; }
   .arena-checkin { display: block; width: 100%; padding: 12px; border-radius: 10px; border: 0; background: #e31337; color: #fff; font-weight: 700; text-align: center; margin: 0; }
-  .arena-checkin:hover:not(:disabled) { background: #c00f2d; }
+  .arena-checkin:hover:not(:disabled):not(.is-done) { background: #c00f2d; }
   .arena-checkin:disabled { opacity: 0.6; }
   .arena-checkin.is-recording { background: #fdecef; color: #e31337; opacity: 1; }
   .arena-checkin.is-done { background: #e9f7ef; color: #1a8f4c; }
@@ -1267,7 +1267,7 @@
   .dark-mode .arena-round-note__link,
   .dark-mode .arena-participate__signup,
   .dark-mode .arena-routine-retry { color: #ff5a6e; }
-  .dark-mode .arena-round-note { background: #3a2c14; color: #f5d29a; border-color: #6b4a14; }
+  .dark-mode .arena-round-note { background: #33260f; color: #f5d29a; border-color: #6b4a14; }
   .dark-mode .arena-facts li { background: #2a2a2a; border-color: #3a3a3a; }
   .dark-mode .arena-facts__k { color: #9ca3af; }
   .dark-mode .arena-facts__v { color: #f3f4f6; }
@@ -1275,7 +1275,6 @@
   .dark-mode .arena-block p,
   .dark-mode .arena-safety { color: #d1d5db; }
   .dark-mode .arena-block__sub,
-  .dark-mode .arena-fairplay,
   .dark-mode .arena-badge-offer__label { color: #9ca3af; }
   .dark-mode .arena-prizes,
   .dark-mode .arena-routine-prize { background: #3a2228; }
@@ -1299,6 +1298,7 @@
   .dark-mode .arena-progress__sub,
   .dark-mode .arena-progress__hint { color: #9ca3af; }
   .dark-mode .arena-merits { border-top-color: #3a3a3a; }
+  .dark-mode .arena-participate__joined { color: #4ade80; }
   .dark-mode .arena-participate__leave { border-color: #4b4b4b; color: #d1d5db; }
   .dark-mode .arena-participate__leave:hover { border-color: #ff5a6e; color: #ff5a6e; }
   .dark-mode .arena-participate__invited { background: #3a2228; color: #ffb3bf; }

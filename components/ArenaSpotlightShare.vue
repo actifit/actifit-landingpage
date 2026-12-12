@@ -192,7 +192,8 @@
   .dark-mode .arena-spot__body { color: #e7dcc0; }
   .dark-mode .arena-spot__label { color: #d1d5db; }
   .dark-mode .arena-spot__select,
-  .dark-mode .arena-spot__text { background: #212121; border-color: #4b4b4b; color: #f3f4f6; }
+  .dark-mode .arena-spot__text { background: #212121; border-color: #4b4b4b; color: #f3f4f6; color-scheme: dark; }
+  .dark-mode .arena-spot__text::placeholder { color: #9ca3af; }
   .dark-mode .arena-spot__hint { color: #9ca3af; }
   .dark-mode .arena-spot__error { background: #3a2228; color: #ffb3bf; }
   .dark-mode .arena-spot__ok { background: #16301f; color: #4ade80; }
