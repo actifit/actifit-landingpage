@@ -384,7 +384,7 @@ import { VueReCaptcha } from 'vue-recaptcha-v3'
 import { mapGetters } from 'vuex'
 import Vue from 'vue'
 import { SIGNUP_AVAILABLE } from '~/utils/sessionActions'
-import { arenaReturnPath, rememberedReferrer } from '~/utils/arenaInvite'
+import { arenaReturnPath, rememberedReferrer, forgetReferrer } from '~/utils/arenaInvite'
 
 // Signup is the only page that loads reCAPTCHA v3 (login dropped it in 1.14.32), and
 // it needs a token per account created, so the registration lives here and must stay
@@ -748,6 +748,7 @@ export default {
       }
       if (this._isDestroyed) return;
       if (out.accountCreated) {
+        forgetReferrer();
         this.checkingFunds = false;
         this.accountCreated = true;
         this.resultReturned = true;

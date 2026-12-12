@@ -699,8 +699,9 @@
       this.stopPolling()
     },
     async mounted () {
-      // an invite's referrer outlives this page: signup falls back to it (#208)
-      rememberReferrer(this.invitedBy)
+      // an invite's referrer outlives this page: signup falls back to it (#208).
+      // Not for someone already logged in: they are not signing up.
+      if (!this.isLoggedIn) rememberReferrer(this.invitedBy)
       // Rehydrate the session from localStorage FIRST — this page is a primary
       // deep-link / social-share entry point, so on a fresh load the steemconnect
       // user isn't restored yet (other pages do this in their own mounted). Without
@@ -1126,7 +1127,8 @@
     padding: 20px;
     box-shadow: 0 6px 20px rgba(227, 19, 55, 0.07);
   }
-  .arena-side { position: sticky; top: 90px; }
+  /* never taller than the window, so the invite panel stays reachable while sticky */
+  .arena-side { position: sticky; top: 90px; max-height: calc(100vh - 100px); overflow-y: auto; }
   .arena-participate__h {
     font-size: 1.15rem;
     font-weight: 800;
@@ -1220,7 +1222,7 @@
   .arena-participate__note i { color: #1a8f4c; margin-right: 5px; }
 
   @media (max-width: 991px) {
-    .arena-side { position: static; }
+    .arena-side { position: static; max-height: none; overflow: visible; }
     .arena-participate { margin-top: 24px; }
     .arena-hero__title { font-size: 1.6rem; }
   }

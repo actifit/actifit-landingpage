@@ -1,5 +1,5 @@
 import {
-  REFERRER_KEY, REFERRER_TTL_MS, rememberReferrer, rememberedReferrer, INVITE_CHANNELS, isChallengeId, cleanReferrer, buildInviteUrl, arenaReturnPath, inviteSignupPath
+  REFERRER_KEY, REFERRER_TTL_MS, rememberReferrer, rememberedReferrer, forgetReferrer, INVITE_CHANNELS, isChallengeId, cleanReferrer, buildInviteUrl, arenaReturnPath, inviteSignupPath
 } from '~/utils/arenaInvite'
 
 describe('arenaInvite', () => {
@@ -88,6 +88,11 @@ describe('arenaInvite', () => {
       rememberReferrer('Bob', 1000)
       expect(rememberedReferrer(1000 + REFERRER_TTL_MS - 1)).toBe('bob')
       expect(rememberedReferrer(1000 + REFERRER_TTL_MS)).toBe('')
+    })
+    it('is forgotten once an account was made', () => {
+      rememberReferrer('bob', 1000)
+      forgetReferrer()
+      expect(rememberedReferrer(1000)).toBe('')
     })
     it('ignores invalid names and tampered storage', () => {
       rememberReferrer('x&y', 1000)

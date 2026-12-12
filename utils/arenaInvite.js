@@ -90,6 +90,11 @@ export function rememberReferrer (name, nowMs = Date.now()) {
   try { localStorage.setItem(REFERRER_KEY, JSON.stringify({ name: ref, until: nowMs + REFERRER_TTL_MS })) } catch (e) { /* no storage: the link still carries it */ }
 }
 
+/** Forgets it once an account was made, so a second signup in this browser is not credited too. */
+export function forgetReferrer () {
+  try { localStorage.removeItem(REFERRER_KEY) } catch (e) { /* nothing stored */ }
+}
+
 export function rememberedReferrer (nowMs = Date.now()) {
   let saved = null
   try { saved = JSON.parse(localStorage.getItem(REFERRER_KEY) || 'null') } catch (e) { saved = null }
