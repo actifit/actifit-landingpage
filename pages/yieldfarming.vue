@@ -43,6 +43,9 @@
 
 	  </div>
 
+	  <!-- more ways to earn: SBI votes and the HSBIDAO:AFITX pool (#212) -->
+	  <SbiHighlight />
+
 	  <div class="col-md-12" v-html="$t('yield_farm_note')"></div>
 
       <!-- show listing when loaded -->
@@ -87,6 +90,7 @@
 <script>
   import NavbarBrand from '~/components/NavbarBrand'
   import Footer from '~/components/Footer'
+  import SbiHighlight from '~/components/SbiHighlight'
   import { mapGetters } from 'vuex'
   import NotifyModal from '~/components/NotifyModal'
   import UserHoverCard from '~/components/UserHoverCard.vue';
@@ -104,6 +108,7 @@
 		}
 	},
 	components: {
+      SbiHighlight,
       NavbarBrand,
       Footer,
       NotifyModal,
