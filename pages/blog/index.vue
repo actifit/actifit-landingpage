@@ -66,6 +66,7 @@
   import { BLOG_NODES, BLOG_PAGE_SIZE, blogCards, blogPageParams, mergeCards } from '~/utils/blog'
 
   const BUDGET_MS = 6000 // the whole lookup, both nodes together
+  const NODE_MS = 3000 // one node's share, so a slow first node still leaves the next one time
 
   // One page of articles after `cursor` (the last raw post seen), as cards, plus the
   // next cursor and whether Hive returned a full page (so there may be more). Tries
@@ -74,9 +75,10 @@
   async function fetchBlogPage (cursor) {
     const deadline = Date.now() + BUDGET_MS
     let lastErr = new Error('no time left')
-    for (const node of BLOG_NODES) {
-      const left = deadline - Date.now()
-      if (left <= 0) break
+    for (const [i, node] of BLOG_NODES.entries()) {
+      const remaining = deadline - Date.now()
+      if (remaining <= 0) break
+      const left = i < BLOG_NODES.length - 1 ? Math.min(remaining, NODE_MS) : remaining
       const controller = new AbortController()
       const timer = setTimeout(() => controller.abort(), left)
       try {
@@ -215,9 +217,20 @@
   .blog-empty { text-align: center; color: #6b7280; padding: 48px 0; }
   .blog-error { text-align: center; color: #b0102b; font-size: 0.9rem; }
 
+  .dark-mode .blog-head__title, .dark-mode .blog-featured__title, .dark-mode .blog-card__title { color: #f3f4f6; }
+  .dark-mode .blog-head__intro, .dark-mode .blog-featured__excerpt, .dark-mode .blog-card__excerpt, .dark-mode .blog-empty { color: #c7cbd3; }
+  .dark-mode .blog-meta { color: #9ca3af; }
+  .dark-mode .blog-featured__media, .dark-mode .blog-card__media { background: #2a2a2a; }
+  .dark-mode .blog-more { background: transparent; }
+  .dark-mode .blog-more:hover { background: rgba(227, 19, 55, 0.15); }
+
   @media (prefers-reduced-motion: reduce) {
     .blog-featured__media img, .blog-card__media img { transition: none; }
     .blog-featured__link:hover img, .blog-card__link:hover img { transform: none; }
+  }
+  /* the mobile navbar wraps to two rows: clear it */
+  @media (max-width: 767px) {
+    .blog { padding-top: 5.5rem !important; }
   }
   @media (max-width: 991px) {
     .blog-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }

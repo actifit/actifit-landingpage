@@ -28,6 +28,25 @@ describe('pages/blog (#209)', () => {
     expect(await BlogPage.asyncData()).toEqual({ cards: [], cursor: null, hasMore: false, failed: true })
   })
 
+  it('a slow first node gets only its share, so the second node still answers', async () => {
+    jest.useFakeTimers()
+    try {
+      // the first node never answers by itself: it only ends when its time is up
+      axios.post.mockImplementationOnce((url, body, opts) => new Promise((resolve, reject) => {
+        opts.signal.addEventListener('abort', () => reject(new Error('aborted')))
+      })).mockResolvedValueOnce({ data: { result: [article('a', 16)] } })
+      const pending = BlogPage.asyncData()
+      expect(axios.post.mock.calls[0][2].timeout).toBeLessThanOrEqual(3000)
+      jest.advanceTimersByTime(3000)
+      const data = await pending
+      expect(data.failed).toBe(false)
+      expect(data.cards).toHaveLength(1)
+      expect(axios.post.mock.calls[1][2].timeout).toBeGreaterThanOrEqual(2900)
+    } finally {
+      jest.useRealTimers()
+    }
+  })
+
   it('loads more after the last article without repeating it', async () => {
     const full = []
     for (let i = 0; i < 20; i++) full.push(article('p' + i, 10 + (i % 9)))
