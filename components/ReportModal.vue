@@ -219,6 +219,7 @@ import CustomTextEditor from '~/components/CustomTextEditor'
 import SafeRemarkable from '~/components/SafeRemarkable.vue'
 import PhishingGuard from '~/components/PhishingGuard.vue'
 import SocialSharing from 'vue-social-sharing';
+import { postShareUrl } from '~/utils/utm'
 import VueScrollTo from 'vue-scrollto'
 import { translateTextWithGemini } from '~/components/gemini-client.js';
 import { declinedPayoutMixin } from '~/plugins/commonCardMixin.js'
@@ -310,7 +311,7 @@ export default {
       return date.getDate() + '/' + (date.getMonth() + 1) + '/' + date.getFullYear() + ' ' + date.getHours() + ':' + (minutes < 10 ? '0' + minutes : minutes)
     },
     formattedReportUrl() {
-      return "https://actifit.io/@" + this.report.author + '/' + this.report.permlink;
+      return postShareUrl(this.report.author, this.report.permlink, 'share');
     },
     getVoteCount() {
       return Array.isArray(this.report.active_votes) ? this.report.active_votes.length : 0;
@@ -708,7 +709,7 @@ export default {
       return new Intl.NumberFormat('en-EN', { maximumFractionDigits: precision }).format(number)
     },
     copyContent(event) {
-      navigator.clipboard.writeText('https://actifit.io/@' + this.report.author + '/' + this.report.permlink)
+      navigator.clipboard.writeText(postShareUrl(this.report.author, this.report.permlink, 'copy'))
         .then(() => {
           this.$notify({
             group: 'success', text: this.$t('copied_successfully'), position: 'top center'

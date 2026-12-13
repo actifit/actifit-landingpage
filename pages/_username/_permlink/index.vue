@@ -268,6 +268,7 @@ import hive from '@hiveio/hive-js'
 import steem from 'steem'
 import blurt from '@blurtfoundation/blurtjs'
 import { mapGetters } from 'vuex'
+import { postShareUrl } from '~/utils/utm'
 import VueScrollTo from 'vue-scrollto'
 import { translateTextWithGemini } from '~/components/gemini-client.js';
 import NavbarBrand from '~/components/NavbarBrand'
@@ -559,7 +560,7 @@ export default {
     buildLink() { return this.report ? `/@${this.report.author}/${this.report.permlink}` : '#'; },
     buildParentLink() { return this.report && this.report.parent_author ? `/@${this.report.parent_author}/${this.report.parent_permlink}` : '#'; },
     getVoteCount() { return (this.report && Array.isArray(this.report.active_votes)) ? this.report.active_votes.length : 0; },
-    formattedReportUrl() { return this.report ? `https://actifit.io/@${this.report.author}/${this.report.permlink}` : ''; },
+    formattedReportUrl() { return this.report ? postShareUrl(this.report.author, this.report.permlink, 'share') : ''; },
     postPayout() {
       if (!this.report || this.postPaid()) return '';
       return this.report.pending_payout_value.replace('SBD', '').replace('STEEM', '').replace('HBD', '').replace('HIVE', '') + ' $';
@@ -733,7 +734,7 @@ export default {
       if (this.$store) this.$store.commit('setCommentEntries', null);
     },
     copyContent(event) {
-      navigator.clipboard.writeText('https://actifit.io/@' + this.report.author + '/' + this.report.permlink)
+      navigator.clipboard.writeText(postShareUrl(this.report.author, this.report.permlink, 'copy'))
         .then(() => { this.$notify({ group: 'success', text: this.$t('copied_successfully'), position: 'top center' }) })
         .catch((error) => { this.$notify({ group: 'error', text: this.$t('error_copying'), position: 'top center' }) });
     },

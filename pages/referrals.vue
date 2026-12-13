@@ -10,11 +10,11 @@
         <h3 class="mb-4" v-if="user">{{ $t('Hey') }} {{ user.account.name }}!</h3>
 		    <div class="" v-html="$t('referral_notice')"></div>
         <h5>{{ $t('Your_Referral_Link') }}</h5>
-		    <input type="text" :class="smallScreenClasses" class="p-3" name="refLink" ref="refLink" id="referral-link" :value="refUrl" readonly/>
+		    <input type="text" :class="smallScreenClasses" class="p-3" name="refLink" ref="refLink" id="referral-link" :value="refCopyUrl" readonly/>
 		    <button v-on:click="copyContent" data-targetEl="refLink" class="btn btn-brand p-3">{{ $t('Copy_Link') }}</button>
 		    <div class="text-brand">
           <span class="share-txt">{{ $t('Share') }} </span>
-          <social-sharing :url="refUrl"
+          <social-sharing :url="refShareUrl"
 						  :title="socialSharingTitle"
 						  description="Signup to Actifit, the mobile dapp that incentivizes healthy lifestyle and rewards your everyday activity "
 						  quote="Signup to Actifit, the mobile dapp that incentivizes healthy lifestyle and rewards your everyday activity"
@@ -69,7 +69,7 @@
           <!-- otherwise display existing links -->
           <div v-for="(link, index) in freeLinks" :key="index" :link="link">
             <h5>{{ $t('Free_referral_link').replace('_COUNT_', index+1) }}</h5>
-            <input type="text" :class="smallScreenClasses" class="p-3" :name="'freeRefLnk'+index" :ref="'freeRefLnk'+index" :id="'freeRefLnk_'+index" :value="refUrl+'&promo='+link.code" readonly/>
+            <input type="text" :class="smallScreenClasses" class="p-3" :name="'freeRefLnk'+index" :ref="'freeRefLnk'+index" :id="'freeRefLnk_'+index" :value="freeLinkUrl(link.code)" readonly/>
             <button v-on:click="copyContent" :data-targetEl="'freeRefLnk'+index" class="btn btn-brand p-3">{{ $t('Copy_Link') }}</button>
           </div>
         </div>
@@ -166,6 +166,7 @@
   import SSC from 'sscjs'
 
   import { FREE_SIGNUP_LINKS_AVAILABLE } from '~/utils/sessionActions'
+  import { withUtm } from '~/utils/utm'
 
   const ssc = new SSC(process.env.steemEngineRpc);
 
@@ -211,6 +212,13 @@
 	  }
 	},
     computed: {
+      // the referral link as copied, and as sent through the share buttons (UTM-tagged, #210)
+      refCopyUrl () {
+        return withUtm(this.refUrl, { source: 'copy', medium: 'social', campaign: 'referral' })
+      },
+      refShareUrl () {
+        return withUtm(this.refUrl, { source: 'share', medium: 'social', campaign: 'referral' })
+      },
       ...mapGetters('steemconnect', ['user']),
       ...mapGetters(['userTokens', 'referrals', 'userRank']),
 	  displayUserRank () {
@@ -238,6 +246,9 @@
 	  user : 'fetchUserInfo'
 	},
 	methods: {
+      freeLinkUrl (code) {
+        return withUtm(this.refUrl + '&promo=' + encodeURIComponent(code), { source: 'copy', medium: 'social', campaign: 'free_signup' })
+      },
 	  copyContent (event) {
 		  /* Get the text field */
 		  var copyText = this.$refs[event.currentTarget.getAttribute('data-targetEl')];

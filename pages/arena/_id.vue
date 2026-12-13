@@ -189,6 +189,8 @@
 
           <!-- Sidebar: participate -->
           <div class="col-lg-4" :class="{ 'order-1 order-lg-2 mb-4 mb-lg-0': isRoutine }">
+            <!-- sticky as one block, so the invite panel never slides under the card -->
+            <div class="arena-side">
             <!-- Routine challenge, joined: "Your progress" (design states B-E) -->
             <div v-if="isRoutine && joined" class="arena-participate arena-progress">
               <h2 class="arena-participate__h">{{ $t('Arena_Your_Progress') }}</h2>
@@ -267,13 +269,18 @@
                   {{ acting ? joinLabel + '…' : joinLabel }}
                 </button>
                 <template v-else>
+                  <p v-if="invitedBy" class="arena-participate__invited"><i class="fas fa-user-friends" aria-hidden="true"></i> {{ $t('Arena_Invited_By', { user: '\u2068@' + invitedBy + '\u2069' }) }}</p>
                   <a href="#" @click.prevent="openLogin" class="arena-participate__cta">
                     {{ $t('Arena_Login_To_Join') }} <i class="fas fa-arrow-right" aria-hidden="true"></i>
                   </a>
-                  <nuxt-link :to="`/signup?redirect=/arena/${ch.id}`" no-prefetch class="arena-participate__signup">{{ $t('Arena_Participate') }}</nuxt-link>
+                  <nuxt-link :to="signupPath" no-prefetch class="arena-participate__signup">{{ $t('Arena_Invite_Signup') }}</nuxt-link>
                 </template>
               </template>
-              <!-- else: closed & not joined → no CTA -->
+              <!-- closed & not joined: no CTA, except for an invited visitor, who can still sign up with the referrer -->
+              <template v-else-if="invitedBy && !isLoggedIn">
+                <p class="arena-participate__invited"><i class="fas fa-user-friends" aria-hidden="true"></i> {{ $t('Arena_Invited_By', { user: '\u2068@' + invitedBy + '\u2069' }) }}</p>
+                <nuxt-link :to="signupPath" no-prefetch class="arena-participate__signup">{{ $t('Arena_Invite_Signup') }}</nuxt-link>
+              </template>
 
               <p v-if="actionMsg" class="arena-participate__msg" role="status">{{ actionMsg }}</p>
 
@@ -286,6 +293,10 @@
               </div>
 
               <p class="arena-participate__note"><i class="fas fa-shield-alt" aria-hidden="true"></i> {{ isRoutine ? $t('Arena_Routine_Fair_Play') : $t('Arena_Fair_Play') }}</p>
+            </div>
+
+            <!-- "Join me in this challenge": the athlete's referral link to it (#208) -->
+            <ArenaInvite v-if="canInvite" :challenge-id="inviteId" :title="ch.title || ''" :username="myUsername" />
             </div>
           </div>
         </div>
@@ -317,6 +328,8 @@
   import ArenaCheckinShare from '~/components/ArenaCheckinShare'
   import ArenaSpotlightShare from '~/components/ArenaSpotlightShare'
   import { pendingSpotlightWinner } from '~/utils/arenaSpotlight'
+  import ArenaInvite from '~/components/ArenaInvite'
+  import { cleanReferrer, inviteSignupPath, buildInviteUrl, rememberReferrer } from '~/utils/arenaInvite'
 
   export default {
     mixins: [arenaClock],
@@ -340,7 +353,8 @@
       LoginModal,
       ArenaRoutinePlayer,
       ArenaCheckinShare,
-      ArenaSpotlightShare
+      ArenaSpotlightShare,
+      ArenaInvite
     },
     // Fetch server-side so head() emits per-challenge title/description/og:image
     // for crawlers and social shares, and so navigating between challenges always
@@ -442,6 +456,24 @@
       },
       joinable () {
         return !!(this.ch && ['open', 'active'].includes(this.ch.state))
+      },
+      // the id an invite links to: the series for a recurring challenge, so the link
+      // still works after this round ends (a bare series id opens its current round
+      // and keeps the query); the challenge itself otherwise
+      inviteId () {
+        if (!this.ch) return ''
+        return isSeriesChallenge(this.ch) ? seriesIdOf(this.ch) : String(this.ch.id)
+      },
+      // "join me": only an athlete in the challenge, while it can still be joined
+      canInvite () {
+        return !!(this.isLoggedIn && this.joined && this.joinable && buildInviteUrl(this.inviteId, this.myUsername, 'copy'))
+      },
+      // the account that shared the link this visitor opened (?referrer=), if well formed
+      invitedBy () {
+        return cleanReferrer(this.$route && this.$route.query && this.$route.query.referrer)
+      },
+      signupPath () {
+        return inviteSignupPath(this.inviteId, this.invitedBy)
       },
       cat () {
         return catalogFor(this.ch)
@@ -667,6 +699,9 @@
       this.stopPolling()
     },
     async mounted () {
+      // an invite's referrer outlives this page: signup falls back to it (#208).
+      // Not for someone already logged in: they are not signing up.
+      if (!this.isLoggedIn) rememberReferrer(this.invitedBy)
       // Rehydrate the session from localStorage FIRST — this page is a primary
       // deep-link / social-share entry point, so on a fresh load the steemconnect
       // user isn't restored yet (other pages do this in their own mounted). Without
@@ -1091,9 +1126,9 @@
     border-radius: 14px;
     padding: 20px;
     box-shadow: 0 6px 20px rgba(227, 19, 55, 0.07);
-    position: sticky;
-    top: 90px;
   }
+  /* never taller than the window, so the invite panel stays reachable while sticky */
+  .arena-side { position: sticky; top: 90px; max-height: calc(100vh - 100px); overflow-y: auto; }
   .arena-participate__h {
     font-size: 1.15rem;
     font-weight: 800;
@@ -1138,6 +1173,8 @@
     text-decoration: none;
   }
   .arena-participate__signup:hover { text-decoration: underline; }
+  .arena-participate__invited { background: #fdecef; color: #b0102b; border-radius: 8px; padding: 8px 10px; font-size: 0.85rem; font-weight: 600; margin: 0 0 10px; }
+  .arena-participate__invited i { margin-right: 4px; }
   .arena-participate__joined {
     display: flex;
     align-items: center;
@@ -1185,7 +1222,8 @@
   .arena-participate__note i { color: #1a8f4c; margin-right: 5px; }
 
   @media (max-width: 991px) {
-    .arena-participate { position: static; margin-top: 24px; }
+    .arena-side { position: static; max-height: none; overflow: visible; }
+    .arena-participate { margin-top: 24px; }
     .arena-hero__title { font-size: 1.6rem; }
   }
 
