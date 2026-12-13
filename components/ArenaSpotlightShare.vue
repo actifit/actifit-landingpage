@@ -186,4 +186,17 @@
   .arena-spot__again { margin-top: 8px; background: transparent; border: 1px solid #d1d5db; color: #6b7280; font-weight: 600; padding: 6px 12px; border-radius: 8px; }
   .arena-spot__again:focus-visible { outline: 2px solid #e31337; outline-offset: 2px; }
   .arena-spot__ok a { color: #1a8f4c; font-weight: 700; text-decoration: underline; margin-left: 4px; }
+  /* Dark mode (`.dark-mode` on <html>) */
+  .dark-mode .arena-spot { background: #33290f; border-color: #8a6a1c; }
+  .dark-mode .arena-spot__title { color: #fcd34d; }
+  .dark-mode .arena-spot__body { color: #e7dcc0; }
+  .dark-mode .arena-spot__label { color: #d1d5db; }
+  .dark-mode .arena-spot__select,
+  .dark-mode .arena-spot__text { background: #212121; border-color: #4b4b4b; color: #f3f4f6; color-scheme: dark; }
+  .dark-mode .arena-spot__text::placeholder { color: #9ca3af; }
+  .dark-mode .arena-spot__hint { color: #9ca3af; }
+  .dark-mode .arena-spot__error { background: #3a2228; color: #ffb3bf; }
+  .dark-mode .arena-spot__ok { background: #16301f; color: #4ade80; }
+  .dark-mode .arena-spot__ok a { color: #4ade80; }
+  .dark-mode .arena-spot__again { border-color: #4b4b4b; color: #d1d5db; }
 </style>

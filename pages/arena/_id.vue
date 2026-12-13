@@ -189,6 +189,8 @@
 
           <!-- Sidebar: participate -->
           <div class="col-lg-4" :class="{ 'order-1 order-lg-2 mb-4 mb-lg-0': isRoutine }">
+            <!-- sticky as one block, so the invite panel never slides under the card -->
+            <div class="arena-side">
             <!-- Routine challenge, joined: "Your progress" (design states B-E) -->
             <div v-if="isRoutine && joined" class="arena-participate arena-progress">
               <h2 class="arena-participate__h">{{ $t('Arena_Your_Progress') }}</h2>
@@ -267,13 +269,18 @@
                   {{ acting ? joinLabel + '…' : joinLabel }}
                 </button>
                 <template v-else>
+                  <p v-if="invitedBy" class="arena-participate__invited"><i class="fas fa-user-friends" aria-hidden="true"></i> {{ $t('Arena_Invited_By', { user: '\u2068@' + invitedBy + '\u2069' }) }}</p>
                   <a href="#" @click.prevent="openLogin" class="arena-participate__cta">
                     {{ $t('Arena_Login_To_Join') }} <i class="fas fa-arrow-right" aria-hidden="true"></i>
                   </a>
-                  <nuxt-link :to="`/signup?redirect=/arena/${ch.id}`" no-prefetch class="arena-participate__signup">{{ $t('Arena_Participate') }}</nuxt-link>
+                  <nuxt-link :to="signupPath" no-prefetch class="arena-participate__signup">{{ $t('Arena_Invite_Signup') }}</nuxt-link>
                 </template>
               </template>
-              <!-- else: closed & not joined → no CTA -->
+              <!-- closed & not joined: no CTA, except for an invited visitor, who can still sign up with the referrer -->
+              <template v-else-if="invitedBy && !isLoggedIn">
+                <p class="arena-participate__invited"><i class="fas fa-user-friends" aria-hidden="true"></i> {{ $t('Arena_Invited_By', { user: '\u2068@' + invitedBy + '\u2069' }) }}</p>
+                <nuxt-link :to="signupPath" no-prefetch class="arena-participate__signup">{{ $t('Arena_Invite_Signup') }}</nuxt-link>
+              </template>
 
               <p v-if="actionMsg" class="arena-participate__msg" role="status">{{ actionMsg }}</p>
 
@@ -286,6 +293,10 @@
               </div>
 
               <p class="arena-participate__note"><i class="fas fa-shield-alt" aria-hidden="true"></i> {{ isRoutine ? $t('Arena_Routine_Fair_Play') : $t('Arena_Fair_Play') }}</p>
+            </div>
+
+            <!-- "Join me in this challenge": the athlete's referral link to it (#208) -->
+            <ArenaInvite v-if="canInvite" :challenge-id="inviteId" :title="ch.title || ''" :username="myUsername" />
             </div>
           </div>
         </div>
@@ -317,6 +328,8 @@
   import ArenaCheckinShare from '~/components/ArenaCheckinShare'
   import ArenaSpotlightShare from '~/components/ArenaSpotlightShare'
   import { pendingSpotlightWinner } from '~/utils/arenaSpotlight'
+  import ArenaInvite from '~/components/ArenaInvite'
+  import { cleanReferrer, inviteSignupPath, buildInviteUrl, rememberReferrer } from '~/utils/arenaInvite'
 
   export default {
     mixins: [arenaClock],
@@ -340,7 +353,8 @@
       LoginModal,
       ArenaRoutinePlayer,
       ArenaCheckinShare,
-      ArenaSpotlightShare
+      ArenaSpotlightShare,
+      ArenaInvite
     },
     // Fetch server-side so head() emits per-challenge title/description/og:image
     // for crawlers and social shares, and so navigating between challenges always
@@ -442,6 +456,24 @@
       },
       joinable () {
         return !!(this.ch && ['open', 'active'].includes(this.ch.state))
+      },
+      // the id an invite links to: the series for a recurring challenge, so the link
+      // still works after this round ends (a bare series id opens its current round
+      // and keeps the query); the challenge itself otherwise
+      inviteId () {
+        if (!this.ch) return ''
+        return isSeriesChallenge(this.ch) ? seriesIdOf(this.ch) : String(this.ch.id)
+      },
+      // "join me": only an athlete in the challenge, while it can still be joined
+      canInvite () {
+        return !!(this.isLoggedIn && this.joined && this.joinable && buildInviteUrl(this.inviteId, this.myUsername, 'copy'))
+      },
+      // the account that shared the link this visitor opened (?referrer=), if well formed
+      invitedBy () {
+        return cleanReferrer(this.$route && this.$route.query && this.$route.query.referrer)
+      },
+      signupPath () {
+        return inviteSignupPath(this.inviteId, this.invitedBy)
       },
       cat () {
         return catalogFor(this.ch)
@@ -667,6 +699,9 @@
       this.stopPolling()
     },
     async mounted () {
+      // an invite's referrer outlives this page: signup falls back to it (#208).
+      // Not for someone already logged in: they are not signing up.
+      if (!this.isLoggedIn) rememberReferrer(this.invitedBy)
       // Rehydrate the session from localStorage FIRST — this page is a primary
       // deep-link / social-share entry point, so on a fresh load the steemconnect
       // user isn't restored yet (other pages do this in their own mounted). Without
@@ -1091,9 +1126,9 @@
     border-radius: 14px;
     padding: 20px;
     box-shadow: 0 6px 20px rgba(227, 19, 55, 0.07);
-    position: sticky;
-    top: 90px;
   }
+  /* never taller than the window, so the invite panel stays reachable while sticky */
+  .arena-side { position: sticky; top: 90px; max-height: calc(100vh - 100px); overflow-y: auto; }
   .arena-participate__h {
     font-size: 1.15rem;
     font-weight: 800;
@@ -1138,6 +1173,8 @@
     text-decoration: none;
   }
   .arena-participate__signup:hover { text-decoration: underline; }
+  .arena-participate__invited { background: #fdecef; color: #b0102b; border-radius: 8px; padding: 8px 10px; font-size: 0.85rem; font-weight: 600; margin: 0 0 10px; }
+  .arena-participate__invited i { margin-right: 4px; }
   .arena-participate__joined {
     display: flex;
     align-items: center;
@@ -1185,7 +1222,8 @@
   .arena-participate__note i { color: #1a8f4c; margin-right: 5px; }
 
   @media (max-width: 991px) {
-    .arena-participate { position: static; margin-top: 24px; }
+    .arena-side { position: static; max-height: none; overflow: visible; }
+    .arena-participate { margin-top: 24px; }
     .arena-hero__title { font-size: 1.6rem; }
   }
 
@@ -1252,7 +1290,7 @@
   .progress-stats b { display: block; font-size: 1.2rem; }
   .progress-stats span { font-size: 0.8rem; color: #6b7280; }
   .arena-checkin { display: block; width: 100%; padding: 12px; border-radius: 10px; border: 0; background: #e31337; color: #fff; font-weight: 700; text-align: center; margin: 0; }
-  .arena-checkin:hover:not(:disabled) { background: #c00f2d; }
+  .arena-checkin:hover:not(:disabled):not(.is-done) { background: #c00f2d; }
   .arena-checkin:disabled { opacity: 0.6; }
   .arena-checkin.is-recording { background: #fdecef; color: #e31337; opacity: 1; }
   .arena-checkin.is-done { background: #e9f7ef; color: #1a8f4c; }
@@ -1262,4 +1300,65 @@
   .arena-guided { display: block; width: 100%; margin-top: 12px; padding: 10px; border-radius: 10px; background: #fff; border: 2px solid #e31337; color: #e31337; font-weight: 700; }
   .arena-guided:hover { background: #fdecef; }
   .arena-progress .arena-participate__leave { margin-top: 8px; }
+  /* Dark mode: the site toggles `.dark-mode` on <html> (plugins/dark-mode.js). */
+  .dark-mode .arena-back,
+  .dark-mode .arena-round-note__link,
+  .dark-mode .arena-participate__signup,
+  .dark-mode .arena-routine-retry { color: #ff5a6e; }
+  .dark-mode .arena-round-note { background: #33260f; color: #f5d29a; border-color: #6b4a14; }
+  .dark-mode .arena-facts li { background: #2a2a2a; border-color: #3a3a3a; }
+  .dark-mode .arena-facts__k { color: #9ca3af; }
+  .dark-mode .arena-facts__v { color: #f3f4f6; }
+  .dark-mode .arena-block__h { color: #f3f4f6; border-bottom-color: #3a3a3a; }
+  .dark-mode .arena-block p,
+  .dark-mode .arena-safety { color: #d1d5db; }
+  .dark-mode .arena-block__sub,
+  .dark-mode .arena-badge-offer__label { color: #9ca3af; }
+  .dark-mode .arena-prizes,
+  .dark-mode .arena-routine-prize { background: #3a2228; }
+  .dark-mode .arena-routine-prize__main { color: #f3f4f6 !important; }
+  .dark-mode .arena-standings th { color: #9ca3af; }
+  .dark-mode .arena-standings th,
+  .dark-mode .arena-standings td { border-bottom-color: #3a3a3a; }
+  .dark-mode .arena-standings td,
+  .dark-mode .arena-standings tr.is-top td { color: #e5e7eb; }
+  .dark-mode .arena-standings tr.is-top .c-rank { color: #ff5a6e; }
+  .dark-mode .arena-standings tr.is-me td { background: #3a2228; }
+  .dark-mode .mini-cal i { background: #4b4b4b; }
+  .dark-mode .mini-cal i.is-done { background: #e31337; }
+  .dark-mode .arena-participate { background: #2a2a2a; border-color: #3a3a3a; box-shadow: 0 6px 20px rgba(0, 0, 0, 0.35); }
+  .dark-mode .arena-participate__h,
+  .dark-mode .arena-merits__value { color: #f3f4f6; }
+  .dark-mode .arena-participate__p,
+  .dark-mode .arena-participate__msg { color: #d1d5db; }
+  .dark-mode .arena-participate__note,
+  .dark-mode .arena-merits__label,
+  .dark-mode .arena-progress__sub,
+  .dark-mode .arena-progress__hint { color: #9ca3af; }
+  .dark-mode .arena-merits { border-top-color: #3a3a3a; }
+  .dark-mode .arena-participate__joined { color: #4ade80; }
+  .dark-mode .arena-participate__leave { border-color: #4b4b4b; color: #d1d5db; }
+  .dark-mode .arena-participate__leave:hover { border-color: #ff5a6e; color: #ff5a6e; }
+  .dark-mode .arena-participate__invited { background: #3a2228; color: #ffb3bf; }
+  .dark-mode .day-grid li { border-color: #4b4b4b; color: #d1d5db; }
+  .dark-mode .day-grid li.is-done { background: #e31337; border-color: #e31337; color: #fff; }
+  .dark-mode .day-grid li.is-missed { background: #333; border-color: #333; }
+  .dark-mode .day-grid li.is-today { border-color: #ff5a6e; color: #ff5a6e; }
+  .dark-mode .progress-stats div { background: #333; }
+  .dark-mode .progress-stats b { color: #f3f4f6; }
+  .dark-mode .progress-stats span { color: #9ca3af; }
+  .dark-mode .arena-checkin.is-recording { background: #3a2228; color: #ff5a6e; }
+  .dark-mode .arena-checkin.is-done { background: #16301f; color: #4ade80; }
+  .dark-mode .arena-checkin-error { background: #3a2228; color: #ffb3bf; }
+  .dark-mode .arena-guided { background: transparent; border-color: #ff5a6e; color: #ff5a6e; }
+  .dark-mode .arena-guided:hover { background: #3a2228; }
+  .dark-mode .arena-move { background: #2a2a2a; border-color: #3a3a3a; color: #f3f4f6; }
+  .dark-mode .arena-move:hover { border-color: #ff5a6e; }
+  .dark-mode .arena-move span { color: #9ca3af; }
+  .dark-mode .arena-levels__label { color: #f3f4f6; }
+  .dark-mode .arena-levels__btn { background: transparent; border-color: #ff5a6e; color: #ff5a6e; }
+  .dark-mode .arena-levels__btn.is-on { background: #e31337; border-color: #e31337; color: #fff; }
+  @keyframes arena-pulse-dark { 50% { background: #3a2228; } }
+  .dark-mode .day-grid li.is-spin { animation-name: arena-pulse-dark; }
+  @media (prefers-reduced-motion: reduce) { .dark-mode .day-grid li.is-spin { background: #3a2228; } }
 </style>
