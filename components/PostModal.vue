@@ -273,6 +273,7 @@ import Vue from 'vue'
 import SafeRemarkable from '~/components/SafeRemarkable.vue'
 import PhishingGuard from '~/components/PhishingGuard.vue'
 import SocialSharing from 'vue-social-sharing';
+import { postShareUrl } from '~/utils/utm'
 import VueScrollTo from 'vue-scrollto'
 import { translateTextWithGemini } from '~/components/gemini-client.js';
 import { declinedPayoutMixin } from '~/plugins/commonCardMixin.js'
@@ -381,7 +382,7 @@ export default {
       return date.getDate() + '/' + (date.getMonth() + 1) + '/' + date.getFullYear() + ' ' + date.getHours() + ':' + (minutes < 10 ? '0' + minutes : minutes)
     },
     formattedPostUrl() {
-      return "https://actifit.io/@" + this.post.author + '/' + this.post.permlink;
+      return postShareUrl(this.post.author, this.post.permlink, 'share');
     },
     getVoteCount() {
       return Array.isArray(this.post.active_votes) ? this.post.active_votes.length : 0;
@@ -521,7 +522,7 @@ export default {
       localStorage.setItem('commentBoxOpen', this.commentBoxOpen);
     },
     copyContent(event) {
-      navigator.clipboard.writeText('https://actifit.io/@' + this.post.author + '/' + this.post.permlink)
+      navigator.clipboard.writeText(postShareUrl(this.post.author, this.post.permlink, 'copy'))
         .then(() => {
           this.$notify({
             group: 'success',

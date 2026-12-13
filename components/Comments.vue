@@ -233,6 +233,7 @@ import hive from '@hiveio/hive-js'
 import { fetchJsonShared } from '~/utils/sharedFetch'
 import Vue from 'vue'
 import { mapGetters } from 'vuex'
+import { postShareUrl } from '~/utils/utm'
 import DOMPurify from 'dompurify'
 import CustomTextEditor from '~/components/CustomTextEditor'
 import Lodash from 'lodash'
@@ -481,7 +482,7 @@ export default {
       localStorage.setItem('commentBoxOpen', this.commentBoxOpen);
     },
     copyContent(event) {
-      navigator.clipboard.writeText('https://actifit.io/@' + this.full_data.author + '/' + this.full_data.permlink)
+      navigator.clipboard.writeText(postShareUrl(this.full_data.author, this.full_data.permlink, 'copy'))
         .then(() => {
           this.$notify({
             group: 'success',
