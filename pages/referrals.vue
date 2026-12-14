@@ -58,21 +58,21 @@
     <div >
         <h4 class="text-left mt-5">{{ $t('Referral_Free_Signup_Links') }}</h4>
         <p>{{ $t('referral_free_signup_links_notice') }}</p>
-        <!-- /claimFreeSignupAccounts is disabled server side
-             for now: links cannot be claimed (see utils/sessionActions.js) -->
-        <div v-if="!freeSignupLinksAvailable" class="alert alert-warning" role="alert">{{ $t('free_signup_links_unavailable') }}</div>
-        <!-- claim button to claim new signup links-->
-        <div v-if="freeSignupLinksAvailable && hasClaimableLinks.status">
-          <button  v-on:click="claimSignupLinks" class="btn btn-brand p-3">{{ $t('Claim_free_links') }}</button>
-        </div>
-        <div v-else>
-          <!-- otherwise display existing links -->
-          <div v-for="(link, index) in freeLinks" :key="index" :link="link">
+        <!-- the server decides who may claim (utils/earnedSignupLinks.js); switched off there,
+             or an older API, reads as unavailable -->
+        <div v-if="!freeSignupLinksAvailable || freeLinksView.state === 'unavailable'" class="alert alert-warning" role="alert">{{ $t('free_signup_links_unavailable') }}</div>
+        <template v-else>
+          <p v-if="freeLinksMessage" class="free-links-status">{{ freeLinksMessage }}</p>
+          <div v-if="freeLinksView.state === 'claimable'">
+            <button v-on:click="claimSignupLinks" :disabled="claimingLinks" class="btn btn-brand p-3">{{ $t('Claim_free_links') }}</button>
+          </div>
+          <div v-for="(link, index) in freeLinks" :key="link.code" :link="link">
             <h5>{{ $t('Free_referral_link').replace('_COUNT_', index+1) }}</h5>
             <input type="text" :class="smallScreenClasses" class="p-3" :name="'freeRefLnk'+index" :ref="'freeRefLnk'+index" :id="'freeRefLnk_'+index" :value="freeLinkUrl(link.code)" readonly/>
             <button v-on:click="copyContent" :data-targetEl="'freeRefLnk'+index" class="btn btn-brand p-3">{{ $t('Copy_Link') }}</button>
+            <small v-if="link.expires_at" class="d-block text-left">{{ $t('free_links_expires').replace('_DATE_', fmtDate(link.expires_at)) }}</small>
           </div>
-        </div>
+        </template>
       </div>
 
 
@@ -166,6 +166,7 @@
   import SSC from 'sscjs'
 
   import { FREE_SIGNUP_LINKS_AVAILABLE } from '~/utils/sessionActions'
+  import { claimView } from '~/utils/earnedSignupLinks'
   import { withUtm } from '~/utils/utm'
 
   const ssc = new SSC(process.env.steemEngineRpc);
@@ -207,11 +208,21 @@
 		socialSharingDesc: process.env.socialSharingDesc,
 		socialSharingQuote: process.env.socialSharingQuote,
 		hashtags: process.env.socialSharingHashtags,
-    hasClaimableLinks: true,
+    claimInfo: null,
+    claimingLinks: false,
     freeLinks: [],
 	  }
 	},
     computed: {
+      freeLinksView () {
+        return claimView(this.claimInfo)
+      },
+      freeLinksMessage () {
+        const v = this.freeLinksView
+        if (!v.key) return ''
+        return this.$t(v.key).replace('_COUNT_', v.params.count).replace('_NEEDED_', v.params.needed)
+          .replace('_DATE_', v.params.date ? this.fmtDate(v.params.date) : '')
+      },
       // the referral link as copied, and as sent through the share buttons (UTM-tagged, #210)
       refCopyUrl () {
         return withUtm(this.refUrl, { source: 'copy', medium: 'social', campaign: 'referral' })
@@ -277,10 +288,7 @@
 		  this.$store.dispatch('fetchReferrals')
 		  this.$store.dispatch('fetchUserRank')
 
-      this.hasClaimableLinks = await this.$store.dispatch('fetchClaimableSignupLinks');
-      if (!this.hasClaimableLinks || !this.hasClaimableLinks.status){
-        this.loadSignupLinks();
-      }
+      if (this.freeSignupLinksAvailable) this.loadClaimInfo()
 		  let baseUrl = window.location.origin;
 		  this.refUrl = baseUrl + '/signup?referrer=' + this.user.account.name;
 		  this.fetchAFITXSE();
@@ -313,30 +321,41 @@
 				}
 			)
 	  },
-    async claimSignupLinks(){
-      if (!this.freeSignupLinksAvailable) return;
-      let outcome = await this.$store.dispatch('claimSignupLinks');
-      if (outcome.status && outcome.status == 'success'){
-        this.$notify({
-				  group: 'success',
-				  text: this.$t('Claim_links_success'),
-				  position: 'top center'
-				})
-        this.hasClaimableLinks = false;
-        //fetch new signup links
-
-      }else{
-        this.$notify({
-				  group: 'error',
-				  text: this.$t('error'),
-				  position: 'top center'
-				})
+    fmtDate (d) {
+      const t = new Date(d)
+      return isNaN(t.getTime()) ? '' : t.toLocaleDateString()
+    },
+    async loadClaimInfo () {
+      try {
+        this.claimInfo = await this.$store.dispatch('fetchClaimableSignupLinks')
+      } catch (e) {
+        this.claimInfo = null // unavailable
       }
+      if (this.freeLinksView.state !== 'unavailable') this.loadSignupLinks()
+    },
+    async claimSignupLinks () {
+      if (!this.freeSignupLinksAvailable || this.claimingLinks) return
+      this.claimingLinks = true
+      let outcome = null
+      try {
+        outcome = await this.$store.dispatch('claimSignupLinks')
+      } catch (e) {
+        outcome = null
+      }
+      this.claimingLinks = false
+      if (outcome && outcome.status === 'success') {
+        this.$notify({ group: 'success', text: this.$t('Claim_links_success'), position: 'top center' })
+      } else if (!(outcome && outcome.reason)) {
+        this.$notify({ group: 'error', text: this.$t('error'), position: 'top center' })
+      }
+      // a refusal (reason) is shown by the refreshed status line
+      await this.loadClaimInfo()
     },
     async loadSignupLinks(){
       try {
 
         let accToken = localStorage.getItem('access_token')
+        if (!accToken) return // no session: the status line already asks to log in again
 
         let url = new URL(process.env.actiAppUrl + 'myFreeSignupLinks/?user=' + this.user.account.name.toLowerCase());
 
