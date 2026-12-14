@@ -18,6 +18,8 @@ const REASON_KEYS = {
 
 /** { state: 'unavailable' | 'claimable' | 'refused', key, params } */
 export function claimView (r) {
+  // no session token on this device: ask to log in again rather than calling the API
+  if (r && r.reason === 'no_session') return { state: 'refused', key: 'session_expired_login_again', params: {} }
   if (!r || typeof r !== 'object' || typeof r.needed !== 'number' || r.reason === 'disabled') {
     return { state: 'unavailable', key: null, params: {} }
   }

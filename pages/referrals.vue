@@ -355,6 +355,7 @@
       try {
 
         let accToken = localStorage.getItem('access_token')
+        if (!accToken) return // no session: the status line already asks to log in again
 
         let url = new URL(process.env.actiAppUrl + 'myFreeSignupLinks/?user=' + this.user.account.name.toLowerCase());
 

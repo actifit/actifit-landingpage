@@ -42,4 +42,7 @@ describe('earned free-signup links: claimView', () => {
       expect([f, progress.includes('_COUNT_') && progress.includes('_NEEDED_')]).toEqual([f, true])
     }
   })
+  it('no session on this device asks to log in again', () => {
+    expect(claimView({ status: false, reason: 'no_session' })).toEqual({ state: 'refused', key: 'session_expired_login_again', params: {} })
+  })
 })

@@ -222,7 +222,15 @@ describe('store/actions', () => {
   })
 
   describe('async actions with error handling', () => {
+    it('without a session token neither earned-links call reaches the API', async () => {
+      localStorage.removeItem('access_token')
+      expect(await actions.fetchClaimableSignupLinks({ state: makeState(), commit })).toEqual({ status: false, reason: 'no_session' })
+      expect(await actions.claimSignupLinks({ state: makeState(), commit })).toEqual({ status: false, reason: 'no_session' })
+      expect(global.fetch).not.toHaveBeenCalled()
+    })
+
     it('fetchClaimableSignupLinks returns parsed json on success', async () => {
+      localStorage.setItem('access_token', 'tok0')
       global.fetch.mockReturnValue(jsonResponse({ links: 3 }))
       const result = await actions.fetchClaimableSignupLinks({ state: makeState(), commit })
       expect(result).toEqual({ links: 3 })
