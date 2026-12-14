@@ -34,9 +34,12 @@ const NEW_KEYS = ['signup_unavailable', 'free_signup_links_unavailable', 'bsc_br
 
 describe('availability flags', () => {
   it('are all off until the backend side is back', () => {
-    expect([FREE_SIGNUP_LINKS_AVAILABLE, BSC_BRIDGE_AVAILABLE, EBOOK_PURCHASE_AVAILABLE,
+    expect([BSC_BRIDGE_AVAILABLE, EBOOK_PURCHASE_AVAILABLE,
       REAL_PRODUCT_PURCHASE_AVAILABLE, GADGET_PRIZE_DRAW_AVAILABLE, ARENA_AFIT_PRIZES_AVAILABLE])
-      .toEqual([false, false, false, false, false, false])
+      .toEqual([false, false, false, false, false])
+  })
+  it('free signup links are on: the server switch decides (earned_signups_enabled)', () => {
+    expect(FREE_SIGNUP_LINKS_AVAILABLE).toBe(true)
   })
   it('signup is back on: it now sends public keys only (/app/signupWithKeys)', () => {
     expect(SIGNUP_AVAILABLE).toBe(true)
@@ -99,10 +102,10 @@ describe('signup kill switch (utils/sessionActions.js SIGNUP_AVAILABLE)', () => 
 
 describe('referrals: free signup links', () => {
   const src = read('pages/referrals.vue')
-  it('the claim button is gated, the note shown, and the claim never sent while off', () => {
-    expect(src).toContain('<div v-if="freeSignupLinksAvailable && hasClaimableLinks.status">')
-    expect(src).toContain('<div v-if="!freeSignupLinksAvailable" class="alert alert-warning" role="alert">')
-    expect(src).toMatch(/async claimSignupLinks\(\)\{\s*if \(!this\.freeSignupLinksAvailable\) return;/)
+  it('the claim button needs the full server answer; off on either side shows the note; no claim while off', () => {
+    expect(src).toContain('<div v-if="freeLinksView.state === \'claimable\'">')
+    expect(src).toContain('<div v-if="!freeSignupLinksAvailable || freeLinksView.state === \'unavailable\'" class="alert alert-warning" role="alert">')
+    expect(src).toMatch(/async claimSignupLinks \(\) \{\s*if \(!this\.freeSignupLinksAvailable \|\| this\.claimingLinks\) return/)
   })
 })
 

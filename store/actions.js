@@ -80,33 +80,29 @@ export default {
       }).catch(e => reject(e))
     })
   },
-  async fetchClaimableSignupLinks({ state, commit }) {
-    try {
-      const response = await fetch(process.env.actiAppUrl + 'claimableFreeAccounts/' + state.steemconnect.user.account.name.toLowerCase());
-      if (!response.ok) {
-        const errorData = await response.json()
-        throw new Error(`HTTP Error: ${response.status} - ${errorData.message}`);
-      }
-      const jsonData = await response.json();
-      return jsonData;
-    } catch (error) {
-      console.error("Error fetching claimable signup links:", error);
-      throw error; // Re-throw the error to be handled by the caller
-    }
+  // Earned free-signup links: both calls need the session token, and the server decides
+  // everything (eligibility, cooldown, the claim). A refusal comes back as a body with
+  // `reason` (HTTP 400/403), which the page shows, so only a network/parse failure throws.
+  // Without a session token nothing is sent ("Bearer null" would only be refused): the
+  // page asks to log in again instead.
+  async fetchClaimableSignupLinks ({ state }) {
+    const token = localStorage.getItem('access_token')
+    if (!token) return { status: false, reason: 'no_session' }
+    const user = state.steemconnect.user.account.name.toLowerCase()
+    const res = await fetch(process.env.actiAppUrl + 'claimableFreeAccounts/' + encodeURIComponent(user), {
+      headers: { 'x-acti-token': 'Bearer ' + token }
+    })
+    return res.json()
   },
-  async claimSignupLinks({ state, commit }) {
-    try {
-      const response = await fetch(process.env.actiAppUrl + 'claimFreeSignupAccounts/' + state.steemconnect.user.account.name.toLowerCase());
-      if (!response.ok) {
-        const errorData = await response.json()
-        throw new Error(`HTTP Error: ${response.status} - ${errorData.message}`);
-      }
-      const jsonData = await response.json();
-      return jsonData;
-    } catch (error) {
-      console.error("Error fetching claimable signup links:", error);
-      throw error; // Re-throw the error to be handled by the caller
-    }
+  async claimSignupLinks ({ state }) {
+    const token = localStorage.getItem('access_token')
+    if (!token) return { status: false, reason: 'no_session' }
+    const user = state.steemconnect.user.account.name.toLowerCase()
+    const res = await fetch(process.env.actiAppUrl + 'claimFreeSignupAccounts/' + encodeURIComponent(user), {
+      method: 'POST',
+      headers: { 'x-acti-token': 'Bearer ' + token }
+    })
+    return res.json()
   },
 
   fetchUserRank({ state, commit }) {

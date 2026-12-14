@@ -37,8 +37,10 @@ export const MOD_ACTIONS_AVAILABLE = true
 // keys reach the API (/app/signupWithKeys). The server has its own switch (settings doc
 // signup_with_keys); this one hides the payment details on the page.
 export const SIGNUP_AVAILABLE = true
-// Claiming free signup links (/claimFreeSignupAccounts); the links are redeemed via signup.
-export const FREE_SIGNUP_LINKS_AVAILABLE = false
+// Claiming earned free signup links (POST /claimFreeSignupAccounts, session-only). On: the
+// server has its own switch (earned_signups_enabled) and answers { reason: 'disabled' } while
+// it is off, which the page shows as unavailable (utils/earnedSignupLinks.js).
+export const FREE_SIGNUP_LINKS_AVAILABLE = true
 // AFIT -> BSC bridge (/appendBridgeTransaction + the bridge job): no AFIT lock + HBD fee.
 export const BSC_BRIDGE_AVAILABLE = false
 // Market: ebook / service orders (/processBuyOrder) and real products (/purchaseRealProduct).
