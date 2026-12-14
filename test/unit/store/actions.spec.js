@@ -228,11 +228,24 @@ describe('store/actions', () => {
       expect(result).toEqual({ links: 3 })
     })
 
-    it('fetchClaimableSignupLinks throws on a non-ok response', async () => {
-      global.fetch.mockReturnValue(jsonResponse({ message: 'nope' }, false, 500))
-      await expect(
-        actions.fetchClaimableSignupLinks({ state: makeState(), commit })
-      ).rejects.toThrow(/HTTP Error: 500/)
+    it('fetchClaimableSignupLinks sends the session token and returns a refusal body for the page', async () => {
+      localStorage.setItem('access_token', 'tok1')
+      global.fetch.mockReturnValue(jsonResponse({ status: false, reason: 'disabled' }, false, 403))
+      const result = await actions.fetchClaimableSignupLinks({ state: makeState(), commit })
+      expect(result).toEqual({ status: false, reason: 'disabled' })
+      const [url, opts] = global.fetch.mock.calls[global.fetch.mock.calls.length - 1]
+      expect(url).toMatch(/claimableFreeAccounts\/[a-z0-9.-]+$/)
+      expect(opts.headers['x-acti-token']).toBe('Bearer tok1')
+    })
+
+    it('claimSignupLinks POSTs with the session token and returns the body (reason on refusal)', async () => {
+      localStorage.setItem('access_token', 'tok2')
+      global.fetch.mockReturnValue(jsonResponse({ error: 'not eligible', reason: 'cooldown' }, false, 400))
+      const result = await actions.claimSignupLinks({ state: makeState(), commit })
+      expect(result).toMatchObject({ reason: 'cooldown' })
+      const [url, opts] = global.fetch.mock.calls[global.fetch.mock.calls.length - 1]
+      expect(url).toMatch(/claimFreeSignupAccounts\/[a-z0-9.-]+$/)
+      expect(opts).toMatchObject({ method: 'POST', headers: { 'x-acti-token': 'Bearer tok2' } })
     })
   })
 
