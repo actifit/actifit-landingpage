@@ -526,6 +526,8 @@
 
           <div class="engine-token-section" v-if="!loading && !walletDataRefreshing && ((Array.isArray(tokenMetrics) && tokenMetrics.length > 0) || (Array.isArray(tokensOfInterestBal) && tokensOfInterestBal.length > 0))">
             <h2 class="wallet-asset-group-heading" v-if="engineHasSearchMatch()">{{ cur_bchain == 'STEEM' ? $t('Your_Token_Balance') : $t('Your_HE_Token_Balance') }}</h2>
+            <!-- SBI votes on reports, and the HSBIDAO:AFITX pool (#212) -->
+            <SbiHighlight v-if="cur_bchain == 'HIVE' && engineHasSearchMatch()" compact />
             <!--<h5 class="token-title" v-if="cur_bchain == 'STEEM'">{{ $t('Your_Token_Balance') }}</h5>
 				  <h5 class="token-title" v-else>{{ $t('Your_HE_Token_Balance') }}<span v-if="cur_bchain=='BLURT'"><i class="fas fa-info-circle" v-on:click="notifySwitchChain()"></i></span></h5>-->
             <div v-if="Array.isArray(tokensOfInterestBal) && tokensOfInterestBal.length > 0 && renderToken(token)" class="token-entry row main-token"
@@ -1925,6 +1927,7 @@
 import LoginModal from '~/components/LoginModal'
 import NavbarBrand from '~/components/NavbarBrand'
 import Transaction from '~/components/Transaction'
+import SbiHighlight from '~/components/SbiHighlight'
 import Footer from '~/components/Footer'
 import steem from 'steem'
 
@@ -2223,6 +2226,7 @@ export default {
     }
   },
   components: {
+    SbiHighlight,
     LoginModal,
     NavbarBrand,
     Transaction, // single transaction block

@@ -29,7 +29,7 @@ describe('api/cache-headers', () => {
   describe('cacheable', () => {
     const PUBLIC = [
       '/', '/leaderboard', '/explore', '/communities', '/activity',
-      '/delegators', '/proposals', '/consultants', '/faq', '/market',
+      '/delegators', '/proposals', '/consultants', '/faq', '/blog', '/market',
       '/yieldfarming', '/privacy-policy', '/terms-conditions', '/conduct',
     ]
     test.each(PUBLIC)('public route %s is cacheable', (url) => {

@@ -303,4 +303,23 @@
   .rp__next { flex: 1; background: #e31337; color: #fff; border: 2px solid #e31337; }
   .rp__next:hover { background: #c00f2d; }
   .rp__close:focus-visible, .rp__back:focus-visible, .rp__next:focus-visible { outline: 2px solid #e31337; outline-offset: 2px; }
+  /* Dark mode (`.dark-mode` on <html>) */
+  .dark-mode .rp,
+  .dark-mode .rp__top,
+  .dark-mode .rp__actions { background: #2a2a2a; color: #f3f4f6; }
+  .dark-mode .rp__close,
+  .dark-mode .rp__timer-phase,
+  .dark-mode .rp__timer-left.is-rest,
+  .dark-mode .rp__timer-reset { color: #d1d5db; }
+  .dark-mode .rp__left { color: #9ca3af; }
+  .dark-mode .rp__seg { background: #4b4b4b; }
+  .dark-mode .rp__seg.is-done { background: #e31337; }
+  .dark-mode .rp__seg.is-on { background: linear-gradient(90deg, #e31337 40%, #6b2a35 40%); }
+  .dark-mode .rp__focus,
+  .dark-mode .rp__timer-left { color: #ff5a6e; }
+  .dark-mode .rp__cues { color: #d1d5db; }
+  .dark-mode .rp__timer { background: #333; }
+  .dark-mode .rp__timer-done { color: #4ade80; }
+  .dark-mode .rp__safety { background: #33290f; color: #e7dcc0; }
+  .dark-mode .rp__back { background: transparent; color: #ff5a6e; border-color: #ff5a6e; }
 </style>
