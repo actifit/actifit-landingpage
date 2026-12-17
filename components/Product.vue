@@ -17,7 +17,7 @@
         <div
           v-else-if="this.product.image"
           class="avatar pro-card-av"
-          :style="'background-image: url(img/gadgets/' + this.product.image + ');'"
+          :style="'background-image: url(' + gadgetIcon + ');'"
         ></div>
         <!-- no image: plain avatar, never url(img/gadgets/null) -->
         <div v-else class="avatar pro-card-av"></div>
@@ -1677,6 +1677,7 @@ import hive from '@hiveio/hive-js'
 import BuyOptionsModal from '~/components/BuyOptionsModal'
 import { getProductPurchaseCurrencies } from '~/utils/marketPricing'
 import { getGadgetLevelClass } from '~/utils/marketCatalog'
+import gadgetImageUrl from '~/utils/gadgetImage'
 import { requestReissueDownloadToken, reissueErrorText, ebookDownloadHref, EBOOK_PURCHASE_AVAILABLE, REAL_PRODUCT_PURCHASE_AVAILABLE } from '~/utils/sessionActions'
 import { gadgetBuyErrorText } from '~/utils/gadgetErrors'
 
@@ -1698,6 +1699,10 @@ export default {
     //VueLazyLoad
   },
   computed: {
+    // the icon address, with the site version so a release fetches fresh art (utils/gadgetImage)
+    gadgetIcon () {
+      return gadgetImageUrl(this.product.image, (this.$config || {}).appVersion)
+    },
     ...mapGetters('steemconnect', ['user']),
     ...mapGetters('steemconnect', ['stdLogin']),
     ...mapGetters(['userTokens']),
