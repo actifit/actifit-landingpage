@@ -193,11 +193,34 @@ describe('market: Product.vue purchases', () => {
     expect(c.buyAttempt).toBe(false)
   })
 
+  // the real /productBuyCheck pre-check, bound to the test context (fetch is mocked)
+  const withCheck = (c) => Object.assign(c, { serverBuyCheck: Product.methods.serverBuyCheck.bind(c) })
+  const answer = (body) => { global.fetch = jest.fn(async () => ({ json: async () => body })) }
+
   it('buyNow on a gadget is NOT blocked (gadgets stay buyable)', async () => {
-    const c = ctx('ingame')
+    const c = withCheck(ctx('ingame'))
+    answer({ ok: true })
     await Product.methods.buyNow.call(c)
+    expect(global.fetch.mock.calls[0][0]).toMatch(/productBuyCheck\/alice\/p1$/)
     expect(global.confirm).toHaveBeenCalled() // reached the purchase prompt as before
     expect(c.buyAttempt).toBe(true)
+  })
+
+  it('a gadget the server would refuse stops before the prompt, with our own text', async () => {
+    const c = withCheck(ctx('ingame'))
+    answer({ ok: false, reason: 'max_per_user', error: '<img src=x onerror=alert(1)>' })
+    await Product.methods.buyNow.call(c)
+    expect(global.confirm).not.toHaveBeenCalled()
+    expect(c.processTrxFunc).not.toHaveBeenCalled()
+    expect(c.errorProceed).toBe('gadget_buy_max_per_user')
+    expect(c.buyInProgress).toBe(false)
+  })
+
+  it('a failed pre-check lets the buy go on (the buy route enforces the same rules)', async () => {
+    const c = withCheck(ctx('ingame'))
+    global.fetch = jest.fn(async () => { throw new Error('offline') })
+    await Product.methods.buyNow.call(c)
+    expect(global.confirm).toHaveBeenCalled()
   })
 
   it('real products: no checkout form and no payment while off', async () => {
