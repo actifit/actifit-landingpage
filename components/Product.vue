@@ -202,6 +202,14 @@
                 <span class="info-tile-value">{{ this.product.benefits.time_span }} {{
                   this.product.benefits.time_unit }}</span>
               </div>
+              <div class="info-tile info-tile-event" v-if="product.specialevent">
+                <span class="info-tile-label">{{ $t('event_limited') }}</span>
+                <span class="info-tile-value">{{ eventUntilText }}</span>
+              </div>
+              <div class="info-tile" v-if="Number(product.max_per_user) > 0">
+                <span class="info-tile-label">{{ $t('max_per_user_label') }}</span>
+                <span class="info-tile-value">{{ product.max_per_user }}</span>
+              </div>
 
             </div>
           </div>
@@ -1676,10 +1684,10 @@ import hive from '@hiveio/hive-js'
 
 import BuyOptionsModal from '~/components/BuyOptionsModal'
 import { getProductPurchaseCurrencies } from '~/utils/marketPricing'
-import { getGadgetLevelClass } from '~/utils/marketCatalog'
+import { getGadgetLevelClass, eventLastDay } from '~/utils/marketCatalog'
 import gadgetImageUrl from '~/utils/gadgetImage'
 import { requestReissueDownloadToken, reissueErrorText, ebookDownloadHref, EBOOK_PURCHASE_AVAILABLE, REAL_PRODUCT_PURCHASE_AVAILABLE } from '~/utils/sessionActions'
-import { gadgetBuyErrorText } from '~/utils/gadgetErrors'
+import { gadgetBuyErrorText, gadgetCheckText } from '~/utils/gadgetErrors'
 
 
 //import VueLazyLoad from 'vue-lazyload'
@@ -1700,6 +1708,12 @@ export default {
   },
   computed: {
     // the icon address, with the site version so a release fetches fresh art (utils/gadgetImage)
+    // "Christmas · until 5 Jan" for an event gadget
+    eventUntilText () {
+      const lastDay = eventLastDay(this.product.sale_end)
+      const event = this.product.event || ''
+      return lastDay ? (event ? event + ' · ' : '') + this.$t('event_until', { date: lastDay }) : event
+    },
     gadgetIcon () {
       return gadgetImageUrl(this.product.image, (this.$config || {}).appVersion)
     },
@@ -1894,6 +1908,25 @@ export default {
     realProducts: 'updateProdStat',
   },
   methods: {
+    // The server's purchase rules (sale window, stock, per-person limit, requirements), checked
+    // before anything is signed or paid; for HIVE the transfer happens before the buy call, so
+    // a refusal there would need a manual refund. A failed lookup lets the buy go on: the buy
+    // route checks the same rules.
+    async serverBuyCheck () {
+      if (this.product.type !== 'ingame' || !this.user) return true
+      try {
+        const res = await fetch(process.env.actiAppUrl + 'productBuyCheck/'
+          + encodeURIComponent(this.user.account.name) + '/' + encodeURIComponent(this.product._id))
+        const verdict = await res.json()
+        if (verdict && verdict.ok === false) {
+          this.errorProceed = gadgetCheckText(verdict, (key) => this.$t(key))
+          return false
+        }
+      } catch (err) {
+        console.log('productBuyCheck failed', err)
+      }
+      return true
+    },
     /**
     * Formats numbers with commas and dots.
     *
@@ -2331,6 +2364,7 @@ export default {
         }
 
         if (this.product.count < 1) { this.errorProceed = this.$t('cannot_buy_none_available'); return; }
+        if (!this.buyHiveExpand && !(await this.serverBuyCheck())) return;
       }
       this.buyHiveExpand = !this.buyHiveExpand;
     }, async proceedBuyNowHive() {
@@ -2780,6 +2814,10 @@ export default {
         }
         if (this.product.count < 1) {
           this.errorProceed = this.$t('cannot_buy_none_available');
+          return;
+        }
+        if (!(await this.serverBuyCheck())) {
+          this.buyInProgress = false;
           return;
         }
       } else if (this.product.type == 'real') {

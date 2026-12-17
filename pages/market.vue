@@ -162,21 +162,13 @@
 				</div>
 			</transition>
 
-			<!-- show listing of special event products -->
-			<!--
-			<div class="christmas-section p-4 my-5 rounded">
-				<h5 class="text-center pt-3 market-sub christmas-title mb-4">🎁 {{ $t('special_christmas_event') }} 🎄
-				</h5>
-
-				<div class="row justify-content-center" v-if="prodList.length">
-					<Product v-for="product in prodList" :key="product._id" :product="product" :pros="professionals"
-						:userrank="userRank" :gadgetStats="gadgetStats" :realProducts="realProducts"
-						v-if="product.specialevent && product.event == 'Christmas'"
-						@update-prod="updateProd" :afitPrice="afitPrice" @refresh-tickets="refreshTickets" />
-				</div>
+			<!-- event gadgets on sale now (they are listed at the top of the product list) -->
+			<div class="market-event-banner" v-if="eventBanner.length">
+				<span class="market-event-banner-text">{{ $t('event_banner') }}</span>
+				<span class="market-event-chip" v-for="group in eventBanner" :key="group.event">
+					{{ group.icon }} {{ group.event }}<template v-if="group.lastDay"> · {{ $t('event_until', { date: group.lastDay }) }}</template>
+				</span>
 			</div>
-			<br />
-			-->
 
 			<!-- two-panel market: product list (left) + product detail (right) -->
 			<div class="market-layout" v-if="filteredProducts.length">
@@ -190,7 +182,8 @@
 							'sidebar-group-saved': group.type === 'saved',
 							'sidebar-group-state': ['bought', 'activated', 'available', 'unavailable'].includes(group.type),
 							'sidebar-group-available': group.type === 'available',
-							'sidebar-group-unavailable': group.type === 'unavailable'
+							'sidebar-group-unavailable': group.type === 'unavailable',
+							'sidebar-group-event': group.event
 						}"
 							v-for="group in groupedProducts" :key="group.type">
 							<button
@@ -204,7 +197,7 @@
 							>
 								<span class="sidebar-group-title">
 									<i v-if="group.type === 'unavailable'" class="fas fa-lock sidebar-group-lock" aria-hidden="true"></i>
-									<span>{{ $t(group.labelKey) }}</span>
+									<span>{{ group.label || $t(group.labelKey) }}</span>
 								</span>
 								<span class="sidebar-group-count">{{ group.items.length }}</span>
 								<i class="fas sidebar-group-chevron" :class="isSidebarGroupOpen(group.type) ? 'fa-chevron-up' : 'fa-chevron-down'"></i>
@@ -236,7 +229,7 @@
 												<span class="sidebar-row-name">{{ product.name }}</span>
 												<span class="sidebar-row-level" :class="gadgetLevelClass(product.level)" v-if="product.level">{{ $t('level_short') }}{{ product.level }}</span>
 											</span>
-											<span class="sidebar-row-event" v-if="product.specialevent && product.event">{{ product.event }}</span>
+											<span class="sidebar-row-event" v-if="product.specialevent">{{ eventRowTag(product) }}</span>
 											<span class="sidebar-row-currencies" :aria-label="$t('purchase_currency')">
 												<span v-for="currency in purchaseCurrencies(product)" :key="currency"
 													class="sidebar-currency-badge" :class="'currency-' + currency.toLowerCase()">
@@ -338,7 +331,7 @@ import ListHeadingSection from '~/components/ListHeadingSection.vue'
 import { GADGET_PRIZE_DRAW_AVAILABLE } from '~/utils/sessionActions'
 import Lodash from 'lodash'
 import { getProductAfitPrice, getProductHivePrice, getProductPurchaseCurrencies, getProductUsdValue } from '~/utils/marketPricing'
-import { filterMarketProducts, getGadgetLevelClass, getGadgetOwnership, getProductMarketState } from '~/utils/marketCatalog'
+import { filterMarketProducts, getGadgetLevelClass, getGadgetOwnership, getProductMarketState, groupEventProducts, eventLastDay, eventSaleState } from '~/utils/marketCatalog'
 import { loadSavedProductIds, storeSavedProductIds, toggleSavedProductId } from '~/utils/marketSavedProducts'
 
 export default {
@@ -430,6 +423,16 @@ export default {
 				}
 			);
 		},
+		/* the events with a gadget on sale now, for the banner above the list */
+		eventBanner() {
+			const onSale = (Array.isArray(this.prodList) ? this.prodList : [])
+				.filter(product => product && product.specialevent && eventSaleState(product) === 'on_sale');
+			return groupEventProducts(onSale).map(group => ({
+				event: group.event,
+				icon: this.eventIcon(group.event),
+				lastDay: group.endsAt ? eventLastDay(group.endsAt) : ''
+			}));
+		},
 		activeFilterCount() {
 			return [this.currentFilter, this.currentCurrency, this.user ? this.currentStatus : ''].filter(Boolean).length;
 		},
@@ -458,9 +461,15 @@ export default {
 			const visibleProducts = filteredProducts.filter(product => !savedIdSet.has(String(product._id)));
 			const eventProducts = visibleProducts.filter(product => product.specialevent);
 			const regularProducts = visibleProducts.filter(product => !product.specialevent);
-			const eventGroups = eventProducts.length > 0
-				? [{ type: 'event', labelKey: 'Event', items: eventProducts }]
-				: [];
+			// one group per event (Christmas, Winter...), the one ending first on top
+			const eventGroups = groupEventProducts(eventProducts).map(group => ({
+				type: 'event-' + group.event.toLowerCase().replace(/[^a-z0-9]+/g, '-'),
+				event: group.event,
+				labelKey: 'Event',
+				label: this.eventIcon(group.event) + ' ' + group.event +
+					(group.endsAt ? ' · ' + this.$t('event_until', { date: eventLastDay(group.endsAt) }) : ''),
+				items: group.items
+			}));
 			const groupDefs = [
 				{ type: 'ingame', labelKey: 'Game' },
 				{ type: 'service', labelKey: 'Consultation' },
@@ -765,6 +774,20 @@ export default {
 			if (!stillVisible) {
 				this.selectedProductId = this.filteredProducts[0]._id;
 			}
+		},
+
+		eventIcon(event) {
+			const name = String(event || '').toLowerCase();
+			if (name.includes('christmas')) return '🎄';
+			if (name.includes('winter')) return '❄️';
+			if (name.includes('new year')) return '🎆';
+			return '✨';
+		},
+
+		/* "Limited · until 5 Jan" on an event product's row (the event is the group heading) */
+		eventRowTag(product) {
+			const lastDay = eventLastDay(product.sale_end);
+			return this.$t('event_limited') + (lastDay ? ' · ' + this.$t('event_until', { date: lastDay }) : '');
 		},
 
 		isSidebarGroupOpen(groupType) {
@@ -1100,6 +1123,37 @@ export default {
 
 .book-button {
 	box-shadow: 3px 3px 3px rgb(255 0 0 / 40%);
+}
+
+/* event gadgets: banner above the list and their groups in it */
+.market-event-banner {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 8px 12px;
+	margin: 0 0 16px;
+	padding: 12px 16px;
+	border-radius: 12px;
+	background: linear-gradient(135deg, #1a4c33 0%, #0d2b1d 100%);
+	border: 2px solid #c41e3a;
+	color: #fff;
+}
+
+.market-event-banner-text {
+	font-weight: 700;
+}
+
+.market-event-chip {
+	padding: 2px 10px;
+	border-radius: 999px;
+	background: rgba(255, 255, 255, 0.14);
+	font-size: 0.85rem;
+	font-weight: 600;
+	white-space: nowrap;
+}
+
+.sidebar-group-event > .sidebar-group-toggle {
+	border-left: 4px solid #c41e3a;
 }
 
 /* Christmas Theme Styling (kept for when the event section is re-enabled) */

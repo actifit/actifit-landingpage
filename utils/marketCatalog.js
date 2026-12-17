@@ -5,7 +5,50 @@ export function getGadgetLevelClass(level) {
   return [1, 2, 3].includes(normalizedLevel) ? `gadget-level-${normalizedLevel}` : ''
 }
 
-export function filterMarketProducts(products, currentFilter, currentStatus, gadgetStats, currentCurrency, searchQuery, buyabilityContext) {
+/**
+ * Where an event product (specialevent) is in its sale window, by the server's rule
+ * (actifit-bot gadget_rules.js): sale_start inclusive (none = already started), sale_end
+ * exclusive, and an event product with no sale_end is not sold.
+ * Answers 'on_sale', 'upcoming' or 'ended'.
+ */
+export function eventSaleState(product, now = Date.now()) {
+  const start = product && product.sale_start ? Date.parse(product.sale_start) : NaN
+  const end = product && product.sale_end ? Date.parse(product.sale_end) : NaN
+  if (Number.isFinite(start) && now < start) return 'upcoming'
+  if (!Number.isFinite(end) || now >= end) return 'ended'
+  return 'on_sale'
+}
+
+/**
+ * The event products, one group per event (product.event), the event ending first on top:
+ * [{ event, endsAt (ms, the latest sale_end in the group, or null), items }].
+ */
+export function groupEventProducts(products) {
+  const groups = new Map()
+  for (const product of Array.isArray(products) ? products : []) {
+    if (!product || !product.specialevent) continue
+    const event = String(product.event || '').trim() || 'Event'
+    const group = groups.get(event) || { event, endsAt: null, items: [] }
+    const end = product.sale_end ? Date.parse(product.sale_end) : NaN
+    if (Number.isFinite(end) && (group.endsAt === null || end > group.endsAt)) group.endsAt = end
+    group.items.push(product)
+    groups.set(event, group)
+  }
+  return [...groups.values()].sort((a, b) => (a.endsAt === null) - (b.endsAt === null) || (a.endsAt || 0) - (b.endsAt || 0))
+}
+
+/**
+ * The last day an event product is on sale, for labels ("until 5 Jan"): sale_end is
+ * exclusive, so a 6 Jan 00:00 UTC end means the 5th is the last day. Fixed locale and UTC,
+ * so the server render and the browser agree. '' when there is no end.
+ */
+export function eventLastDay(endsAt) {
+  const end = typeof endsAt === 'number' ? endsAt : Date.parse(endsAt)
+  if (!Number.isFinite(end)) return ''
+  return new Date(end - 1).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', timeZone: 'UTC' })
+}
+
+export function filterMarketProducts(products, currentFilter, currentStatus, gadgetStats, currentCurrency, searchQuery, buyabilityContext, now = Date.now()) {
   if (!Array.isArray(products)) {
     return []
   }
@@ -16,7 +59,10 @@ export function filterMarketProducts(products, currentFilter, currentStatus, gad
     if (!product || (currentFilter && product.type !== currentFilter)) {
       return false
     }
-    if (product.specialevent && getGadgetOwnership(gadgetStats, product._id).active <= 0) {
+    // an event product is listed while on sale, and always to whoever owns a copy (they
+    // switch it on from here)
+    if (product.specialevent && eventSaleState(product, now) !== 'on_sale' &&
+        getGadgetOwnership(gadgetStats, product._id).total <= 0) {
       return false
     }
     if (currentCurrency && !getProductPurchaseCurrencies(product).includes(currentCurrency)) {

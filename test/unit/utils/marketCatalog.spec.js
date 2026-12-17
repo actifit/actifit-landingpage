@@ -1,5 +1,8 @@
 import {
+  eventSaleState,
   filterMarketProducts,
+  groupEventProducts,
+  eventLastDay,
   getGadgetLevelClass,
   getGadgetOwnership,
   getOwnedGadgetProducts,
@@ -26,14 +29,52 @@ describe('market catalog filtering', () => {
     expect(filterMarketProducts(products, '')).toEqual([products[0], products[2]])
   })
 
-  it('shows seasonal gadgets only while they are active', () => {
+  it('shows an ended event gadget only to whoever owns a copy, active or not', () => {
     const activeStats = [{ _id: { gadget: 'seasonal', status: 'active' }, count: 1 }]
     const inactiveStats = [{ _id: { gadget: 'seasonal', status: 'bought' }, count: 1 }]
 
     expect(filterMarketProducts(products, 'ingame', '', activeStats).map(product => product._id)).toEqual([
       'regular', 'seasonal'
     ])
-    expect(filterMarketProducts(products, 'ingame', '', inactiveStats).map(product => product._id)).toEqual(['regular'])
+    expect(filterMarketProducts(products, 'ingame', '', inactiveStats).map(product => product._id)).toEqual([
+      'regular', 'seasonal'
+    ])
+    expect(filterMarketProducts(products, 'ingame', '', []).map(product => product._id)).toEqual(['regular'])
+  })
+
+  it('shows an event gadget to everyone while it is on sale, never before or after', () => {
+    const now = Date.parse('2026-12-18T12:00:00Z')
+    const skis = { _id: 'skis', name: 'Skis', type: 'ingame', specialevent: true, event: 'Winter',
+      sale_start: '2026-12-17T22:02:19Z', sale_end: '2027-03-01T00:00:00Z' }
+    const candle = { ...skis, _id: 'candle', name: 'Countdown Candle', event: 'Christmas', sale_start: '2026-12-25T00:00:00Z' }
+    const old = { ...skis, _id: 'old', sale_start: '2025-12-01T00:00:00Z', sale_end: '2026-01-06T00:00:00Z' }
+    const ids = filterMarketProducts([skis, candle, old], '', '', [], '', '', {}, now).map(p => p._id)
+    expect(ids).toEqual(['skis'])
+    expect(eventSaleState(skis, now)).toBe('on_sale')
+    expect(eventSaleState(candle, now)).toBe('upcoming')
+    expect(eventSaleState(old, now)).toBe('ended')
+    expect(eventSaleState({ specialevent: true }, now)).toBe('ended') // no sale_end: not sold
+    expect(eventSaleState(skis, Date.parse('2027-03-01T00:00:00Z'))).toBe('ended') // end is exclusive
+  })
+
+  it('labels the last sale day (the end is exclusive), the same on server and browser', () => {
+    expect(eventLastDay('2027-01-06T00:00:00Z')).toBe('5 Jan')
+    expect(eventLastDay(Date.parse('2027-03-01T00:00:00Z'))).toBe('28 Feb')
+    expect(eventLastDay(undefined)).toBe('')
+  })
+
+  it('groups event products by event, the event ending first on top', () => {
+    const p = (id, event, end) => ({ _id: id, specialevent: true, event, sale_end: end })
+    const groups = groupEventProducts([
+      p('skis', 'Winter', '2027-03-01T00:00:00Z'),
+      p('tree', 'Christmas', '2027-01-06T00:00:00Z'),
+      { _id: 'water' },
+      p('ranker', 'Christmas', '2027-01-06T00:00:00Z')
+    ])
+    expect(groups.map(g => [g.event, g.endsAt, g.items.map(i => i._id)])).toEqual([
+      ['Christmas', Date.parse('2027-01-06T00:00:00Z'), ['tree', 'ranker']],
+      ['Winter', Date.parse('2027-03-01T00:00:00Z'), ['skis']]
+    ])
   })
 
   it('returns an empty catalog for invalid product data', () => {
@@ -48,7 +89,7 @@ describe('market catalog filtering', () => {
     ]
 
     expect(filterMarketProducts(products, '', 'active', stats).map(product => product._id)).toEqual(['regular'])
-    expect(filterMarketProducts(products, '', 'inactive', stats)).toEqual([])
+    expect(filterMarketProducts(products, '', 'inactive', stats).map(product => product._id)).toEqual(['seasonal'])
   })
 
   it('shows only in-stock, currently unowned products as available', () => {
