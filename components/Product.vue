@@ -1762,7 +1762,8 @@ export default {
       if (this.product && Array.isArray(this.product.prodImages) && this.product.prodImages.length > 0) {
         return this.product.prodImages;
       }
-      return [this.product.image || ''];
+      // a real product with no gallery shows its main image, from the gadget folder like its icon
+      return [gadgetImageUrl(this.product.image, (this.$config || {}).appVersion)];
     },
     galleryCurrentImage() {
       if (!this.galleryImages.length) {
