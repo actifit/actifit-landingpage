@@ -22,7 +22,7 @@
 		<div v-if="extLeaderboard.length >= 3" class="col-12">
     <div class="row border-actifit" v-for="(curEntry, index) in extLeaderboard" :key="index" :class="entryRelClass(curEntry.author, curEntry.activityCount[0])" :ref="curEntry.author">
           <div class="row col-md-12 m-3 mb-sm-0">
-              <span class="avatar pro-card-av rank-class" style="background-image: url(img/gadgets/friend-ranker.png);" >
+              <span class="avatar pro-card-av rank-class" style="background-image: url(/img/gadgets/friend-ranker.png);" >
 				<div class="p-3">{{index+1}}</div>
 			  </span>
               <a :href="curEntry.author" target="_blank" rel="noopener noreferrer">

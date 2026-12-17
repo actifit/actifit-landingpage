@@ -327,6 +327,7 @@
 <script>
 import NavbarBrand from '~/components/NavbarBrand'
 import Product from '~/components/Product'
+import gadgetImageUrl from '~/utils/gadgetImage'
 import Footer from '~/components/Footer'
 import { mapGetters } from 'vuex'
 import hive from '@hiveio/hive-js'
@@ -955,10 +956,7 @@ export default {
 		 *  ebooks/consultations (mirrors Product.vue's own updateProPic logic) */
 		rowImage(product) {
 			if (product.type == 'ingame' || product.type == 'real') {
-				if (product.image && product.image.startsWith('http')) {
-					return product.image;
-				}
-				return '/img/gadgets/' + product.image;
+				return gadgetImageUrl(product.image, (this.$config || {}).appVersion);
 			}
 			if (Array.isArray(this.professionals)) {
 				const pro = this.professionals.find(p => p.username == product.provider);

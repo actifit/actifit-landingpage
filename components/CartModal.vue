@@ -11,7 +11,7 @@
         <div class="modal-body text-center m-3" v-if="cartEntries.length > 0">
 		  <div v-for="(product, index) in cartEntries" :key="index" style="text-align: left;">
 			<div class="row m-0 pb-1">
-				<div :class="'avatar-'+product.level" class="avatar pro-card-small avatar-small " :style="'background-image: url(img/gadgets/' + product.image + ');'"></div>
+				<div :class="'avatar-'+product.level" class="avatar pro-card-small avatar-small " :style="'background-image: url(' + gadgetIcon(product) + ');'"></div>
 				<h5 class="col ml-3">{{product.name}} - Level {{product.level}}</h5>
 				<div class="ml-2"><button type="button" class="close text-brand" aria-label="Remove" @click.prevent="removeProduct(product)">
 					<i class="fas fa-minus-square"></i>
@@ -95,6 +95,7 @@
   
   import BuyOptionsModal from '~/components/BuyOptionsModal'
   import { gadgetBuyErrorText, cartAfterPartialDelivery } from '~/utils/gadgetErrors'
+  import gadgetImageUrl from '~/utils/gadgetImage'
 
   export default {
      props: ['afitPrice'],
@@ -179,6 +180,9 @@
 	  
 	},
     methods: {
+      gadgetIcon (product) {
+        return gadgetImageUrl(product.image, (this.$config || {}).appVersion)
+      },
 	  	  /**
        * Formats numbers with commas and dots.
        *
