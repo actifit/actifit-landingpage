@@ -60,10 +60,48 @@ describe('pages/signup: back to the challenge (#208)', () => {
   it('shows the way back only after the account exists', () => {
     const src = require('fs').readFileSync(require('path').join(__dirname, '../../../pages/signup.vue'), 'utf8')
     const created = src.indexOf('<div v-if="accountCreated" class="text-left mt-3">')
-    const back = src.indexOf('v-if="returnPath" :to="loginPath"')
+    const back = src.indexOf('<button v-if="returnPath" type="button"')
     const failed = src.indexOf('error_account_creation')
     expect(created).toBeGreaterThan(0)
     expect(back).toBeGreaterThan(created)
     expect(back).toBeLessThan(failed)
+  })
+})
+
+describe('Phase 1: a visitor from an ad (?promo=)', () => {
+  const src = require('fs').readFileSync(require('path').join(__dirname, '../../../pages/arena/_id.vue'), 'utf8')
+
+  it('reads a well-formed promo code from the link and carries it into signup', () => {
+    expect(C.promoCode.call({ $route: { query: { promo: 'hs_meta_jan' } } })).toBe('hs_meta_jan')
+    expect(C.promoCode.call({ $route: { query: { promo: '<x>' } } })).toBe('')
+    expect(C.promoCode.call({ $route: { query: {} } })).toBe('')
+    expect(C.signupPath.call({ inviteId: 'def_hold_strong', invitedBy: '', promoCode: 'hs_meta_jan' }))
+      .toBe('/signup?promo=hs_meta_jan&redirect=%2Farena%2Fdef_hold_strong')
+  })
+
+  it('with a code, the free signup is the main button and login the secondary link', () => {
+    expect(src).toMatch(/<template v-if="promoCode">\s*<nuxt-link :to="signupPath" no-prefetch class="arena-participate__cta">\s*\{\{ \$t\('Arena_Join_Free'\) \}\}/)
+    expect(src).toMatch(/<a href="#" @click.prevent="openLogin" class="arena-participate__signup">\{\{ \$t\('Arena_Have_Account'\) \}\}<\/a>/)
+  })
+
+  it('joining sends nothing to Meta from the browser (the server reports campaign joins)', () => {
+    expect(src).not.toMatch(/JoinChallenge|\$pixel/)
+  })
+
+  it('back from signup (?join=1) brings the Join button into view, and never joins by itself', () => {
+    expect(src).toMatch(/this\.\$route\.query\.join === '1' && this\.isLoggedIn && this\.joinable && !this\.joined/)
+    const mounted = src.slice(src.indexOf('async mounted ()'), src.indexOf('methods: {', src.indexOf('async mounted ()')))
+    expect(mounted).not.toContain('joinChallenge(')
+  })
+})
+
+describe('Phase 1: signup opened from a free link', () => {
+  const src = require('fs').readFileSync(require('path').join(__dirname, '../../../pages/signup.vue'), 'utf8')
+  it('leads with the free account and hides the fee card', () => {
+    expect(S.freeSignup.call({ $route: { query: { promo: 'hs_meta_jan' } } })).toBe(true)
+    expect(S.freeSignup.call({ $route: { query: { promo: '<x>' } } })).toBe(false)
+    expect(S.freeSignup.call({ $route: { query: {} } })).toBe(false)
+    expect(src).toContain("$t(freeSignup ? 'signup.free_headline' : 'signup.headline')")
+    expect(src).toContain('<div class="card signup-fee-card mb-3" v-if="!freeSignup">')
   })
 })

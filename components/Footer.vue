@@ -18,7 +18,7 @@
 
       <div slot="message">
         {{ $t('cookies_notice') }}
-        <router-link to="privacy-policy">{{ $t('More_Info') }}</router-link>
+        <router-link to="/privacy-policy">{{ $t('More_Info') }}</router-link>
       </div>
 
       <div slot="acceptContent">
@@ -95,6 +95,8 @@ export default {
     },
 
     handleCookieAccepted() {
+      // the Meta pixel loads only once cookies are accepted (plugins/metaPixel.js)
+      if (this.$pixel) this.$pixel.consent();
       this.cookieBannerStatus = 'accept';
       this.cookieBannerVisible = false;
       this.teardownCookieBannerObserver();

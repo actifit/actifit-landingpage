@@ -264,16 +264,25 @@
 
               <!-- Not joined, and the challenge is still open/active -->
               <template v-else-if="joinable">
-                <button v-if="isLoggedIn" type="button" class="arena-participate__cta arena-participate__btn" :disabled="acting" @click="joinChallenge">
+                <button v-if="isLoggedIn" ref="joinBtn" type="button" class="arena-participate__cta arena-participate__btn" :disabled="acting" @click="joinChallenge">
                   <i class="fas fa-bolt" aria-hidden="true"></i>
                   {{ acting ? joinLabel + '…' : joinLabel }}
                 </button>
                 <template v-else>
                   <p v-if="invitedBy" class="arena-participate__invited"><i class="fas fa-user-friends" aria-hidden="true"></i> {{ $t('Arena_Invited_By', { user: '\u2068@' + invitedBy + '\u2069' }) }}</p>
-                  <a href="#" @click.prevent="openLogin" class="arena-participate__cta">
-                    {{ $t('Arena_Login_To_Join') }} <i class="fas fa-arrow-right" aria-hidden="true"></i>
-                  </a>
-                  <nuxt-link :to="signupPath" no-prefetch class="arena-participate__signup">{{ $t('Arena_Invite_Signup') }}</nuxt-link>
+                  <!-- from an ad (?promo=): a free account is the main way in -->
+                  <template v-if="promoCode">
+                    <nuxt-link :to="signupPath" no-prefetch class="arena-participate__cta">
+                      {{ $t('Arena_Join_Free') }} <i class="fas fa-arrow-right" aria-hidden="true"></i>
+                    </nuxt-link>
+                    <a href="#" @click.prevent="openLogin" class="arena-participate__signup">{{ $t('Arena_Have_Account') }}</a>
+                  </template>
+                  <template v-else>
+                    <a href="#" @click.prevent="openLogin" class="arena-participate__cta">
+                      {{ $t('Arena_Login_To_Join') }} <i class="fas fa-arrow-right" aria-hidden="true"></i>
+                    </a>
+                    <nuxt-link :to="signupPath" no-prefetch class="arena-participate__signup">{{ $t('Arena_Invite_Signup') }}</nuxt-link>
+                  </template>
                 </template>
               </template>
               <!-- closed & not joined: no CTA, except for an invited visitor, who can still sign up with the referrer -->
@@ -329,7 +338,7 @@
   import ArenaSpotlightShare from '~/components/ArenaSpotlightShare'
   import { pendingSpotlightWinner } from '~/utils/arenaSpotlight'
   import ArenaInvite from '~/components/ArenaInvite'
-  import { cleanReferrer, inviteSignupPath, buildInviteUrl, rememberReferrer } from '~/utils/arenaInvite'
+  import { cleanReferrer, cleanPromo, inviteSignupPath, buildInviteUrl, rememberReferrer } from '~/utils/arenaInvite'
 
   export default {
     mixins: [arenaClock],
@@ -472,8 +481,12 @@
       invitedBy () {
         return cleanReferrer(this.$route && this.$route.query && this.$route.query.referrer)
       },
+      // a campaign promo code from an ad's link (?promo=): the free signup is the main way in
+      promoCode () {
+        return cleanPromo(this.$route && this.$route.query && this.$route.query.promo)
+      },
       signupPath () {
-        return inviteSignupPath(this.inviteId, this.invitedBy)
+        return inviteSignupPath(this.inviteId, this.invitedBy, this.promoCode)
       },
       cat () {
         return catalogFor(this.ch)
@@ -711,6 +724,14 @@
       if (this.isLoggedIn) this.loadAfitBalance()
       if (this.isLoggedIn && this.isRoutine) this.loadCheckinStatus()
       this.loadSpotlight()
+      // back from signup (?join=1): bring the Join button into view; joining stays a tap
+      if (this.$route.query.join === '1' && this.isLoggedIn && this.joinable && !this.joined) {
+        this.$nextTick(() => {
+          const btn = this.$refs.joinBtn
+          if (btn && btn.scrollIntoView) btn.scrollIntoView({ behavior: 'smooth', block: 'center' })
+          if (btn && btn.focus) btn.focus({ preventScroll: true })
+        })
+      }
     },
     methods: {
       // Only a settled round can have a Spotlight draw, and only a logged-in winner
