@@ -62,7 +62,7 @@ describe('plugins/metaPixel.js', () => {
   it('sees any sign of a session or key, HiveAuth leftovers too (and assumes one when storage cannot be read)', () => {
     expect(hasSession()).toBe(false)
     expect(SESSION_KEYS).toEqual(expect.arrayContaining(['access_token', 'actiToken', 'std_login', 'acti_posting_key',
-      'acti_blurt_posting_key', 'hiveauth_has_token', 'key']))
+      'acti_blurt_posting_key', 'hiveauth_has_token', 'key', '3s_access_token']))
     for (const key of SESSION_KEYS) {
       localStorage.clear()
       localStorage.setItem(key, 'x')
@@ -185,6 +185,27 @@ describe('plugins/metaPixel.js', () => {
     listen.mockRestore()
   })
 
+  it('consent withdrawn in another tab, or a page restored from the back/forward cache after a login, reloads without it', () => {
+    localStorage.setItem(CONSENT_KEY, 'accept')
+    const listen = jest.spyOn(window, 'addEventListener')
+    withLocation({}, (loc) => {
+      install()
+      const handler = (type) => listen.mock.calls.filter((c) => c[0] === type).pop()[1]
+      localStorage.removeItem(CONSENT_KEY)
+      handler('storage')()
+      expect(loc.reload).toHaveBeenCalledTimes(1)
+      localStorage.setItem(CONSENT_KEY, 'accept')
+      handler('pageshow')({ persisted: false }) // a normal load: nothing to do
+      expect(loc.reload).toHaveBeenCalledTimes(1)
+      handler('pageshow')({ persisted: true })
+      expect(loc.reload).toHaveBeenCalledTimes(1) // restored, still logged out and consented
+      localStorage.setItem('access_token', 'jwt')
+      handler('pageshow')({ persisted: true })
+      expect(loc.reload).toHaveBeenCalledTimes(2)
+    })
+    listen.mockRestore()
+  })
+
   it('never uses an fbq some other script defined', () => {
     const other = jest.fn()
     window.fbq = other
@@ -226,6 +247,7 @@ describe('plugins/metaPixel.js', () => {
     expect(page).toContain('Only after you accept cookies, only while you are not logged in, and only on Arena challenge pages')
     expect(page).toContain('@click="withdrawCookieConsent"')
     expect(page).toContain('our server may still report a challenge you join within 30 days')
+    expect(page).toContain('about five weeks after the account was created')
   })
 })
 

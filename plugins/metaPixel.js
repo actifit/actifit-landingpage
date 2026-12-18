@@ -42,7 +42,7 @@ export function hasConsent (storage) {
 
 // session and key entries, including HiveAuth's (logout does not remove them all)
 export const SESSION_KEYS = ['access_token', 'actiToken', 'std_login', 'acti_posting_key', 'acti_blurt_posting_key',
-  'hiveauth_has_token', 'key']
+  'hiveauth_has_token', 'key', '3s_access_token']
 
 /** Any sign of a session or key in this browser (the pixel must not run next to it). */
 export function hasSession (storage) {
@@ -142,10 +142,13 @@ export default ({ app, store }, inject) => {
       if (mutation.type === 'steemconnect/login' && pixelLoaded()) window.location.reload()
     })
   }
-  // logged in from another tab (localStorage is shared): same, the reload does not load it again
-  window.addEventListener('storage', () => {
-    if (pixelLoaded() && hasSession()) window.location.reload()
-  })
+  // logged in or consent withdrawn in another tab (localStorage is shared), or this page came
+  // back from the back/forward cache after a login: reload, and the reload does not load it again
+  const recheck = () => {
+    if (pixelLoaded() && (hasSession() || !hasConsent())) window.location.reload()
+  }
+  window.addEventListener('storage', recheck)
+  window.addEventListener('pageshow', (e) => { if (e.persisted) recheck() })
   inject('pixel', {
     // the visitor just accepted cookies (the banner may store its choice after emitting it)
     consent: () => startHere(window.location.pathname, true),
