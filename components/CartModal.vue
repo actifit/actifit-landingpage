@@ -184,8 +184,8 @@
     methods: {
       // Each gadget in the cart against /productBuyCheck (sale window, stock, requirements, the
       // per-person limit), and the copies of one gadget against its max_per_user. Refuses with
-      // our own text (errorProceed is v-html, so the name is escaped); a failed lookup lets the
-      // buy go on (the buy route checks the same rules).
+      // our own text (errorProceed is v-html, so the name is escaped). The cart pays in HIVE
+      // before the buy call, so a lookup that fails also refuses (a refused order needs a refund).
       async cartBuyCheck () {
         const lines = new Map()
         for (const entry of this.cartEntries) {
@@ -757,7 +757,7 @@
 			let allowed;
 			this.checkingBuy = true;
 			try { allowed = await this.cartBuyCheck(); } finally { this.checkingBuy = false; }
-			if (!allowed) return;
+			if (!allowed) { this.buyInProgress = false; return; }
 			
 			//proceed with payment
 			//let chainLnk = await this.setProperNode ();
@@ -901,6 +901,8 @@
 					}else{
 						console.error(outcome);
 						this.errorProceed = this.$notifyPaymentNotConfirmed(res.id);
+						// the payment left: a second Proceed would pay again
+						this.buyHiveExpand = false;
 					}
 				}else{
 										
@@ -934,6 +936,8 @@
 					return await this.confirmCompletion(type, amount, res, attempt + 1, op_json);
 				}else{
 					this.errorProceed = this.$notifyPaymentNotConfirmed(res.id);
+					// the payment left: a second Proceed would pay again
+					this.buyHiveExpand = false;
 				}
 				//this.checkingFunds = false;
 			}

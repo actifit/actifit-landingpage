@@ -1911,10 +1911,8 @@ export default {
   methods: {
     // The server's purchase rules (sale window, stock, per-person limit, requirements), checked
     // before anything is signed or paid; for HIVE the transfer happens before the buy call, so
-    // a refusal there would need a manual refund. A failed lookup lets the buy go on: the buy
-    // route checks the same rules.
-    // strict (HIVE buys): a check that cannot run refuses, since a refused HIVE order needs
-    // a manual refund. An AFIT buy goes on: nothing is paid before the server's own rules.
+    // a refusal there would need a manual refund. strict (HIVE buys): a check that cannot run
+    // refuses too. An AFIT buy then goes on: nothing is paid before the server's own rules.
     async serverBuyCheck (strict) {
       if (this.product.type !== 'ingame' || !this.user) return true
       try {
