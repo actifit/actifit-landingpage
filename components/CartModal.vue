@@ -386,9 +386,10 @@
 			}
 		}
 	  },
-	  // a gift_pair gadget (Frosty Friend): a bought copy is shared with the friend named here
+	  // only gift_pair gadgets (Frosty Friend) in the cart: a bought copy is shared with the friend
+	  // named here. Mixed with other gadgets, the server would make the friend their beneficiary too.
 	  cartHasGiftPair(){
-		return this.cartEntries.some((p) => p && p.gift_pair === true);
+		return this.cartEntries.length > 0 && this.cartEntries.every((p) => p && p.gift_pair === true);
 	  },
 	  prodHasFriendBenefic(){
 		for (let i=0;i<this.cartEntries.length;i++){

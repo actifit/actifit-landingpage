@@ -359,7 +359,7 @@
 
             <div class="count-summary-item" v-if="prodHasFriendBenefic() || giftNeed().show">
               <span class="count-summary-label">{{ product.gift_pair === true ? $t('Gift_friend') : $t('Benef_friend') }}</span>
-              <small v-if="product.gift_pair === true && grabConsumableItem().status != 'active'" class="d-block">{{ $t(giftNeed().required ? 'Gift_friend_hint' : 'Gift_friend_hint_optional') }}</small>
+              <small v-if="product.gift_pair === true && (grabConsumableItem() || {}).status != 'active'" class="d-block">{{ $t(giftNeed().required ? 'Gift_friend_hint' : 'Gift_friend_hint_optional') }}</small>
               <span v-if="grabConsumableItem().status == 'active' && grabConsumableItem().benefic" class="ingame-status-value">
                 <i class="fas fa-user-friends"></i>
                 <a :href="'/' + grabConsumableItem().benefic" target="_blank" rel="noopener noreferrer">

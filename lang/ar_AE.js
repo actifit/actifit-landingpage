@@ -1712,7 +1712,7 @@ module.exports = {
   Badges_ready_many: "لديك {n} شارات جاهزة للمطالبة بها.",
   Badges_view_claim: "طالب الآن",
   Gift_friend: "شاركه مع صديق",
-  Gift_friend_hint: "يحصل صديقك على نسخته النشطة الخاصة.",
+  Gift_friend_hint: "يحصل صديقك على نسخته الخاصة.",
   Gift_friend_hint_optional: "للمشاركة، أدخل اسم صديق. اتركه فارغًا لتفعيل النسخة التي أُهديت إليك.",
   gift_friend_required: "أدخل اسم مستخدم Hive لصديق لمشاركة هذه الأداة معه.",
   gift_friend_invalid: "هذا لا يبدو اسم مستخدم Hive. تحقق من الكتابة.",

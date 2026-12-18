@@ -1713,7 +1713,7 @@ module.exports = {
   Badges_ready_many: "受け取れるバッジが {n} 個あります。",
   Badges_view_claim: "今すぐ受け取る",
   Gift_friend: "友だちとシェア",
-  Gift_friend_hint: "友だちにも有効なコピーが届きます。",
+  Gift_friend_hint: "友だちにもコピーが届きます。",
   Gift_friend_hint_optional: "シェアするには友だちを入力してください。もらったコピーを有効にするなら空欄のままにしてください。",
   gift_friend_required: "このガジェットをシェアする友だちのHiveユーザー名を入力してください。",
   gift_friend_invalid: "Hiveユーザー名ではないようです。つづりを確認してください。",

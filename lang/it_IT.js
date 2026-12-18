@@ -1714,7 +1714,7 @@ module.exports = {
   Badges_ready_many: "Hai {n} badge pronti da riscattare.",
   Badges_view_claim: "Riscatta ora",
   Gift_friend: "Condividi con un amico",
-  Gift_friend_hint: "Il tuo amico riceve una propria copia attiva.",
+  Gift_friend_hint: "Il tuo amico riceve una propria copia.",
   Gift_friend_hint_optional: "Per condividerlo, inserisci un amico. Lascia vuoto per attivare la copia che ti è stata regalata.",
   gift_friend_required: "Inserisci il nome utente Hive di un amico con cui condividere questo gadget.",
   gift_friend_invalid: "Non sembra un nome utente Hive. Controlla come è scritto.",

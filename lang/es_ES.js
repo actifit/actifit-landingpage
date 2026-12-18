@@ -1714,7 +1714,7 @@ module.exports = {
   Badges_ready_many: "Tienes {n} insignias listas para reclamar.",
   Badges_view_claim: "Reclamar ahora",
   Gift_friend: "Compartir con un amigo",
-  Gift_friend_hint: "Tu amigo recibe su propia copia activa.",
+  Gift_friend_hint: "Tu amigo recibe su propia copia.",
   Gift_friend_hint_optional: "Para compartirlo, escribe un amigo. Déjalo vacío para activar la copia que te regalaron.",
   gift_friend_required: "Escribe el usuario de Hive de un amigo para compartir este gadget.",
   gift_friend_invalid: "Eso no parece un usuario de Hive. Revisa cómo está escrito.",
