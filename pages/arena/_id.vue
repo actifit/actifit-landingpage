@@ -417,7 +417,6 @@
         notFound: false,
         currentRoundId: null, // set when this round is over and the series has a newer one
         acting: false,        // a join/leave broadcast is in flight
-        lastTrxId: '',        // the last join/leave broadcast's transaction id
         actionMsg: '',        // status line under the CTA
         localJoined: null,    // optimistic override after a join/leave (null = use server state)
         showLoginModal: false, // in-place login modal (opened from the join CTA)
@@ -918,12 +917,9 @@
         if (this.$keychainMissing && this.$keychainMissing()) return false
         this.acting = true
         this.actionMsg = ''
-        this.lastTrxId = ''
         try {
           const res = await this.$processTrxFunc('custom_json', this.arenaOp(op), false)
           if (res && res.success) {
-            const trx = res.trx || {}
-            this.lastTrxId = String(res.txID || trx.id || (trx.tx && trx.tx.id) || '')
             this.actionMsg = this.$t(pendingKey || 'Arena_Join_Pending')
             return true
           }
@@ -940,8 +936,6 @@
         if (!this.isLoggedIn || this.acting) return
         if (await this.broadcastArenaOp('join')) {
           this.localJoined = true
-          // Meta pixel (only with cookie consent); the transaction id lets a server event dedupe
-          if (this.$pixel) this.$pixel.trackCustom('JoinChallenge', { challenge_id: String(this.ch.id) }, this.lastTrxId || undefined)
           if (this.isRoutine) this.loadCheckinStatus()
         }
       },

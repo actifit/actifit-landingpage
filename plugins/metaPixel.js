@@ -1,28 +1,35 @@
 /**
- * Meta pixel (dataset "Actifit Website (actifit.io)").
+ * Meta pixel (dataset "Actifit Website (actifit.io)") — browser side, for ad visitors only.
  *
- * - Loads ONLY after the visitor accepted cookies in the banner (components/Footer.vue,
- *   vue-cookie-accept-decline keeps the choice in localStorage under CONSENT_KEY).
- * - Loads and fires ONLY on Arena challenge pages (/arena/<id>), where ad visitors land.
- *   Never on /auth (HiveSigner's access_token is in that URL), /signup (keys on screen),
- *   the wallet or any other page. A third-party script can read the page and its storage,
- *   so leaving the Arena while it is loaded is a full page load, which drops it.
- * - Meta's automatic collection (autoConfig: button text, form fields, advanced matching)
- *   and its own pushState PageViews are off: we send only the events below.
+ * A third-party script can read everything the page can, including localStorage, which the
+ * whole site shares (session token, a saved posting key). So the pixel runs only where there
+ * is nothing to read:
+ * - only after the visitor accepted cookies (components/Footer.vue, vue-cookie-accept-decline
+ *   keeps the choice in localStorage under CONSENT_KEY);
+ * - only for a visitor who is NOT logged in;
+ * - only on Arena challenge pages (/arena/<id>), where ad visitors land: never on /auth
+ *   (HiveSigner's token is in that URL), /signup (keys on screen) or any other page.
+ * Leaving the Arena, or logging in, while it is loaded is a full page load, which drops it.
+ * Meta's automatic collection (autoConfig: buttons, form fields) and its own pushState
+ * PageViews are off: it sends PageViews only.
  *
- * Events carry an event_id so the browser event and the server's Conversions API event for
- * the same action count once. CompleteRegistration happens on /signup, where the pixel
- * never runs: signup queues it (queueRegistration) and the challenge page it returns to
- * sends it. No personal data is sent from here.
+ * The funnel events (CompleteRegistration, JoinChallenge) are sent by actifit-bot's
+ * Conversions API, for campaign signups that accepted cookies (signup sends meta_consent and
+ * Meta's _fbp/_fbc cookies, see metaBrowserIds).
  */
+import { isChallengeId } from '~/utils/arenaInvite'
+
 export const PIXEL_ID = '1003110165851596'
 export const CONSENT_KEY = 'vue-cookie-accept-decline-myPanel1'
 export const PIXEL_SRC = 'https://connect.facebook.net/en_US/fbevents.js'
-export const PENDING_KEY = 'actifit_pixel_pending'
 
-/** The only pages the pixel may run on. */
+/** The only pages the pixel may run on: a well-formed challenge id under /arena/. */
 export function pixelRoute (path) {
-  return /^\/arena\/[^/?#]+\/?$/.test(String(path || '').split(/[?#]/)[0])
+  const m = /^\/arena\/([^/?#]+)\/?$/.exec(String(path || '').split(/[?#]/)[0])
+  if (!m) return false
+  let id
+  try { id = decodeURIComponent(m[1]) } catch (e) { return false }
+  return isChallengeId(id) && id !== 'create'
 }
 
 export function hasConsent (storage) {
@@ -30,6 +37,16 @@ export function hasConsent (storage) {
     return (storage || window.localStorage).getItem(CONSENT_KEY) === 'accept'
   } catch (e) {
     return false
+  }
+}
+
+/** Any sign of a session in this browser (the pixel must not run next to it). */
+export function hasSession (storage) {
+  try {
+    const s = storage || window.localStorage
+    return !!(s.getItem('access_token') || s.getItem('actiToken') || s.getItem('std_login') || s.getItem('acti_posting_key'))
+  } catch (e) {
+    return true
   }
 }
 
@@ -69,31 +86,10 @@ export function loadPixel (win = window, doc = document) {
   return true
 }
 
-/** Standard event (CompleteRegistration) or, with custom, a custom one (JoinChallenge). */
-export function trackPixel (name, params, eventId, custom, win = window) {
+export function trackPageView (win = window) {
   if (!pixelLoaded(win)) return false
-  const options = eventId ? { eventID: String(eventId) } : undefined
-  win.fbq(custom ? 'trackCustom' : 'track', name, params || {}, options)
+  win.fbq('track', 'PageView')
   return true
-}
-
-/** Signup (no pixel there) leaves CompleteRegistration for the challenge page to send. */
-export function queueRegistration (params, eventId, storage) {
-  try {
-    (storage || window.sessionStorage).setItem(PENDING_KEY, JSON.stringify({ params, eventId: String(eventId || '') }))
-  } catch (e) { /* no storage: the server-side event still counts it */ }
-}
-
-export function flushRegistration (storage, win = window) {
-  if (!pixelLoaded(win)) return false
-  let pending = null
-  try {
-    const s = storage || window.sessionStorage
-    pending = JSON.parse(s.getItem(PENDING_KEY) || 'null')
-    s.removeItem(PENDING_KEY)
-  } catch (e) { return false }
-  if (!pending || typeof pending !== 'object') return false
-  return trackPixel('CompleteRegistration', pending.params || {}, pending.eventId || undefined, false, win)
 }
 
 //Meta's _fbp/_fbc cookies (only there once the visitor accepted cookies and the pixel loaded)
@@ -107,37 +103,41 @@ export function metaBrowserIds (cookie) {
   return out
 }
 
-/** On an Arena page, with consent: load (once), then send anything signup queued. */
-function startHere (path, justAccepted) {
-  if (!(justAccepted || hasConsent()) || !pixelRoute(path)) return false
-  loadPixel()
-  flushRegistration()
-  return true
+/** Load here if allowed: consent (or just given), logged out, a challenge page. */
+export function startHere (path, justAccepted) {
+  if (!(justAccepted || hasConsent()) || hasSession() || !pixelRoute(path)) return false
+  return loadPixel()
 }
 
-export default ({ app }, inject) => {
+/** Leave this page by a full load (drops Meta's script); replace when the URL already moved (Back/Forward). */
+export function reloadTo (fullPath, loc = window.location) {
+  if (loc.pathname + loc.search + loc.hash === fullPath) loc.replace(fullPath)
+  else loc.assign(fullPath)
+}
+
+export default ({ app, store }, inject) => {
   startHere(window.location.pathname)
   app.router.beforeEach((to, from, next) => {
-    // leaving the Arena with Meta's script in the page: a full load leaves it behind
-    if (pixelLoaded() && !pixelRoute(to.path)) {
-      window.location.assign(to.fullPath)
-      return next(false)
-    }
+    // leaving the Arena with Meta's script in the page: a full load leaves it behind. The
+    // navigation is left pending (next(false) would push the old URL back on Back/Forward).
+    if (pixelLoaded() && !pixelRoute(to.path)) return reloadTo(to.fullPath)
     next()
   })
   let lastPath = window.location.pathname
   app.router.afterEach((to) => {
     if (to.path === lastPath) return
     lastPath = to.path
-    if (pixelLoaded()) trackPixel('PageView')
-    else startHere(to.path)
+    if (!trackPageView()) startHere(to.path)
   })
+  // logged in on this page (e.g. a login modal) while it is loaded: reload without it
+  if (store && typeof store.subscribe === 'function') {
+    store.subscribe((mutation) => {
+      if (mutation.type === 'steemconnect/login' && pixelLoaded()) window.location.reload()
+    })
+  }
   inject('pixel', {
-    // the visitor just accepted cookies (loads only on an Arena page)
-    // (the banner may store its choice after emitting the accept)
+    // the visitor just accepted cookies (the banner may store its choice after emitting it)
     consent: () => startHere(window.location.pathname, true),
-    track: (name, params, eventId) => trackPixel(name, params, eventId, false),
-    trackCustom: (name, params, eventId) => trackPixel(name, params, eventId, true),
-    queueRegistration: (params, eventId) => queueRegistration(params, eventId)
+    loaded: () => pixelLoaded()
   })
 }

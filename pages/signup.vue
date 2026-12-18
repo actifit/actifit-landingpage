@@ -791,13 +791,6 @@ export default {
         this.checkingFunds = false;
         this.accountCreated = true;
         this.resultReturned = true;
-        //Meta pixel: never on this page (keys on screen), so the challenge page sends it, with
-        //cookie consent only; the promo code, never the name or email; the server's event id,
-        //so the server-side event for this signup counts once
-        if (this.quote.fields.promo_code && this.$pixel) {
-          this.$pixel.queueRegistration({ content_name: 'promo_signup', promo_code: this.quote.fields.promo_code },
-            out.event_id || this.quote.memo);
-        }
         return;
       }
       //payment not seen yet, or a passing server problem: check again shortly
@@ -842,16 +835,22 @@ export default {
       const postingKey = this.privatePostKey;
       const login = () => this.signedChallengeLogin(this.quote.fields.new_account, 'posting', (message) =>
         Signature.signBufferSha256(hash.sha256(message), postingKey).toHex());
+      const ok = (json) => !!(json && json.success && json.token && json.userdata);
       let json = await login();
-      //an account made seconds ago may not have reached every node yet: one more try
-      if (!(json && json.success && json.token && json.userdata)) {
-        await this.waitBeforeRetry();
+      //an account made seconds ago may not have reached every node yet: one more try, quietly
+      if (!ok(json)) {
         this.error_proceeding = false;
         this.error_msg = '';
+        this.login_in_progress = true;
+        await this.waitBeforeRetry();
+        if (this._isDestroyed) return;
         json = await login();
       }
-      if (!json || !json.success || !json.token || !json.userdata) {
-        this.failLogin(this.$t('signup_account_settling'));
+      if (this._isDestroyed) return;
+      if (!ok(json)) {
+        //a connection or service problem keeps its own message; a refused login is the new account settling
+        const own = this.error_msg && this.error_msg !== this.$t('login_error') ? this.error_msg : '';
+        this.failLogin(own || this.$t('signup_account_settling'));
         return;
       }
       this.startPostingSession(json, postingKey);

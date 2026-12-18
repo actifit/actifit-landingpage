@@ -476,14 +476,13 @@ describe('Phase 1: free signups from an ad', () => {
 
   test('a promo submit carries a fresh reCAPTCHA token for the server to check', async () => {
     global.fetch = answers({ enabled: true, reason: 'quoted', memo: 'signup:aaaaaaaaaaaaaaaaaaaaaaaa' }, { accountCreated: true, reason: 'created', event_id: 'evt-1' })
-    const vm = makeVm({ promo_code_chkbx: true, promo_code_val: 'hs_meta_jan', $recaptcha: jest.fn().mockResolvedValue('tok-1'), $pixel: { queueRegistration: jest.fn() } })
+    const vm = makeVm({ promo_code_chkbx: true, promo_code_val: 'hs_meta_jan', $recaptcha: jest.fn().mockResolvedValue('tok-1') })
     await vm.checkFunds()
     const body = sentBody(global.fetch.mock.calls[1])
     expect(body).toMatchObject({ promo_code: 'hs_meta_jan', captcha_token: 'tok-1' })
     // no cookie consent: the server is not told to send its Meta event
     expect(body.meta_consent).toBeUndefined()
-    // Meta pixel (never on this page): queued for the challenge page, code + server event id only
-    expect(vm.$pixel.queueRegistration).toHaveBeenCalledWith({ content_name: 'promo_signup', promo_code: 'hs_meta_jan' }, 'evt-1')
+    expect(vm.accountCreated).toBe(true)
   })
 
   test('with cookie consent the server may send its Meta event, matched by the browser ids', async () => {
@@ -535,13 +534,19 @@ describe('Phase 1: free signups from an ad', () => {
     expect(vm.quote).toBe(null) // the form unlocks (e.g. to pay instead)
   })
 
-  test('a paid signup sends no captcha token and fires no pixel event', async () => {
+  test('a paid signup sends no captcha token and no Meta consent', async () => {
     global.fetch = answers(QUOTED, { accountCreated: true, reason: 'created' })
-    const vm = makeVm({ $recaptcha: jest.fn().mockResolvedValue('tok'), $pixel: { queueRegistration: jest.fn() } })
-    await vm.getQuote()
-    await vm.checkFunds()
-    expect(sentBody(global.fetch.mock.calls[1]).captcha_token).toBeUndefined()
-    expect(vm.$pixel.queueRegistration).not.toHaveBeenCalled()
+    localStorage.setItem('vue-cookie-accept-decline-myPanel1', 'accept')
+    try {
+      const vm = makeVm({ $recaptcha: jest.fn().mockResolvedValue('tok') })
+      await vm.getQuote()
+      await vm.checkFunds()
+      const body = sentBody(global.fetch.mock.calls[1])
+      expect(body.captcha_token).toBeUndefined()
+      expect(body.meta_consent).toBeUndefined() // a paid signup is no ad campaign
+    } finally {
+      localStorage.clear()
+    }
   })
 
   test('back to the challenge: logs in with the new posting key (only a signature leaves) and asks to join', async () => {
@@ -575,13 +580,53 @@ describe('Phase 1: free signups from an ad', () => {
       signedChallengeLogin: jest.fn(async () => null)
     })
     vm.failLogin = (msg) => { vm.error_proceeding = true; vm.login_in_progress = false; vm.error_msg = msg }
-    await vm.continueToChallenge()
+    const pending = vm.continueToChallenge()
+    await Promise.resolve()
+    await pending
     expect(vm.signedChallengeLogin).toHaveBeenCalledTimes(2)
     expect(vm.waitBeforeRetry).toHaveBeenCalledTimes(1)
     expect(router.push).not.toHaveBeenCalled()
     expect(vm.startPostingSession).not.toHaveBeenCalled()
     expect(vm.error_msg).toBe('signup_account_settling')
     expect(vm.login_in_progress).toBe(false)
+  })
+
+  test('the first failure stays quiet and the button stays busy during the retry', async () => {
+    let busyDuringWait, msgDuringWait
+    const vm = makeVm({
+      returnPath: '/arena/hold-strong', privatePostKey: KEYS.posting, quote: { fields: { new_account: 'newbie' } },
+      login_in_progress: false, $router: { push: jest.fn() }, startPostingSession: jest.fn(),
+      waitBeforeRetry: jest.fn(async () => { busyDuringWait = vm.login_in_progress; msgDuringWait = vm.error_msg }),
+      signedChallengeLogin: jest.fn(async () => { vm.failLogin('login_error'); return null })
+    })
+    vm.failLogin = (msg) => { vm.error_proceeding = true; vm.login_in_progress = false; vm.error_msg = msg }
+    await vm.continueToChallenge()
+    expect(busyDuringWait).toBe(true)
+    expect(msgDuringWait).toBe('')
+    expect(vm.error_msg).toBe('signup_account_settling')
+  })
+
+  test('a connection problem keeps its own message; leaving the page stops it', async () => {
+    const vm = makeVm({
+      returnPath: '/arena/hold-strong', privatePostKey: KEYS.posting, quote: { fields: { new_account: 'newbie' } },
+      login_in_progress: false, $router: { push: jest.fn() }, startPostingSession: jest.fn(),
+      waitBeforeRetry: jest.fn(async () => {}),
+      signedChallengeLogin: jest.fn(async () => { vm.failLogin('login_connection_problem'); return null })
+    })
+    vm.failLogin = (msg) => { vm.error_proceeding = true; vm.login_in_progress = false; vm.error_msg = msg }
+    await vm.continueToChallenge()
+    expect(vm.error_msg).toBe('login_connection_problem')
+
+    const gone = makeVm({
+      returnPath: '/arena/hold-strong', privatePostKey: KEYS.posting, quote: { fields: { new_account: 'newbie' } },
+      login_in_progress: false, $router: { push: jest.fn() }, startPostingSession: jest.fn(), failLogin: jest.fn(),
+      waitBeforeRetry: jest.fn(async () => { gone._isDestroyed = true }),
+      signedChallengeLogin: jest.fn().mockResolvedValueOnce(null).mockResolvedValueOnce({ success: true, token: 't', userdata: { name: 'newbie' } })
+    })
+    await gone.continueToChallenge()
+    expect(gone.signedChallengeLogin).toHaveBeenCalledTimes(1)
+    expect(gone.startPostingSession).not.toHaveBeenCalled()
+    expect(gone.$router.push).not.toHaveBeenCalled()
   })
 
   test('the retry succeeds: logged in and back to the challenge', async () => {

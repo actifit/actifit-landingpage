@@ -18,7 +18,7 @@
 
       <div slot="message">
         {{ $t('cookies_notice') }}
-        <router-link to="privacy-policy">{{ $t('More_Info') }}</router-link>
+        <router-link to="/privacy-policy">{{ $t('More_Info') }}</router-link>
       </div>
 
       <div slot="acceptContent">

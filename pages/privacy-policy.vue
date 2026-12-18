@@ -123,7 +123,7 @@
 			</li>
 			<li>
 				<p><strong>Meta Pixel</strong></p>
-				<p>Only after you accept cookies, and only on Arena challenge pages, our website loads the Meta Pixel from Meta Platforms. It measures how visitors who came from our ads use the site, for example whether they created a free account or joined a challenge, so that we can see which ads work. Meta may receive your browser's details (such as your IP address and browser type) and the challenge pages you visit. When you create a free account from an ad and have accepted cookies, our server also tells Meta that an account was created (with the campaign code and your browser's details, never your name, email address or keys). If you do not accept cookies, none of this happens.</p>
+				<p>Only after you accept cookies, only while you are not logged in, and only on Arena challenge pages, our website loads the Meta Pixel from Meta Platforms, so that we can see which of our ads bring visitors. Meta may receive your browser's details (such as your IP address and browser type) and the challenge pages you visit. When you create a free account from one of our ads and have accepted cookies, our server also tells Meta that an account was created and when that account joins a challenge (with the campaign code, the challenge and your browser's details, never your name, email address or keys). If you do not accept cookies, none of this happens.</p>
 				<p><button type="button" class="btn btn-sm btn-outline-secondary" @click="withdrawCookieConsent">{{ $t('withdraw_cookie_consent') }}</button> <span v-if="consentWithdrawn" class="small" role="status">{{ $t('cookie_consent_withdrawn') }}</span></p>
 				<p>For more information on the privacy practices of Meta, please visit the Meta Privacy Policy: <a href="https://www.facebook.com/privacy/policy/">https://www.facebook.com/privacy/policy/</a></p>
 			</li>
@@ -169,6 +169,9 @@ export default {
   data() {
     return { consentWithdrawn: false }
   },
+  beforeDestroy() {
+    clearTimeout(this.reloadTimer)
+  },
   methods: {
     // clears the cookie banner's choice (it asks again) and drops Meta's cookies; a full load
     // leaves any pixel script behind
@@ -179,7 +182,7 @@ export default {
         document.cookie = name + '=; Max-Age=0; path=/; domain=.' + window.location.hostname.replace(/^www\./, '')
       }
       this.consentWithdrawn = true
-      setTimeout(() => window.location.reload(), 1500)
+      this.reloadTimer = setTimeout(() => window.location.reload(), 1500)
     }
   },
   head() {

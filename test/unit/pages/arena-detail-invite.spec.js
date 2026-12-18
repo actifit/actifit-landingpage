@@ -70,7 +70,6 @@ describe('pages/signup: back to the challenge (#208)', () => {
 
 describe('Phase 1: a visitor from an ad (?promo=)', () => {
   const src = require('fs').readFileSync(require('path').join(__dirname, '../../../pages/arena/_id.vue'), 'utf8')
-  const M = DetailPage.methods
 
   it('reads a well-formed promo code from the link and carries it into signup', () => {
     expect(C.promoCode.call({ $route: { query: { promo: 'hs_meta_jan' } } })).toBe('hs_meta_jan')
@@ -85,24 +84,8 @@ describe('Phase 1: a visitor from an ad (?promo=)', () => {
     expect(src).toMatch(/<a href="#" @click.prevent="openLogin" class="arena-participate__signup">\{\{ \$t\('Arena_Have_Account'\) \}\}<\/a>/)
   })
 
-  it('a successful join fires JoinChallenge with the transaction id; a failed one fires nothing', async () => {
-    const vm = {
-      isLoggedIn: true, acting: false, isRoutine: false, ch: { id: 'def_hold_strong@2027-01-04' }, myUsername: 'newbie',
-      $t: (k) => k, $pixel: { trackCustom: jest.fn() },
-      $processTrxFunc: jest.fn().mockResolvedValue({ success: true, trx: { id: 'trx123' } })
-    }
-    vm.arenaOp = M.arenaOp.bind(vm)
-    vm.broadcastArenaOp = M.broadcastArenaOp.bind(vm)
-    await M.joinChallenge.call(vm)
-    expect(vm.localJoined).toBe(true)
-    expect(vm.$pixel.trackCustom).toHaveBeenCalledWith('JoinChallenge', { challenge_id: 'def_hold_strong@2027-01-04' }, 'trx123')
-
-    vm.$pixel.trackCustom.mockClear()
-    vm.localJoined = false
-    vm.$processTrxFunc.mockResolvedValue({ success: false })
-    await M.joinChallenge.call(vm)
-    expect(vm.localJoined).toBe(false)
-    expect(vm.$pixel.trackCustom).not.toHaveBeenCalled()
+  it('joining sends nothing to Meta from the browser (the server reports campaign joins)', () => {
+    expect(src).not.toMatch(/JoinChallenge|\$pixel/)
   })
 
   it('back from signup (?join=1) brings the Join button into view, and never joins by itself', () => {
