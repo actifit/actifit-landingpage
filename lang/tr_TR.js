@@ -1220,6 +1220,8 @@ module.exports = {
   event_limited: 'Sınırlı',
   event_until: '{date} tarihine kadar',
   max_per_user_label: 'Kişi başı en fazla',
+  gadget_gift_pair_note: 'Hediye: Satın aldığın bir kopyayı etkinleştirdiğinde, adını yazdığın arkadaşın da kendi kopyasını alır',
+  gadget_grants_badge: 'Sınırlı {name} rozetiyle birlikte gelir',
   gadget_buy_not_started: 'Bu ürün henüz satışta değil.',
   gadget_buy_max_per_user: 'Bu üründen alabileceğin en fazla sayıya zaten sahipsin.',
   gadget_buy_check_failed: 'Bu satın alma şu anda kontrol edilemedi. Lütfen tekrar dene.',

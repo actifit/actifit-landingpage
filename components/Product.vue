@@ -212,6 +212,11 @@
               </div>
 
             </div>
+            <!-- what the holiday gadgets come with, worded as on Android -->
+            <ul class="product-notes" v-if="product.gift_pair === true || product.grants_badge">
+              <li v-if="product.gift_pair === true"><span aria-hidden="true">🎁</span> {{ $t('gadget_gift_pair_note') }}</li>
+              <li v-if="product.grants_badge"><span aria-hidden="true">🏅</span> {{ $t('gadget_grants_badge', { name: product.name }) }}</li>
+            </ul>
           </div>
 
           <div class="card-section">
@@ -837,6 +842,19 @@
   display: grid;
   grid-template-columns: 1fr 1fr;
   gap: 10px;
+}
+
+.product-notes {
+  list-style: none;
+  margin: 12px 0 0;
+  padding: 0;
+  display: grid;
+  gap: 6px;
+}
+
+.product-notes li {
+  font-weight: 600;
+  color: #263138;
 }
 
 .info-tile {
@@ -1545,6 +1563,7 @@ html.dark-mode .field-label {
 }
 
 html.dark-mode .detail-text,
+html.dark-mode .product-notes li,
 html.dark-mode .boost-item,
 html.dark-mode .requirement-item,
 html.dark-mode .detail-pill,

@@ -1220,6 +1220,8 @@ module.exports = {
   event_limited: 'सीमित',
   event_until: '{date} तक',
   max_per_user_label: 'प्रति व्यक्ति अधिकतम',
+  gadget_gift_pair_note: 'उपहार: जब आप खरीदी हुई कॉपी सक्रिय करते हैं, तो आपके बताए दोस्त को अपनी कॉपी मिलती है',
+  gadget_grants_badge: 'सीमित {name} बैज के साथ आता है',
   gadget_buy_not_started: 'यह आइटम अभी बिक्री के लिए उपलब्ध नहीं है।',
   gadget_buy_max_per_user: 'आपके पास इस आइटम की अधिकतम संख्या पहले से है।',
   gadget_buy_check_failed: 'हम अभी इस खरीद की जाँच नहीं कर सके। कृपया फिर से कोशिश करें।',

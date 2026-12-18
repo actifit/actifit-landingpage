@@ -1219,6 +1219,8 @@ module.exports = {
   event_limited: 'Limitado',
   event_until: 'até {date}',
   max_per_user_label: 'Máx. por pessoa',
+  gadget_gift_pair_note: 'Presente: ao ativar uma cópia que compraste, o amigo que indicares recebe a sua própria cópia',
+  gadget_grants_badge: 'Inclui o distintivo limitado {name}',
   gadget_buy_not_started: 'Este artigo ainda não está à venda.',
   gadget_buy_max_per_user: 'Já tem o máximo permitido deste artigo.',
   gadget_buy_check_failed: 'Não foi possível verificar esta compra agora. Tente novamente.',
