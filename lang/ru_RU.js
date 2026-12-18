@@ -1220,6 +1220,8 @@ module.exports = {
   event_limited: 'Ограничено',
   event_until: 'до {date}',
   max_per_user_label: 'Макс. на человека',
+  gadget_gift_pair_note: 'Подарок: когда вы активируете купленную копию, указанный друг получает свою копию',
+  gadget_grants_badge: 'В комплекте лимитированный значок {name}',
   gadget_buy_not_started: 'Этот предмет ещё не продаётся.',
   gadget_buy_max_per_user: 'У вас уже максимальное количество этого предмета.',
   gadget_buy_check_failed: 'Сейчас не удалось проверить покупку. Попробуйте ещё раз.',

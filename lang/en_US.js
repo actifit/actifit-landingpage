@@ -1204,6 +1204,8 @@ module.exports = {
   event_limited: 'Limited',
   event_until: 'until {date}',
   max_per_user_label: 'Max per person',
+  gadget_gift_pair_note: 'Gift: when you activate a copy you bought, the friend you name gets their own copy',
+  gadget_grants_badge: 'Comes with the limited {name} badge',
   gadget_buy_not_started: 'This item is not on sale yet.',
   gadget_buy_max_per_user: 'You already have the most of this item one person can buy.',
   gadget_buy_check_failed: 'We could not check this purchase right now. Please try again.',

@@ -1215,6 +1215,8 @@ module.exports = {
   event_limited: 'محدود',
   event_until: 'حتى {date}',
   max_per_user_label: 'الحد الأقصى لكل شخص',
+  gadget_gift_pair_note: 'هدية: عند تفعيل نسخة اشتريتها، يحصل الصديق الذي تكتب اسمه على نسخته الخاصة',
+  gadget_grants_badge: 'يأتي مع شارة {name} المحدودة',
   gadget_buy_not_started: 'هذا العنصر غير معروض للبيع بعد.',
   gadget_buy_max_per_user: 'لديك بالفعل الحد الأقصى المسموح به من هذا العنصر.',
   gadget_buy_check_failed: 'تعذر التحقق من عملية الشراء الآن. يرجى المحاولة مرة أخرى.',
