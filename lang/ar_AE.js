@@ -575,6 +575,8 @@ module.exports = {
     buy_text: '<div class="w-100 p-2">يمكنك شراء وإرسال STEEM باستخدام أي من المنصات التالية</div><div class="w-30 p-3"><a href="https://bittrex.com/" >Bittrex</a></div><div class="w-70 p-3"><a href="https://www.binance.com/" >Binance</a></div><div class="w-30 p-3"><a href="https://poloniex.com/" >Poloniex</a></div><div class="w-70 p-3"><a href="https://www.huobi.com/" >Huobi</a></div><div class="w-100 p-2">أو تحقق من أي من المنصات الأخرى المدرجة في <a href="https://coinmarketcap.com/currencies/steem/#markets">Coinmarketcap</a></div>',
     signup_completion: 'انقر أدناه لتنزيل تطبيق أكتيفيت والبدء في الكسب.<br/> <a href="https://links.actifit.io/android" ><img src="img/google-play.png"></a> <a href="https://links.actifit.io/ios" ><img src="img/app-store.png"></a>',
     download_keys_backup: 'تنزيل نسخة احتياطية من المفاتيح',
+    free_headline: "أنشئ حسابك المجاني في Actifit",
+    free_sub: "مجاني عبر رابط دعوتك · بدون دفع · حوالي دقيقة",
     hero_sub: 'رسوم لمرة واحدة · بدون اشتراك · رموز AFIT تُضاف فوراً',
     fee_card_title: 'ما الذي يشمله الـ 2$',
     fee_card_item1: 'يُفعِّل حسابك في Actifit بشكل دائم',

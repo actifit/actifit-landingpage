@@ -575,6 +575,8 @@ module.exports = {
     buy_text: '<div class="w-100 p-2">Vous pouvez acheter et envoyer des STEEM en utilisant l\'une des plateformes d\'échange suivantes</div><div class="w-30 p-3"><a href="https://bittrex.com/" >Bittrex</a></div><div class="w-70 p-3"><a href="https://www.binance.com/" >Binance</a></div><div class="w-30 p-3"><a href="https://poloniex.com/" >Poloniex</a></div><div class="w-70 p-3"><a href="https://www.huobi.com/" >Huobi</a></div><div class="w-100 p-2">Ou consultez l\'une des autres plateformes d\'échange listées sur <a href="https://coinmarketcap.com/currencies/steem/#markets">Coinmarketcap</a></div>',
     signup_completion: 'Cliquez ci-dessous pour télécharger l\'application Actifit et commencer à gagner.<br/> <a href="https://links.actifit.io/android" ><img src="img/google-play.png"></a> <a href="https://links.actifit.io/ios" ><img src="img/app-store.png"></a>',
     download_keys_backup: 'Télécharger la sauvegarde des clés',
+    free_headline: "Créez votre compte Actifit gratuit",
+    free_sub: "Gratuit avec votre lien d'invitation · Aucun paiement · Environ une minute",
     hero_sub: 'Frais uniques · Sans abonnement · Tokens AFIT crédités instantanément',
     fee_card_title: 'Ce que couvrent vos 2$',
     fee_card_item1: 'Active votre compte Actifit de façon permanente',

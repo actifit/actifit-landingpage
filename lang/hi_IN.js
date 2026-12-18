@@ -580,6 +580,8 @@ module.exports = {
     buy_text: '<div class="w-100 p-2">आप निम्नलिखित में से किसी भी एक्सचेंज का उपयोग करके स्टीम खरीद और भेज सकते हैं</div><div class="w-30 p-3"><a href="https://bittrex.com/" >बिट्ट्रेक्स</a></div><div class="w-70 p-3"><a href="https://www.binance.com/" >बिनेंस</a></div><div class="w-30 p-3"><a href="https://poloniex.com/" >पोलोनिक्स</a></div><div class="w-70 p-3"><a href="https://www.huobi.com/" >हुओबी</a></div><div class="w-100 p-2">या <a href="https://coinmarketcap.com/currencies/steem/#markets">कॉइनमार्केटकैप</a> पर सूचीबद्ध किसी अन्य एक्सचेंज को देखें</div>',
     signup_completion: 'एक्टिफिट ऐप डाउनलोड करने और कमाई शुरू करने के लिए नीचे क्लिक करें।<br/> <a href="https://links.actifit.io/android" ><img src="img/google-play.png"></a> <a href="https://links.actifit.io/ios" ><img src="img/app-store.png"></a>',
     download_keys_backup: 'कुंजी बैकअप डाउनलोड करें',
+    free_headline: "अपना मुफ़्त Actifit खाता बनाएं",
+    free_sub: "आपके आमंत्रण लिंक से मुफ़्त · कोई भुगतान नहीं · लगभग एक मिनट",
     hero_sub: 'एकमुश्त शुल्क · कोई सदस्यता नहीं · AFIT टोकन तुरंत जमा',
     fee_card_title: 'आपके $2 में क्या शामिल है',
     fee_card_item1: 'आपका Actifit खाता स्थायी रूप से सक्रिय करता है',

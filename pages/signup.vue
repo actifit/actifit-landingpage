@@ -7,8 +7,9 @@
 
         <!-- Hero -->
         <div class="signup-hero text-center mb-4">
-          <h1 class="signup-headline">{{ $t('signup.headline') }}</h1>
-          <p class="signup-sub">{{ $t('signup.hero_sub') }}</p>
+          <!-- from an ad's free link (?promo=): no fee to explain -->
+          <h1 class="signup-headline">{{ $t(freeSignup ? 'signup.free_headline' : 'signup.headline') }}</h1>
+          <p class="signup-sub">{{ $t(freeSignup ? 'signup.free_sub' : 'signup.hero_sub') }}</p>
           <p class="signup-social-proof"><i class="fas fa-users text-brand mr-1"></i>{{ $t('signup.social_proof') }}</p>
         </div>
 
@@ -106,8 +107,8 @@
               <div class="card-body">
                 <div class="alert alert-warning py-2" role="alert" v-if="recaptchaUnavailable">{{ $t('captcha_unavailable') }}</div>
 
-                <!-- Fee explanation micro-card -->
-                <div class="card signup-fee-card mb-3">
+                <!-- Fee explanation micro-card (not for a free link) -->
+                <div class="card signup-fee-card mb-3" v-if="!freeSignup">
                   <div class="card-body py-3">
                     <h6 class="card-title mb-2 text-brand">{{ $t('signup.fee_card_title') }}</h6>
                     <ul class="mb-2 pl-4">
@@ -388,7 +389,7 @@ import { VueReCaptcha } from 'vue-recaptcha-v3'
 import { mapGetters } from 'vuex'
 import Vue from 'vue'
 import { SIGNUP_AVAILABLE } from '~/utils/sessionActions'
-import { arenaReturnPath, rememberedReferrer, forgetReferrer } from '~/utils/arenaInvite'
+import { arenaReturnPath, rememberedReferrer, forgetReferrer, cleanPromo } from '~/utils/arenaInvite'
 import { Signature, hash } from '@hiveio/hive-js/lib/auth/ecc'
 import signedChallengeLogin from '~/mixins/signedChallengeLogin'
 
@@ -471,6 +472,10 @@ export default {
       return 1;
     },
     //the challenge an Arena invite came from (?redirect=/arena/<id>); nothing else is honoured
+    //opened from a free link (an ad's ?promo=): the page leads with the free account, not the fee
+    freeSignup() {
+      return !!cleanPromo(this.$route && this.$route.query && this.$route.query.promo);
+    },
     returnPath() {
       return arenaReturnPath(this.$route.query.redirect);
     },

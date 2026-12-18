@@ -580,6 +580,8 @@ module.exports = {
     buy_text: '<div class="w-100 p-2">Ви можете купити та надіслати STEEM, використовуючи будь-яку з наступних бірж</div><div class="w-30 p-3"><a href="https://bittrex.com/" >Bittrex</a></div><div class="w-70 p-3"><a href="https://www.binance.com/" >Binance</a></div><div class="w-30 p-3"><a href="https://poloniex.com/" >Poloniex</a></div><div class="w-70 p-3"><a href="https://www.huobi.com/" >Huobi</a></div><div class="w-100 p-2">Або перевірте будь-яку іншу біржу, зазначену на <a href="https://coinmarketcap.com/currencies/steem/#markets">Coinmarketcap</a></div>',
     signup_completion: 'Натисніть нижче, щоб завантажити додаток Actifit і почати заробляти.<br/> <a href="https://links.actifit.io/android" ><img src="img/google-play.png"></a> <a href="https://links.actifit.io/ios" ><img src="img/app-store.png"></a>',
     download_keys_backup: 'Завантажити резервну копію ключів',
+    free_headline: "Створіть безкоштовний акаунт Actifit",
+    free_sub: "Безкоштовно за вашим посиланням-запрошенням · Без оплати · Близько хвилини",
     hero_sub: 'Одноразова плата · Без підписки · Токени AFIT зараховуються миттєво',
     fee_card_title: 'Що включають ваші $2',
     fee_card_item1: 'Назавжди активує ваш обліковий запис Actifit',

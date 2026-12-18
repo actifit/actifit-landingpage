@@ -580,6 +580,8 @@ module.exports = {
     buy_text: '<div class="w-100 p-2">以下のいずれかの取引所を使用してSTEEMを購入・送信できます</div><div class="w-30 p-3"><a href="https://bittrex.com/" >Bittrex</a></div><div class="w-70 p-3"><a href="https://www.binance.com/" >Binance</a></div><div class="w-30 p-3"><a href="https://poloniex.com/" >Poloniex</a></div><div class="w-70 p-3"><a href="https://www.huobi.com/" >Huobi</a></div><div class="w-100 p-2">または、<a href="https://coinmarketcap.com/currencies/steem/#markets">Coinmarketcap</a>に掲載されている他の取引所をチェックしてください</div>',
     signup_completion: '下のボタンをクリックしてActifitアプリをダウンロードし、稼ぎ始めましょう。<br/> <a href="https://links.actifit.io/android" ><img src="img/google-play.png"></a> <a href="https://links.actifit.io/ios" ><img src="img/app-store.png"></a>',
     download_keys_backup: 'キーのバックアップをダウンロード',
+    free_headline: "無料のActifitアカウントを作成",
+    free_sub: "招待リンクで無料 · 支払い不要 · 約1分",
     hero_sub: '一回限りの料金 · サブスクリプションなし · AFITトークンを即座に付与',
     fee_card_title: '$2で何がカバーされますか',
     fee_card_item1: 'Actifitアカウントを永続的に有効化します',

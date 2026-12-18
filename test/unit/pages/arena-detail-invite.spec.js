@@ -111,3 +111,14 @@ describe('Phase 1: a visitor from an ad (?promo=)', () => {
     expect(mounted).not.toContain('joinChallenge(')
   })
 })
+
+describe('Phase 1: signup opened from a free link', () => {
+  const src = require('fs').readFileSync(require('path').join(__dirname, '../../../pages/signup.vue'), 'utf8')
+  it('leads with the free account and hides the fee card', () => {
+    expect(S.freeSignup.call({ $route: { query: { promo: 'hs_meta_jan' } } })).toBe(true)
+    expect(S.freeSignup.call({ $route: { query: { promo: '<x>' } } })).toBe(false)
+    expect(S.freeSignup.call({ $route: { query: {} } })).toBe(false)
+    expect(src).toContain("$t(freeSignup ? 'signup.free_headline' : 'signup.headline')")
+    expect(src).toContain('<div class="card signup-fee-card mb-3" v-if="!freeSignup">')
+  })
+})

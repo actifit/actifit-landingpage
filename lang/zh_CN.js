@@ -581,6 +581,8 @@ module.exports = {
     buy_text: '<div class="w-100 p-2">您可以使用以下任何交易所购买和发送STEEM</div><div class="w-30 p-3"><a href="https://bittrex.com/">Bittrex</a></div><div class="w-70 p-3"><a href="https://www.binance.com/">Binance</a></div><div class="w-30 p-3"><a href="https://poloniex.com/">Poloniex</a></div><div class="w-70 p-3"><a href="https://www.huobi.com/">Huobi</a></div><div class="w-100 p-2">或者查看<a href="https://coinmarketcap.com/currencies/steem/#markets">Coinmarketcap</a>上列出的任何其他交易所</div>',
     signup_completion: '点击下方下载Actifit应用并开始赚钱。<br/><a href="https://links.actifit.io/android"><img src="img/google-play.png"></a> <a href="https://links.actifit.io/ios"><img src="img/app-store.png"></a>',
     download_keys_backup: '下载密钥备份',
+    free_headline: "创建免费的 Actifit 账户",
+    free_sub: "通过邀请链接免费 · 无需付款 · 约一分钟",
     hero_sub: '一次性费用 · 无需订阅 · AFIT代币即时到账',
     fee_card_title: '您的2美元包含什么',
     fee_card_item1: '永久激活您的Actifit账户',

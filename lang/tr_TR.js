@@ -580,6 +580,8 @@ module.exports = {
     buy_text: '<div class="w-100 p-2">Aşağıdaki borsalardan herhangi birini kullanarak STEEM satın alabilir ve gönderebilirsiniz</div><div class="w-30 p-3"><a href="https://bittrex.com/" >Bittrex</a></div><div class="w-70 p-3"><a href="https://www.binance.com/" >Binance</a></div><div class="w-30 p-3"><a href="https://poloniex.com/" >Poloniex</a></div><div class="w-70 p-3"><a href="https://www.huobi.com/" >Huobi</a></div><div class="w-100 p-2">Veya <a href="https://coinmarketcap.com/currencies/steem/#markets">Coinmarketcap</a>\'te listelenen diğer borsalardan herhangi birini kontrol edin</div>',
     signup_completion: 'Actifit uygulamasını indirmek ve kazanmaya başlamak için aşağıya tıklayın.<br/> <a href="https://links.actifit.io/android" ><img src="img/google-play.png"></a> <a href="https://links.actifit.io/ios" ><img src="img/app-store.png"></a>',
     download_keys_backup: 'Anahtar Yedeğini İndir',
+    free_headline: "Ücretsiz Actifit hesabını oluştur",
+    free_sub: "Davet bağlantınla ücretsiz · Ödeme yok · Yaklaşık bir dakika",
     hero_sub: 'Tek seferlik ücret · Abonelik yok · AFIT tokenları anında yatırılır',
     fee_card_title: '2 dolarlık ödemeniz ne kapsıyor',
     fee_card_item1: 'Actifit hesabınızı kalıcı olarak etkinleştirir',
