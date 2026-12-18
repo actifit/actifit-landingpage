@@ -121,6 +121,11 @@
 				<p>Google Analytics is a web analytics service offered by Google that tracks and reports website traffic. Google uses the data collected to track and monitor the use of our Service. This data is shared with other Google services. Google may use the collected data to contextualize and personalize the ads of its own advertising network.</p>
 				<p>For more information on the privacy practices of Google, please visit the Google Privacy & Terms web page: <a href="https://policies.google.com/privacy?hl=en">https://policies.google.com/privacy?hl=en</a></p>
 			</li>
+			<li>
+				<p><strong>Meta Pixel</strong></p>
+				<p>Only after you accept cookies, our website loads the Meta Pixel from Meta Platforms. It measures how visitors who came from our ads use the site, for example whether they created an account or joined a challenge, so that we can see which ads work. Meta may receive your browser's details (such as your IP address and browser type) and the pages you visit on our site. We do not send your name, email address or keys. If you do not accept cookies, the Meta Pixel is not loaded.</p>
+				<p>For more information on the privacy practices of Meta, please visit the Meta Privacy Policy: <a href="https://www.facebook.com/privacy/policy/">https://www.facebook.com/privacy/policy/</a></p>
+			</li>
 		</ul>
 
 

@@ -199,6 +199,8 @@ module.exports = {
   Arena_Invite_Text: "Actifitの「{title}」チャレンジに一緒に参加しよう！",
   Arena_Invited_By: "{user}さんがあなたをこのチャレンジに招待しました",
   Arena_Invite_Signup: "Actifitは初めてですか？アカウントを作成",
+  Arena_Join_Free: "無料で参加 – アカウントを作成",
+  Arena_Have_Account: "Actifitのアカウントをお持ちですか？ログイン",
   Arena_Invite_Back: "ログインしてチャレンジに参加",
   Arena_Spotlight_Title: "アリーナ・スポットライトに選ばれました！",
   Arena_Spotlight_Body: "48時間以内にActifitから短いスレッドを投稿すると、Actifitの投票を受け取れます。トレーニングについて本当のことを書きましょう。どうだったか、ひとことでも。",

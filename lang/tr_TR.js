@@ -199,6 +199,8 @@ module.exports = {
   Arena_Invite_Text: "Actifit'teki \"{title}\" meydan okumasında bana katıl!",
   Arena_Invited_By: "{user} seni bu meydan okumaya davet etti",
   Arena_Invite_Signup: "Actifit'te yeni misin? Hesap oluştur",
+  Arena_Join_Free: "Ücretsiz katıl – hesabını oluştur",
+  Arena_Have_Account: "Zaten Actifit'te misin? Giriş yap",
   Arena_Invite_Back: "Giriş yap ve meydan okumaya katıl",
   Arena_Spotlight_Title: "Arena Spotlight'ta seçildin!",
   Arena_Spotlight_Body: "Actifit'in oyunu almak için 48 saat içinde Actifit'ten kısa bir thread paylaş. Antrenmanın hakkında gerçek bir şeyler yaz — nasıl geçtiğine dair birkaç kelime.",

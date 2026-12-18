@@ -199,6 +199,8 @@ module.exports = {
   Arena_Invite_Text: "和我一起参加 Actifit 上的“{title}”挑战！",
   Arena_Invited_By: "{user} 邀请你参加这个挑战",
   Arena_Invite_Signup: "第一次使用 Actifit？创建账户",
+  Arena_Join_Free: "免费加入 – 创建账户",
+  Arena_Have_Account: "已有 Actifit 账户？登录",
   Arena_Invite_Back: "登录并加入挑战",
   Arena_Spotlight_Title: "你被选入竞技场聚光灯！",
   Arena_Spotlight_Body: "在48小时内通过 Actifit 发布一条简短的帖子，即可获得 Actifit 的投票。写一些关于你训练的真实内容——简单说说进展如何。",

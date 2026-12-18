@@ -1,5 +1,5 @@
 import {
-  REFERRER_KEY, REFERRER_TTL_MS, rememberReferrer, rememberedReferrer, forgetReferrer, INVITE_CHANNELS, isChallengeId, cleanReferrer, buildInviteUrl, arenaReturnPath, inviteSignupPath
+  REFERRER_KEY, REFERRER_TTL_MS, rememberReferrer, rememberedReferrer, forgetReferrer, INVITE_CHANNELS, isChallengeId, cleanReferrer, buildInviteUrl, arenaReturnPath, inviteSignupPath, cleanPromo
 } from '~/utils/arenaInvite'
 
 describe('arenaInvite', () => {
@@ -75,6 +75,15 @@ describe('arenaInvite', () => {
     it('keeps the referrer and the way back', () => {
       expect(inviteSignupPath('hold-strong@2026-01-04', 'mcfarhat')).toBe('/signup?referrer=mcfarhat&redirect=%2Farena%2Fhold-strong%402026-01-04')
       expect(arenaReturnPath(decodeURIComponent('%2Farena%2Fhold-strong%402026-01-04'))).toBe('/arena/hold-strong@2026-01-04')
+    })
+    it('carries a campaign promo code (an ad link), and drops a malformed one', () => {
+      expect(inviteSignupPath('hold-strong', '', 'hs_meta_jan')).toBe('/signup?promo=hs_meta_jan&redirect=%2Farena%2Fhold-strong')
+      expect(inviteSignupPath('hold-strong', 'bob', 'hs_meta_jan')).toBe('/signup?referrer=bob&promo=hs_meta_jan&redirect=%2Farena%2Fhold-strong')
+      expect(inviteSignupPath('hold-strong', '', 'x&admin=1')).toBe('/signup?redirect=%2Farena%2Fhold-strong')
+      expect(inviteSignupPath('a/b', '', 'hs_meta_jan')).toBe('/signup?promo=hs_meta_jan')
+      expect(cleanPromo(' FREE-1 ')).toBe('FREE-1')
+      expect(cleanPromo('a'.repeat(65))).toBe('')
+      expect(cleanPromo(['x'])).toBe('')
     })
     it('drops a malformed referrer, and the way back for a bad id', () => {
       expect(inviteSignupPath('hold-strong', 'x&y')).toBe('/signup?redirect=%2Farena%2Fhold-strong')

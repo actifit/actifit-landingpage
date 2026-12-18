@@ -469,3 +469,71 @@ describe('review round 3 fix', () => {
     expect(vm.paymentSent).toBe(false)
   })
 })
+
+describe('Phase 1: free signups from an ad', () => {
+  const realFetch = global.fetch
+  afterEach(() => { global.fetch = realFetch })
+
+  test('a promo submit carries a fresh reCAPTCHA token for the server to check', async () => {
+    global.fetch = answers({ enabled: true, reason: 'quoted', memo: 'signup:aaaaaaaaaaaaaaaaaaaaaaaa' }, { accountCreated: true, reason: 'created', event_id: 'evt-1' })
+    const vm = makeVm({ promo_code_chkbx: true, promo_code_val: 'hs_meta_jan', $recaptcha: jest.fn().mockResolvedValue('tok-1'), $pixel: { track: jest.fn() } })
+    await vm.checkFunds()
+    expect(sentBody(global.fetch.mock.calls[1])).toMatchObject({ promo_code: 'hs_meta_jan', captcha_token: 'tok-1' })
+    // Meta pixel: the code and the server's event id, never the name or email
+    expect(vm.$pixel.track).toHaveBeenCalledWith('CompleteRegistration', { content_name: 'promo_signup', promo_code: 'hs_meta_jan' }, 'evt-1')
+  })
+
+  test('no reCAPTCHA available: an empty token (the server refuses), shown as a captcha problem', async () => {
+    global.fetch = answers({ enabled: true, reason: 'quoted', memo: 'signup:aaaaaaaaaaaaaaaaaaaaaaaa' }, { accountCreated: false, reason: 'captcha_failed', retryable: false })
+    const vm = makeVm({ promo_code_chkbx: true, promo_code_val: 'hs_meta_jan' })
+    await vm.checkFunds()
+    expect(sentBody(global.fetch.mock.calls[1]).captcha_token).toBe('')
+    expect(vm.error_msg).toBe('captcha_invalid')
+  })
+
+  test('a paid signup sends no captcha token and fires no pixel event', async () => {
+    global.fetch = answers(QUOTED, { accountCreated: true, reason: 'created' })
+    const vm = makeVm({ $recaptcha: jest.fn().mockResolvedValue('tok'), $pixel: { track: jest.fn() } })
+    await vm.getQuote()
+    await vm.checkFunds()
+    expect(sentBody(global.fetch.mock.calls[1]).captcha_token).toBeUndefined()
+    expect(vm.$pixel.track).not.toHaveBeenCalled()
+  })
+
+  test('back to the challenge: logs in with the new posting key (only a signature leaves) and asks to join', async () => {
+    const router = { push: jest.fn() }
+    const vm = makeVm({
+      returnPath: '/arena/hold-strong',
+      privatePostKey: KEYS.posting,
+      quote: { fields: { new_account: 'newbie' } },
+      login_in_progress: false,
+      $router: router,
+      startPostingSession: jest.fn(),
+      failLogin: jest.fn(),
+      signedChallengeLogin: jest.fn(async (user, method, sign) => {
+        expect(user).toBe('newbie')
+        expect(method).toBe('posting')
+        expect(sign('msg')).toMatch(/^[0-9a-f]{130}$/)
+        return { success: true, token: 't', userdata: { name: 'newbie' } }
+      })
+    })
+    await vm.continueToChallenge()
+    expect(vm.startPostingSession).toHaveBeenCalledWith({ success: true, token: 't', userdata: { name: 'newbie' } }, KEYS.posting)
+    expect(router.push).toHaveBeenCalledWith('/arena/hold-strong?join=1')
+  })
+
+  test('a failed login stays on the page with the error (and the login link)', async () => {
+    const router = { push: jest.fn() }
+    const vm = makeVm({
+      returnPath: '/arena/hold-strong', privatePostKey: KEYS.posting, quote: { fields: { new_account: 'newbie' } },
+      login_in_progress: false, $router: router, startPostingSession: jest.fn(),
+      signedChallengeLogin: jest.fn(async () => null)
+    })
+    vm.failLogin = (msg) => { vm.error_proceeding = true; vm.login_in_progress = false; vm.error_msg = msg }
+    await vm.continueToChallenge()
+    expect(router.push).not.toHaveBeenCalled()
+    expect(vm.startPostingSession).not.toHaveBeenCalled()
+    expect(vm.error_msg).toBe('login_error')
+    expect(vm.login_in_progress).toBe(false)
+  })
+})

@@ -199,6 +199,8 @@ module.exports = {
   Arena_Invite_Text: "Actifit पर \"{title}\" चैलेंज में मेरे साथ जुड़ें!",
   Arena_Invited_By: "{user} ने आपको इस चैलेंज में आमंत्रित किया है",
   Arena_Invite_Signup: "Actifit पर नए हैं? खाता बनाएं",
+  Arena_Join_Free: "मुफ़्त में जुड़ें – अपना खाता बनाएं",
+  Arena_Have_Account: "पहले से Actifit पर हैं? लॉग इन करें",
   Arena_Invite_Back: "लॉग इन करें और चैलेंज में शामिल हों",
   Arena_Spotlight_Title: "आपको एरीना स्पॉटलाइट में चुना गया है!",
   Arena_Spotlight_Body: "Actifit का वोट पाने के लिए 48 घंटों के भीतर Actifit से एक छोटा थ्रेड पोस्ट करें। अपनी ट्रेनिंग के बारे में कुछ सच्चा लिखें — कुछ शब्द कि वह कैसी रही।",

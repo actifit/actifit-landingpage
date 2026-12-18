@@ -60,10 +60,54 @@ describe('pages/signup: back to the challenge (#208)', () => {
   it('shows the way back only after the account exists', () => {
     const src = require('fs').readFileSync(require('path').join(__dirname, '../../../pages/signup.vue'), 'utf8')
     const created = src.indexOf('<div v-if="accountCreated" class="text-left mt-3">')
-    const back = src.indexOf('v-if="returnPath" :to="loginPath"')
+    const back = src.indexOf('<button v-if="returnPath" type="button"')
     const failed = src.indexOf('error_account_creation')
     expect(created).toBeGreaterThan(0)
     expect(back).toBeGreaterThan(created)
     expect(back).toBeLessThan(failed)
+  })
+})
+
+describe('Phase 1: a visitor from an ad (?promo=)', () => {
+  const src = require('fs').readFileSync(require('path').join(__dirname, '../../../pages/arena/_id.vue'), 'utf8')
+  const M = DetailPage.methods
+
+  it('reads a well-formed promo code from the link and carries it into signup', () => {
+    expect(C.promoCode.call({ $route: { query: { promo: 'hs_meta_jan' } } })).toBe('hs_meta_jan')
+    expect(C.promoCode.call({ $route: { query: { promo: '<x>' } } })).toBe('')
+    expect(C.promoCode.call({ $route: { query: {} } })).toBe('')
+    expect(C.signupPath.call({ inviteId: 'def_hold_strong', invitedBy: '', promoCode: 'hs_meta_jan' }))
+      .toBe('/signup?promo=hs_meta_jan&redirect=%2Farena%2Fdef_hold_strong')
+  })
+
+  it('with a code, the free signup is the main button and login the secondary link', () => {
+    expect(src).toMatch(/<template v-if="promoCode">\s*<nuxt-link :to="signupPath" no-prefetch class="arena-participate__cta">\s*\{\{ \$t\('Arena_Join_Free'\) \}\}/)
+    expect(src).toMatch(/<a href="#" @click.prevent="openLogin" class="arena-participate__signup">\{\{ \$t\('Arena_Have_Account'\) \}\}<\/a>/)
+  })
+
+  it('a successful join fires JoinChallenge with the transaction id; a failed one fires nothing', async () => {
+    const vm = {
+      isLoggedIn: true, acting: false, isRoutine: false, ch: { id: 'def_hold_strong@2027-01-04' }, myUsername: 'newbie',
+      $t: (k) => k, $pixel: { trackCustom: jest.fn() },
+      $processTrxFunc: jest.fn().mockResolvedValue({ success: true, trx: { id: 'trx123' } })
+    }
+    vm.arenaOp = M.arenaOp.bind(vm)
+    vm.broadcastArenaOp = M.broadcastArenaOp.bind(vm)
+    await M.joinChallenge.call(vm)
+    expect(vm.localJoined).toBe(true)
+    expect(vm.$pixel.trackCustom).toHaveBeenCalledWith('JoinChallenge', { challenge_id: 'def_hold_strong@2027-01-04' }, 'trx123')
+
+    vm.$pixel.trackCustom.mockClear()
+    vm.localJoined = false
+    vm.$processTrxFunc.mockResolvedValue({ success: false })
+    await M.joinChallenge.call(vm)
+    expect(vm.localJoined).toBe(false)
+    expect(vm.$pixel.trackCustom).not.toHaveBeenCalled()
+  })
+
+  it('back from signup (?join=1) brings the Join button into view, and never joins by itself', () => {
+    expect(src).toMatch(/this\.\$route\.query\.join === '1' && this\.isLoggedIn && this\.joinable && !this\.joined/)
+    const mounted = src.slice(src.indexOf('async mounted ()'), src.indexOf('methods: {', src.indexOf('async mounted ()')))
+    expect(mounted).not.toContain('joinChallenge(')
   })
 })

@@ -199,6 +199,8 @@ module.exports = {
   Arena_Invite_Text: "Unisciti a me nella sfida \"{title}\" su Actifit!",
   Arena_Invited_By: "{user} ti ha invitato a questa sfida",
   Arena_Invite_Signup: "Nuovo su Actifit? Crea un account",
+  Arena_Join_Free: "Partecipa gratis: crea il tuo account",
+  Arena_Have_Account: "Sei già su Actifit? Accedi",
   Arena_Invite_Back: "Accedi e partecipa alla sfida",
   Arena_Spotlight_Title: "Sei stato estratto nello Spotlight dell'Arena!",
   Arena_Spotlight_Body: "Pubblica un breve thread da Actifit entro 48 ore per ricevere il voto di Actifit. Scrivi qualcosa di vero sul tuo allenamento: due parole su com'è andata.",

@@ -44,6 +44,12 @@ export function cleanReferrer (raw) {
   return isHiveName(name) ? name : ''
 }
 
+// a signup promo code as the bot accepts it (signup_with_keys.js PROMO_RE), else ''
+export function cleanPromo (raw) {
+  const code = typeof raw === 'string' ? raw.trim() : ''
+  return /^[A-Za-z0-9_-]{1,64}$/.test(code) ? code : ''
+}
+
 /**
  * The invite link for a challenge, shared by `sharer` over `channel` (copy, x,
  * whatsapp, telegram, facebook, native, android, ios). '' when either the id or
@@ -71,11 +77,17 @@ export function arenaReturnPath (raw) {
   return isChallengeId(id) ? '/arena/' + id : ''
 }
 
-/** The signup link offered to an invited visitor: keeps the referrer and the way back. */
-export function inviteSignupPath (challengeId, referrer) {
-  if (!isChallengeId(challengeId)) return '/signup'
+/**
+ * The signup link offered to an invited visitor: keeps the referrer, the campaign promo code
+ * (an ad's link to the challenge) and the way back.
+ */
+export function inviteSignupPath (challengeId, referrer, promo) {
+  const code = cleanPromo(promo)
+  const promoPart = code ? 'promo=' + encodeURIComponent(code) : ''
+  if (!isChallengeId(challengeId)) return '/signup' + (promoPart ? '?' + promoPart : '')
   const ref = cleanReferrer(referrer)
-  return '/signup?' + (ref ? 'referrer=' + ref + '&' : '') + 'redirect=' + encodeURIComponent('/arena/' + challengeId)
+  return '/signup?' + (ref ? 'referrer=' + ref + '&' : '') + (promoPart ? promoPart + '&' : '') +
+    'redirect=' + encodeURIComponent('/arena/' + challengeId)
 }
 
 // The referrer of the last invite this browser opened, kept for 30 days so a visitor

@@ -250,10 +250,14 @@
                         <i class="fas fa-download mr-1"></i>{{ $t('signup.download_keys_backup') }}
                       </button>
                       <div v-html="$t('signup.signup_completion')" class="text-center"></div>
-                      <!-- invited to a challenge: back to it once the keys are saved (never automatic) -->
-                      <nuxt-link v-if="returnPath" :to="loginPath" class="btn btn-brand btn-lg w-100 mt-3">
+                      <!-- invited to a challenge: back to it, logged in with the new posting key, once
+                           the keys are saved (a click, never automatic) -->
+                      <button v-if="returnPath" type="button" class="btn btn-brand btn-lg w-100 mt-3"
+                        :disabled="login_in_progress" @click="continueToChallenge">
                         <i class="fas fa-trophy mr-1"></i>{{ $t('Arena_Invite_Back') }}
-                      </nuxt-link>
+                        <i class="fas fa-spin fa-spinner ml-1" v-if="login_in_progress"></i>
+                      </button>
+                      <nuxt-link v-if="returnPath && error_proceeding" :to="loginPath" class="d-block text-center mt-2">{{ $t('Login') }}</nuxt-link>
                     </div>
                     <div v-else>
                       <div class="alert alert-danger mt-3 text-left" v-html="$t('error_account_creation')"></div>
@@ -385,6 +389,8 @@ import { mapGetters } from 'vuex'
 import Vue from 'vue'
 import { SIGNUP_AVAILABLE } from '~/utils/sessionActions'
 import { arenaReturnPath, rememberedReferrer, forgetReferrer } from '~/utils/arenaInvite'
+import { Signature, hash } from '@hiveio/hive-js/lib/auth/ecc'
+import signedChallengeLogin from '~/mixins/signedChallengeLogin'
 
 // Signup is the only page that loads reCAPTCHA v3 (login dropped it in 1.14.32), and
 // it needs a token per account created, so the registration lives here and must stay
@@ -416,6 +422,8 @@ export default {
     NavbarBrand,
     Footer,
   },
+  // logs the new account in with the posting key made here, to go back to the challenge
+  mixins: [signedChallengeLogin],
   data() {
     return {
       signupAvailable: SIGNUP_AVAILABLE,
@@ -447,7 +455,10 @@ export default {
       promo_code_chkbx: false,
       promo_code_val: '',
       reg: /^(([^<>()\[\]\\.,;:\s@"]+(\.[^<>()\[\]\\.,;:\s@"]+)*)|(".+"))@((\[[0-9]{1,3}\.[0-9]{1,3}\.[0-9]{1,3}\.[0-9]{1,3}])|(([a-zA-Z\-0-9]+\.)+[a-zA-Z]{2,24}))$/,
-      usernameCheckTimer: null
+      usernameCheckTimer: null,
+      //signedChallengeLogin: logging the new account in to go back to the challenge
+      login_in_progress: false,
+      keep_loggedin_val: false
     }
   },
   computed: {
@@ -664,6 +675,7 @@ export default {
         invalid_username: 'choose_proper_username',
         invalid_email: 'invalid_email_format',
         promo_invalid: 'swk_promo_invalid',
+        captcha_failed: 'captcha_invalid',
         rate_limited: 'swk_rate_limited',
         payment_insufficient: 'swk_underpaid',
         payment_pending: 'swk_not_seen_yet',
@@ -742,7 +754,12 @@ export default {
       if (this._isDestroyed || !this.quote) return;
       let out;
       try {
-        out = await this.postSignup('signupWithKeys', Object.assign({}, this.quote.fields, { memo: this.quote.memo }));
+        const body = Object.assign({}, this.quote.fields, { memo: this.quote.memo });
+        //a promo (free) signup is checked against reCAPTCHA by the server: a token is single use,
+        //so each submit gets a fresh one
+        if (body.promo_code) body.captcha_token = await this.freshCaptchaToken();
+        if (this._isDestroyed) return;
+        out = await this.postSignup('signupWithKeys', body);
       } catch (err) {
         out = { reason: 'server_error', retryable: true };
       }
@@ -752,6 +769,12 @@ export default {
         this.checkingFunds = false;
         this.accountCreated = true;
         this.resultReturned = true;
+        //Meta pixel (only with cookie consent): the promo code, never the name or email; the
+        //event id is the server's, so a server-side event for this signup counts once
+        if (this.quote.fields.promo_code && this.$pixel) {
+          this.$pixel.track('CompleteRegistration', { content_name: 'promo_signup', promo_code: this.quote.fields.promo_code },
+            out.event_id || this.quote.memo);
+        }
         return;
       }
       //payment not seen yet, or a passing server problem: check again shortly
@@ -768,6 +791,37 @@ export default {
       //a promo signup that fails for good paid nothing: unlock the form so the user can change it
       if (out.reason === 'promo_invalid' || (this.promo_code_chkbx && !out.retryable)) { this.quote = null; this.paymentSent = false; }
       else if (!out.retryable) this.resultReturned = true;
+    },
+    //A new reCAPTCHA v3 token for the server to check, or '' (the server then refuses a promo signup).
+    async freshCaptchaToken() {
+      if (typeof this.$recaptcha !== 'function') return '';
+      let timer;
+      try {
+        const timeout = new Promise((resolve) => { timer = setTimeout(() => resolve(''), 15000); });
+        return (await Promise.race([this.$recaptcha('signup'), timeout])) || '';
+      } catch (err) {
+        return '';
+      } finally {
+        clearTimeout(timer);
+      }
+    },
+    //Back to the challenge the visitor came from, logged in with the posting key made on this page
+    //(it never leaves the browser: only a signature of the server's challenge is sent).
+    async continueToChallenge() {
+      if (this.login_in_progress || !this.returnPath || !this.privatePostKey) return;
+      this.error_proceeding = false;
+      this.error_msg = '';
+      this.login_in_progress = true;
+      const postingKey = this.privatePostKey;
+      const json = await this.signedChallengeLogin(this.quote.fields.new_account, 'posting', (message) =>
+        Signature.signBufferSha256(hash.sha256(message), postingKey).toHex());
+      if (!json || !json.success || !json.token || !json.userdata) {
+        if (!this.error_msg) this.failLogin(this.$t('login_error'));
+        return;
+      }
+      this.startPostingSession(json, postingKey);
+      this.login_in_progress = false;
+      this.$router.push(this.returnPath + '?join=1');
     },
     //Gets a reCAPTCHA v3 token and has the server check it. Returns true when signup may go on.
     async passSignupCaptcha() {
