@@ -164,6 +164,56 @@ describe('4. the client refuses to sign anything but our login message', () => {
   })
 })
 
+describe('the one-line login message (Hive Keychain Mobile)', () => {
+  const ONE_LINE = { ...GOOD, message: 'Log in to actifit.io | user: ' + USER + ' | nonce: ' + NONCE }
+  const signFn = jest.fn(() => 'ab'.repeat(65))
+  beforeEach(() => signFn.mockClear())
+
+  it('signs the one-line challenge exactly as sent', async () => {
+    global.fetch = jest.fn((url) => String(url).includes('loginChallenge')
+      ? reply(200, ONE_LINE)
+      : reply(200, { success: true, token: 't', userdata: { name: USER } }))
+    const vm = makeVm()
+
+    await vm.signedChallengeLogin(USER, 'posting', signFn)
+    expect(signFn).toHaveBeenCalledWith(ONE_LINE.message)
+  })
+
+  const hostile = [
+    ['a one-line message for a DIFFERENT user', 'Log in to actifit.io | user: victim | nonce: ' + NONCE],
+    ['a one-line message with text appended', 'Log in to actifit.io | user: ' + USER + ' | nonce: ' + NONCE + ' | and also this'],
+    ['a one-line message for another nonce', 'Log in to actifit.io | user: ' + USER + ' | nonce: ' + 'd'.repeat(64)],
+    ['the two formats mixed', 'Log in to actifit.io | user: ' + USER + '\nnonce: ' + NONCE]
+  ]
+  hostile.forEach(([label, message]) => {
+    it('refuses ' + label, async () => {
+      global.fetch = jest.fn(() => reply(200, { ...GOOD, message }))
+      const vm = makeVm()
+
+      await expect(vm.signedChallengeLogin(USER, 'posting', signFn)).resolves.toBeNull()
+      expect(signFn).not.toHaveBeenCalled()
+    })
+  })
+
+  // Keychain Mobile's bridge (src/components/bridge/index.tsx, sendMessage) builds this
+  // JavaScript and injects it into its signing WebView. It escapes backslashes and quotes,
+  // not line breaks, so a message with a line break is a syntax error and never signs.
+  const keychainMobileScript = (message) => {
+    const joined = [message, '5Kkey'].map((e) => e.replace(/\\/g, '\\\\').replace(/'/g, "\\'")).join("','")
+    return "returnValue = window.signBuffer('" + joined + "');"
+  }
+
+  it('the one-line message survives Keychain Mobile\'s bridge', () => {
+    // eslint-disable-next-line no-new-func
+    expect(() => new Function(keychainMobileScript(ONE_LINE.message))).not.toThrow()
+  })
+
+  it('the old multi-line message does not (the bug this format fixes)', () => {
+    // eslint-disable-next-line no-new-func
+    expect(() => new Function(keychainMobileScript(GOOD.message))).toThrow(SyntaxError)
+  })
+})
+
 describe('5. existing HiveAuth sessions keep their broadcasts working', () => {
   it('moves a legacy HAS token out of access_token', () => {
     localStorage.setItem('acti_login_method', 'hiveauth')

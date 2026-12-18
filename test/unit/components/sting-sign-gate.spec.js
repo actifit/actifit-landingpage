@@ -104,6 +104,8 @@ describe('isStingSignable - must REFUSE the login-challenge oracle', () => {
     const real = ['Log in to actifit.io', 'user: ' + USER,
       'nonce: ' + 'f3a9'.repeat(16)].join(String.fromCharCode(10))
     expect(isStingSignable(real, USER)).toBe(false)
+    // and the one-line format it issues now (Keychain Mobile cannot sign line breaks)
+    expect(isStingSignable('Log in to actifit.io | user: ' + USER + ' | nonce: ' + 'f3a9'.repeat(16), USER)).toBe(false)
     // and the shape that WOULD slip through, documented so the risk is visible
     expect(isStingSignable('"actifit-login","alice","9f3c","",1792836405', USER)).toBe(true)
   })
