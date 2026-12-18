@@ -226,7 +226,7 @@
 
 										<span class="sidebar-row-main">
 											<span class="sidebar-row-title">
-												<span class="sidebar-row-name">{{ product.name }}</span>
+												<span class="sidebar-row-name" :title="product.name">{{ product.name }}</span>
 												<span class="sidebar-row-level" :class="gadgetLevelClass(product.level)" v-if="product.level">{{ $t('level_short') }}{{ product.level }}</span>
 											</span>
 											<span class="sidebar-row-event" v-if="product.specialevent">{{ eventRowTag(product) }}</span>
