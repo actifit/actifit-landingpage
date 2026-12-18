@@ -1711,4 +1711,13 @@ module.exports = {
   Badges_ready_one: "Almaya hazır bir rozetin var.",
   Badges_ready_many: "Almaya hazır {n} rozetin var.",
   Badges_view_claim: "Şimdi al",
+  Gift_friend: "Bir arkadaşınla paylaş",
+  Gift_friend_hint: "Arkadaşın kendi aktif kopyasını alır.",
+  Gift_friend_hint_optional: "Paylaşmak için bir arkadaş gir. Sana hediye edilen kopyayı açmak için boş bırak.",
+  gift_friend_required: "Bu gadget'ı paylaşmak için bir arkadaşının Hive kullanıcı adını gir.",
+  gift_friend_invalid: "Bu bir Hive kullanıcı adına benzemiyor. Yazımı kontrol et.",
+  gift_cannot_regift: "Sana hediye edilen bir gadget tekrar hediye edilemez.",
+  gadget_already_active: "Bu gadget zaten aktif.",
+  gadget_max_active: "Aynı anda aktif olabilecek en fazla gadget'a sahipsin. Birinin bitmesini bekle.",
+  gift_shared: "_FRIEND_ de kendi kopyasını aldı.",
 }

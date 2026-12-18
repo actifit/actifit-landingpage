@@ -1712,4 +1712,13 @@ module.exports = {
   Badges_ready_one: "你有一枚徽章可以领取。",
   Badges_ready_many: "你有 {n} 枚徽章可以领取。",
   Badges_view_claim: "立即领取",
+  Gift_friend: "与好友分享",
+  Gift_friend_hint: "你的好友会获得一份自己的已激活副本。",
+  Gift_friend_hint_optional: "要分享，请输入好友。留空则激活别人送给你的副本。",
+  gift_friend_required: "请输入要分享此道具的好友的 Hive 用户名。",
+  gift_friend_invalid: "这看起来不像 Hive 用户名，请检查拼写。",
+  gift_cannot_regift: "别人送给你的道具不能再转送。",
+  gadget_already_active: "此道具已处于激活状态。",
+  gadget_max_active: "你同时激活的道具已达上限，请等待其中一个结束。",
+  gift_shared: "_FRIEND_ 也获得了自己的副本。",
 }

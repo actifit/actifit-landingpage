@@ -1713,4 +1713,13 @@ module.exports = {
   Badges_ready_one: "Masz odznakę gotową do odebrania.",
   Badges_ready_many: "Odznaki gotowe do odebrania: {n}.",
   Badges_view_claim: "Odbierz teraz",
+  Gift_friend: "Podziel się z przyjacielem",
+  Gift_friend_hint: "Twój przyjaciel dostaje własną aktywną kopię.",
+  Gift_friend_hint_optional: "Aby się podzielić, wpisz przyjaciela. Zostaw puste, aby włączyć kopię, którą dostałeś.",
+  gift_friend_required: "Wpisz nazwę użytkownika Hive przyjaciela, z którym chcesz się podzielić tym gadżetem.",
+  gift_friend_invalid: "To nie wygląda na nazwę użytkownika Hive. Sprawdź pisownię.",
+  gift_cannot_regift: "Gadżetu, który dostałeś w prezencie, nie można podarować dalej.",
+  gadget_already_active: "Ten gadżet jest już aktywny.",
+  gadget_max_active: "Masz już maksymalną liczbę aktywnych gadżetów. Poczekaj, aż któryś się skończy.",
+  gift_shared: "_FRIEND_ też dostał własną kopię.",
 }

@@ -357,16 +357,17 @@
               </span>
             </div>
 
-            <div class="count-summary-item" v-if="prodHasFriendBenefic()">
-              <span class="count-summary-label">{{ $t('Benef_friend') }}</span>
-              <span v-if="grabConsumableItem().status == 'active'" class="ingame-status-value">
+            <div class="count-summary-item" v-if="prodHasFriendBenefic() || giftNeed().show">
+              <span class="count-summary-label">{{ product.gift_pair === true ? $t('Gift_friend') : $t('Benef_friend') }}</span>
+              <small v-if="product.gift_pair === true && grabConsumableItem().status != 'active'" class="d-block">{{ $t(giftNeed().required ? 'Gift_friend_hint' : 'Gift_friend_hint_optional') }}</small>
+              <span v-if="grabConsumableItem().status == 'active' && grabConsumableItem().benefic" class="ingame-status-value">
                 <i class="fas fa-user-friends"></i>
                 <a :href="'/' + grabConsumableItem().benefic" target="_blank" rel="noopener noreferrer">
                   {{ grabConsumableItem().benefic }}
                 </a>
               </span>
               <input
-                v-else
+                v-else-if="grabConsumableItem().status != 'active'"
                 type="text"
                 name="friend"
                 id="friend"
@@ -1687,7 +1688,7 @@ import { getProductPurchaseCurrencies } from '~/utils/marketPricing'
 import { getGadgetLevelClass, eventLastDay, eventSaleState } from '~/utils/marketCatalog'
 import gadgetImageUrl from '~/utils/gadgetImage'
 import { requestReissueDownloadToken, reissueErrorText, ebookDownloadHref, EBOOK_PURCHASE_AVAILABLE, REAL_PRODUCT_PURCHASE_AVAILABLE } from '~/utils/sessionActions'
-import { gadgetBuyErrorText, gadgetCheckText, fetchBuyCheck } from '~/utils/gadgetErrors'
+import { gadgetBuyErrorText, gadgetCheckText, fetchBuyCheck, gadgetActivateErrorText, giftFriendNeed, cleanFriendName } from '~/utils/gadgetErrors'
 
 
 //import VueLazyLoad from 'vue-lazyload'
@@ -2941,6 +2942,10 @@ export default {
       }
       //this.checkingFunds=false; }
     },
+    // a gift_pair gadget (Frosty Friend): a bought copy is shared with a friend, a received one is not
+    giftNeed() {
+      return giftFriendNeed(this.product, this.boughtItems)
+    },
     prodHasFriendBenefic() { //console.log('prodHasFriendBenefic');
       //console.log(this.product.benefits.boosts);
       if (Array.isArray(this.product.benefits.boosts) &&
@@ -3020,17 +3025,29 @@ export default {
       this.buyAttempt = true;
       this.buyInProgress = true;
       let appendFriend = null;
-      //need to make sure we have a target friend set in special boost types
-      if (this.prodHasFriendBenefic()) {
-        if (this.$refs["friend"].value == '') {
-          this.errorProceed = this.$t('Provide_friend_name_receive_boost');
+      //need to make sure we have a target friend set in special boost types, and for a
+      //bought copy of a gift_pair gadget (the friend gets their own copy)
+      const gift = this.giftNeed();
+      const friendRequired = this.prodHasFriendBenefic() || gift.required;
+      const raw = this.$refs["friend"] ? String(this.$refs["friend"].value).trim() : '';
+      const typed = cleanFriendName(raw);
+      if (friendRequired || (gift.show && raw)) {
+        if (raw == '') {
+          this.errorProceed = this.$t(gift.required ? 'gift_friend_required' : 'Provide_friend_name_receive_boost');
+          this.buyInProgress = false;
           return;
         }
-        if (this.$refs["friend"].value.replace('@', '') == this.user.account.name) {
+        if (typed == this.user.account.name) {
           this.errorProceed = this.$t('Cannot_use_same_account');
+          this.buyInProgress = false;
           return;
         }
-        appendFriend = this.$refs["friend"].value;
+        if (!typed) {
+          this.errorProceed = this.$t('gift_friend_invalid');
+          this.buyInProgress = false;
+          return;
+        }
+        appendFriend = typed;
       }
 
       let cstm_params = {
@@ -3094,7 +3111,7 @@ export default {
         let outcome = await res.json();
 
         if (this.$confirmFailed(outcome)) {
-          this.errorProceed = this.$t('error_performing_operation');
+          this.errorProceed = gadgetActivateErrorText(outcome, (k) => this.$t(k));
           console.error(outcome);
         } else {
           //update product status
@@ -3106,6 +3123,8 @@ export default {
           //display proper success message
           this.errorProceed = this.$t('gadget_activated').replace('_GADGET_', this.product.name + ' '
             + this.$t('Level') + ' ' + this.product.level) + '.<br />';
+          // appendFriend passed the Hive-name check above, so it is safe for v-html
+          if (appendFriend && this.product.gift_pair === true) this.errorProceed += this.$t('gift_shared').replace('_FRIEND_', '@' + appendFriend);
         }
         //this.checkingFunds = false;
         //this.resultReturned = true;
