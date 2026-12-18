@@ -5,7 +5,56 @@ export function getGadgetLevelClass(level) {
   return [1, 2, 3].includes(normalizedLevel) ? `gadget-level-${normalizedLevel}` : ''
 }
 
-export function filterMarketProducts(products, currentFilter, currentStatus, gadgetStats, currentCurrency, searchQuery, buyabilityContext) {
+/**
+ * Where an event product (specialevent) is in its sale window, by the server's rule
+ * (actifit-bot gadget_rules.js): sale_start inclusive (none = already started), sale_end
+ * exclusive, and an event product with no sale_end is not sold.
+ * Answers 'on_sale', 'upcoming' or 'ended'.
+ */
+export function eventSaleState(product, now = Date.now()) {
+  const start = product && product.sale_start ? Date.parse(product.sale_start) : NaN
+  const end = product && product.sale_end ? Date.parse(product.sale_end) : NaN
+  // an unreadable start is refused by the server ('inactive'), so it is not on sale here either
+  if (product && product.sale_start && !Number.isFinite(start)) return 'ended'
+  if (Number.isFinite(start) && now < start) return 'upcoming'
+  if (!Number.isFinite(end) || now >= end) return 'ended'
+  return 'on_sale'
+}
+
+/**
+ * The event products, one group per event (product.event, ignoring case and punctuation):
+ * [{ key (unique, safe in a DOM id), event, endsAt (ms, the latest sale_end, or null),
+ * onSale (an item is on sale now), items }]. Events on sale first, then the one ending first.
+ */
+export function groupEventProducts(products, now = Date.now()) {
+  const groups = new Map()
+  for (const product of Array.isArray(products) ? products : []) {
+    if (!product || !product.specialevent) continue
+    const event = String(product.event || '').trim() || 'Event'
+    const key = event.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, '-').replace(/^-+|-+$/g, '') || 'event'
+    const group = groups.get(key) || { key, event, endsAt: null, onSale: false, items: [] }
+    const end = product.sale_end ? Date.parse(product.sale_end) : NaN
+    if (Number.isFinite(end) && (group.endsAt === null || end > group.endsAt)) group.endsAt = end
+    if (eventSaleState(product, now) === 'on_sale') group.onSale = true
+    group.items.push(product)
+    groups.set(key, group)
+  }
+  return [...groups.values()].sort((a, b) => (b.onSale - a.onSale) ||
+    ((a.endsAt === null) - (b.endsAt === null)) || ((a.endsAt || 0) - (b.endsAt || 0)))
+}
+
+/**
+ * The last day an event product is on sale, for labels ("until 5 Jan"): sale_end is
+ * exclusive, so a 6 Jan 00:00 UTC end means the 5th is the last day. Fixed locale and UTC,
+ * so the server render and the browser agree. '' when there is no end.
+ */
+export function eventLastDay(endsAt) {
+  const end = typeof endsAt === 'number' ? endsAt : Date.parse(endsAt)
+  if (!Number.isFinite(end)) return ''
+  return new Date(end - 1).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', timeZone: 'UTC' })
+}
+
+export function filterMarketProducts(products, currentFilter, currentStatus, gadgetStats, currentCurrency, searchQuery, buyabilityContext, now = Date.now()) {
   if (!Array.isArray(products)) {
     return []
   }
@@ -16,7 +65,10 @@ export function filterMarketProducts(products, currentFilter, currentStatus, gad
     if (!product || (currentFilter && product.type !== currentFilter)) {
       return false
     }
-    if (product.specialevent && getGadgetOwnership(gadgetStats, product._id).active <= 0) {
+    // an event product is listed while on sale, and always to whoever owns a copy (they
+    // switch it on from here)
+    if (product.specialevent && eventSaleState(product, now) !== 'on_sale' &&
+        getGadgetOwnership(gadgetStats, product._id).total <= 0) {
       return false
     }
     if (currentCurrency && !getProductPurchaseCurrencies(product).includes(currentCurrency)) {

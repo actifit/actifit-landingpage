@@ -202,6 +202,14 @@
                 <span class="info-tile-value">{{ this.product.benefits.time_span }} {{
                   this.product.benefits.time_unit }}</span>
               </div>
+              <div class="info-tile info-tile-event" v-if="product.specialevent">
+                <span class="info-tile-label">{{ $t('event_limited') }}</span>
+                <span class="info-tile-value">{{ eventUntilText }}</span>
+              </div>
+              <div class="info-tile" v-if="Number(product.max_per_user) > 0">
+                <span class="info-tile-label">{{ $t('max_per_user_label') }}</span>
+                <span class="info-tile-value">{{ product.max_per_user }}</span>
+              </div>
 
             </div>
           </div>
@@ -1676,10 +1684,10 @@ import hive from '@hiveio/hive-js'
 
 import BuyOptionsModal from '~/components/BuyOptionsModal'
 import { getProductPurchaseCurrencies } from '~/utils/marketPricing'
-import { getGadgetLevelClass } from '~/utils/marketCatalog'
+import { getGadgetLevelClass, eventLastDay, eventSaleState } from '~/utils/marketCatalog'
 import gadgetImageUrl from '~/utils/gadgetImage'
 import { requestReissueDownloadToken, reissueErrorText, ebookDownloadHref, EBOOK_PURCHASE_AVAILABLE, REAL_PRODUCT_PURCHASE_AVAILABLE } from '~/utils/sessionActions'
-import { gadgetBuyErrorText } from '~/utils/gadgetErrors'
+import { gadgetBuyErrorText, gadgetCheckText, fetchBuyCheck } from '~/utils/gadgetErrors'
 
 
 //import VueLazyLoad from 'vue-lazyload'
@@ -1700,6 +1708,12 @@ export default {
   },
   computed: {
     // the icon address, with the site version so a release fetches fresh art (utils/gadgetImage)
+    // "Christmas · until 5 Jan" for an event gadget
+    eventUntilText () {
+      const lastDay = eventSaleState(this.product) === 'on_sale' ? eventLastDay(this.product.sale_end) : ''
+      const event = this.product.event || ''
+      return lastDay ? (event ? event + ' · ' : '') + this.$t('event_until', { date: lastDay }) : event
+    },
     gadgetIcon () {
       return gadgetImageUrl(this.product.image, (this.$config || {}).appVersion)
     },
@@ -1851,6 +1865,7 @@ export default {
       product_prov_pic: '',
       buyAttempt: false,
       buyHiveExpand: false,
+      checkingBuy: false,
       errorProceed: '',
       buyInProgress: false,
       // A HIVE payment is being signed or confirmed. Blocks a second click from
@@ -1894,6 +1909,27 @@ export default {
     realProducts: 'updateProdStat',
   },
   methods: {
+    // The server's purchase rules (sale window, stock, per-person limit, requirements), checked
+    // before anything is signed or paid; for HIVE the transfer happens before the buy call, so
+    // a refusal there would need a manual refund. strict (HIVE buys): a check that cannot run
+    // refuses too. An AFIT buy then goes on: nothing is paid before the server's own rules.
+    async serverBuyCheck (strict) {
+      if (this.product.type !== 'ingame' || !this.user) return true
+      try {
+        const verdict = await fetchBuyCheck(process.env.actiAppUrl, this.user.account.name, this.product._id)
+        if (verdict.ok === false) {
+          this.errorProceed = gadgetCheckText(verdict, (key) => this.$t(key))
+          return false
+        }
+      } catch (err) {
+        console.log('productBuyCheck failed', err)
+        if (strict) {
+          this.errorProceed = this.$t('gadget_buy_check_failed')
+          return false
+        }
+      }
+      return true
+    },
     /**
     * Formats numbers with commas and dots.
     *
@@ -2331,14 +2367,23 @@ export default {
         }
 
         if (this.product.count < 1) { this.errorProceed = this.$t('cannot_buy_none_available'); return; }
+        // an early answer when opening the panel; proceedBuyNowHive checks again before paying
+        if (!this.buyHiveExpand) {
+          if (this.checkingBuy) return;
+          this.checkingBuy = true;
+          let allowed;
+          try { allowed = await this.serverBuyCheck(true); } finally { this.checkingBuy = false; }
+          if (!allowed) return;
+        }
       }
       this.buyHiveExpand = !this.buyHiveExpand;
     }, async proceedBuyNowHive() {
       // Keychain session with no Keychain: say so, rather than ask for a typed active key
       if (this.$keychainMissing && this.$keychainMissing()) return;
       // Before the try: an early return inside it would still run `finally`, releasing
-      // the lock the in-flight payment holds.
-      if (this.paymentInFlight) return;
+      // the lock the in-flight payment holds. checkingBuy covers the server check below,
+      // which runs before the payment lock is taken.
+      if (this.paymentInFlight || this.checkingBuy) return;
       try { //console.log(this.product.name);
         this.buyAttempt = true; this.buyInProgress = true; this.errorProceed = ''; console.log('proceedBuyNowHive');
         //making sure user is logged in
@@ -2355,6 +2400,14 @@ export default {
           }
           if (this.product.count < 1) {
             this.errorProceed = this.$t('cannot_buy_none_available');
+            return;
+          }
+          // right before the HIVE is sent: a refused order would need a manual refund
+          let allowed;
+          this.checkingBuy = true;
+          try { allowed = await this.serverBuyCheck(true); } finally { this.checkingBuy = false; }
+          if (!allowed) {
+            this.buyInProgress = false;
             return;
           }
         }
@@ -2499,12 +2552,16 @@ export default {
             } else {
               console.error(outcome);
               this.errorProceed = this.$notifyPaymentNotConfirmed(res.id);
+              // the payment left: a second Proceed would pay again
+              this.buyHiveExpand = false;
             }
           } else {
             console.log('result IN');
             console.log(outcome);
             //update product status
             this.checkProductBought();
+            // a second Proceed would pay again for the same item
+            this.buyHiveExpand = false;
 
             this.$store.dispatch('fetchProducts')
 
@@ -2541,6 +2598,8 @@ export default {
             return await this.confirmCompletion(type, amount, res, attempt + 1, afitAmnt, op_json);
           } else {
             this.errorProceed = this.$notifyPaymentNotConfirmed(res.id);
+            // the payment left: a second Proceed would pay again
+            this.buyHiveExpand = false;
           }
           //this.checkingFunds = false;
         }
@@ -2782,6 +2841,10 @@ export default {
           this.errorProceed = this.$t('cannot_buy_none_available');
           return;
         }
+        if (!(await this.serverBuyCheck())) {
+          this.buyInProgress = false;
+          return;
+        }
       } else if (this.product.type == 'real') {
         if (this.product.count < 1) {
           this.errorProceed = this.$t('cannot_buy_none_available'); return;
@@ -2916,7 +2979,7 @@ export default {
           });
           let outcome = await res.json();
           if (outcome.error) {
-            this.errorProceed = outcome;
+            this.errorProceed = this.$t('error_performing_operation');
             console.error(outcome);
           } else {
             //update product status

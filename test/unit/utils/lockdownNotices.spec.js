@@ -193,11 +193,41 @@ describe('market: Product.vue purchases', () => {
     expect(c.buyAttempt).toBe(false)
   })
 
+  // the real /productBuyCheck pre-check, bound to the test context (fetch is mocked)
+  const withCheck = (c) => Object.assign(c, { serverBuyCheck: Product.methods.serverBuyCheck.bind(c) })
+  const answer = (body) => { global.fetch = jest.fn(async () => ({ json: async () => body })) }
+
   it('buyNow on a gadget is NOT blocked (gadgets stay buyable)', async () => {
-    const c = ctx('ingame')
+    const c = withCheck(ctx('ingame'))
+    answer({ ok: true })
     await Product.methods.buyNow.call(c)
+    expect(global.fetch.mock.calls[0][0]).toMatch(/productBuyCheck\/alice\/p1$/)
     expect(global.confirm).toHaveBeenCalled() // reached the purchase prompt as before
     expect(c.buyAttempt).toBe(true)
+  })
+
+  it('a gadget the server would refuse stops before the prompt, with our own text', async () => {
+    const c = withCheck(ctx('ingame'))
+    answer({ ok: false, reason: 'max_per_user', error: '<img src=x onerror=alert(1)>' })
+    await Product.methods.buyNow.call(c)
+    expect(global.confirm).not.toHaveBeenCalled()
+    expect(c.processTrxFunc).not.toHaveBeenCalled()
+    expect(c.errorProceed).toBe('gadget_buy_max_per_user')
+    expect(c.buyInProgress).toBe(false)
+  })
+
+  it('a HIVE buy (strict) refuses when the pre-check cannot run', async () => {
+    const c = withCheck(ctx('ingame'))
+    global.fetch = jest.fn(async () => { throw new Error('offline') })
+    expect(await c.serverBuyCheck(true)).toBe(false)
+    expect(c.errorProceed).toBe('gadget_buy_check_failed')
+  })
+
+  it('an AFIT buy: a failed pre-check lets the buy go on (the buy route enforces the same rules)', async () => {
+    const c = withCheck(ctx('ingame'))
+    global.fetch = jest.fn(async () => { throw new Error('offline') })
+    await Product.methods.buyNow.call(c)
+    expect(global.confirm).toHaveBeenCalled()
   })
 
   it('real products: no checkout form and no payment while off', async () => {
@@ -222,5 +252,45 @@ describe('market: Product.vue purchases', () => {
     expect(Product.methods.buyAFITNow).toBeUndefined()
     expect(Product.methods.getMatchingHIVE).toBeUndefined()
     expect(src).not.toMatch(/buyAfitHive|buyAFITHive|buyAfitInProgress|userActvKeyHv/)
+  })
+})
+
+describe('market: the cart checks every gadget before any HIVE is sent', () => {
+  const CartModal = require('~/components/CartModal.vue').default
+  const ctx = (entries) => ({ cartEntries: entries, user: { account: { name: 'alice' } }, errorProceed: '', $t: (k) => k })
+  const skis = { _id: 's1', type: 'ingame', name: 'Skis <b>', max_per_user: 2 }
+  afterEach(() => { delete global.fetch })
+
+  it('refuses more copies than one person may buy, without asking the server', async () => {
+    global.fetch = jest.fn()
+    const c = ctx([skis, skis, skis])
+    expect(await CartModal.methods.cartBuyCheck.call(c)).toBe(false)
+    expect(c.errorProceed).toBe('Skis &lt;b&gt;: gadget_buy_max_per_user')
+    expect(global.fetch).not.toHaveBeenCalled()
+  })
+
+  it('refuses with our own text when the server would refuse a gadget', async () => {
+    global.fetch = jest.fn(async () => ({ json: async () => ({ ok: false, reason: 'ended', error: '<x>' }) }))
+    const c = ctx([skis, { _id: 'e1', type: 'ebook', name: 'Book' }])
+    expect(await CartModal.methods.cartBuyCheck.call(c)).toBe(false)
+    expect(global.fetch).toHaveBeenCalledTimes(1) // only the gadget
+    expect(global.fetch.mock.calls[0][0]).toMatch(/productBuyCheck\/alice\/s1$/)
+    expect(c.errorProceed).toBe('Skis &lt;b&gt;: gadget_buy_unavailable')
+  })
+
+  it('lets the order go on when every gadget is allowed', async () => {
+    global.fetch = jest.fn(async () => ({ json: async () => ({ ok: true }) }))
+    expect(await CartModal.methods.cartBuyCheck.call(ctx([skis, skis]))).toBe(true)
+  })
+
+  it.each([
+    ['the lookup fails', async () => { throw new Error('offline') }],
+    ['the reply is not a verdict (rate limit / error page)', async () => ({ json: async () => { throw new SyntaxError('html') } })],
+    ['the reply has no ok flag', async () => ({ json: async () => ({ message: 'Too many requests' }) })]
+  ])('refuses (HIVE is paid up front) when %s', async (_, impl) => {
+    global.fetch = jest.fn(impl)
+    const c = ctx([skis])
+    expect(await CartModal.methods.cartBuyCheck.call(c)).toBe(false)
+    expect(c.errorProceed).toBe('Skis &lt;b&gt;: gadget_buy_check_failed')
   })
 })

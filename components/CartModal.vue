@@ -94,7 +94,8 @@
   import hive from '@hiveio/hive-js'
   
   import BuyOptionsModal from '~/components/BuyOptionsModal'
-  import { gadgetBuyErrorText, cartAfterPartialDelivery } from '~/utils/gadgetErrors'
+  import { gadgetBuyErrorText, cartAfterPartialDelivery, gadgetCheckText, fetchBuyCheck } from '~/utils/gadgetErrors'
+  import escapeHtml from '~/utils/escapeHtml'
   import gadgetImageUrl from '~/utils/gadgetImage'
 
   export default {
@@ -116,6 +117,7 @@
 		buyInProgress: false,
 		// A HIVE payment is being signed or confirmed: blocks a second transfer.
 		paymentInFlight: false,
+		checkingBuy: false,
 		buyAttempt: false,
 		userActvKey: '',
 		minAfitBuyTicket: process.env.minAfitBuyEarnTicket,
@@ -180,6 +182,41 @@
 	  
 	},
     methods: {
+      // Each gadget in the cart against /productBuyCheck (sale window, stock, requirements, the
+      // per-person limit), and the copies of one gadget against its max_per_user. Refuses with
+      // our own text (errorProceed is v-html, so the name is escaped). The cart pays in HIVE
+      // before the buy call, so a lookup that fails also refuses (a refused order needs a refund).
+      async cartBuyCheck () {
+        const lines = new Map()
+        for (const entry of this.cartEntries) {
+          const id = String(entry._id)
+          const line = lines.get(id) || { product: entry, qty: 0 }
+          line.qty += 1
+          lines.set(id, line)
+        }
+        for (const { product, qty } of lines.values()) {
+          if (product.type !== 'ingame') continue
+          const name = escapeHtml(product.name) + ': '
+          if (Number(product.max_per_user) > 0 && qty > Number(product.max_per_user)) {
+            this.errorProceed = name + this.$t('gadget_buy_max_per_user')
+            return false
+          }
+          // the cart pays in HIVE: a check that cannot run refuses (a refused order needs a refund)
+          let verdict
+          try {
+            verdict = await fetchBuyCheck(process.env.actiAppUrl, this.user.account.name, product._id)
+          } catch (err) {
+            console.log('productBuyCheck failed', err)
+            this.errorProceed = name + this.$t('gadget_buy_check_failed')
+            return false
+          }
+          if (verdict.ok === false) {
+            this.errorProceed = name + gadgetCheckText(verdict, (key) => this.$t(key))
+            return false
+          }
+        }
+        return true
+      },
       gadgetIcon (product) {
         return gadgetImageUrl(product.image, (this.$config || {}).appVersion)
       },
@@ -685,7 +722,8 @@
 	  async proceedBuyNowHive (){
 		// Keychain session with no Keychain: say so, rather than ask for a typed active key
 		if (this.$keychainMissing && this.$keychainMissing()) return;
-		if (this.paymentInFlight) return;
+		// checkingBuy covers the server check below, which runs before the payment lock is taken
+		if (this.paymentInFlight || this.checkingBuy) return;
 		try{
 			this.buyAttempt = true;
 			this.buyInProgress = true;
@@ -715,6 +753,11 @@
 			  this.errorProceed = this.$t('all_fields_required');
 			  return;
 			}
+			// the server's purchase rules, before any HIVE is sent (a refused order needs a refund)
+			let allowed;
+			this.checkingBuy = true;
+			try { allowed = await this.cartBuyCheck(); } finally { this.checkingBuy = false; }
+			if (!allowed) { this.buyInProgress = false; return; }
 			
 			//proceed with payment
 			//let chainLnk = await this.setProperNode ();
@@ -858,6 +901,8 @@
 					}else{
 						console.error(outcome);
 						this.errorProceed = this.$notifyPaymentNotConfirmed(res.id);
+						// the payment left: a second Proceed would pay again
+						this.buyHiveExpand = false;
 					}
 				}else{
 										
@@ -891,6 +936,8 @@
 					return await this.confirmCompletion(type, amount, res, attempt + 1, op_json);
 				}else{
 					this.errorProceed = this.$notifyPaymentNotConfirmed(res.id);
+					// the payment left: a second Proceed would pay again
+					this.buyHiveExpand = false;
 				}
 				//this.checkingFunds = false;
 			}

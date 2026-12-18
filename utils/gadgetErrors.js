@@ -45,6 +45,29 @@ export function gadgetBuyErrorText (outcome, t, gateMessage) {
   return t('error_performing_operation')
 }
 
+// actifit-bot /productBuyCheck reasons (gadget_rules.js ERRORS) -> our translation keys
+const CHECK_REASONS = {
+  inactive: 'gadget_buy_unavailable',
+  ended: 'gadget_buy_unavailable',
+  no_sale_window: 'gadget_buy_unavailable',
+  not_found: 'gadget_buy_unavailable',
+  invalid: 'gadget_buy_unavailable',
+  not_started: 'gadget_buy_not_started',
+  sold_out: 'cannot_buy_none_available',
+  max_per_user: 'gadget_buy_max_per_user',
+  requirements: 'cannot_buy_reqts_not_filled',
+  requirements_unavailable: 'gadget_buy_check_failed'
+}
+
+/**
+ * Why /productBuyCheck refused a buy, from its reason code (never the server's text, so
+ * it is safe for v-html). An unknown reason gets the generic error.
+ */
+export function gadgetCheckText (verdict, t) {
+  const reason = verdict && typeof verdict.reason === 'string' ? verdict.reason : ''
+  return t(Object.prototype.hasOwnProperty.call(CHECK_REASONS, reason) ? CHECK_REASONS[reason] : 'error_performing_operation')
+}
+
 /**
  * The cart after a partial multi-buy: the delivered items are paid for, so they leave the
  * cart (a retry must not buy them again). `delivered` is the first N items in cart order;
@@ -58,4 +81,22 @@ export function cartAfterPartialDelivery (entries, delivered) {
     if (i !== -1) rest.splice(i, 1)
   }
   return rest
+}
+
+/**
+ * GET /productBuyCheck for one product, giving up after 8s. Resolves to the verdict
+ * ({ok} or {ok:false, reason, error}); throws when the check could not run.
+ */
+export async function fetchBuyCheck (baseUrl, user, productId, timeoutMs = 8000) {
+  const ctrl = typeof AbortController === 'function' ? new AbortController() : null
+  const timer = ctrl ? setTimeout(() => ctrl.abort(), timeoutMs) : null
+  try {
+    const res = await fetch(baseUrl + 'productBuyCheck/' + encodeURIComponent(user) + '/' +
+      encodeURIComponent(productId), ctrl ? { signal: ctrl.signal } : undefined)
+    const verdict = await res.json()
+    if (!verdict || typeof verdict.ok !== 'boolean') throw new Error('unexpected reply')
+    return verdict
+  } finally {
+    if (timer) clearTimeout(timer)
+  }
 }
