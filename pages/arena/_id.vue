@@ -918,6 +918,7 @@
         if (this.$keychainMissing && this.$keychainMissing()) return false
         this.acting = true
         this.actionMsg = ''
+        this.lastTrxId = ''
         try {
           const res = await this.$processTrxFunc('custom_json', this.arenaOp(op), false)
           if (res && res.success) {

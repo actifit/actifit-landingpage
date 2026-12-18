@@ -123,7 +123,8 @@
 			</li>
 			<li>
 				<p><strong>Meta Pixel</strong></p>
-				<p>Only after you accept cookies, our website loads the Meta Pixel from Meta Platforms. It measures how visitors who came from our ads use the site, for example whether they created an account or joined a challenge, so that we can see which ads work. Meta may receive your browser's details (such as your IP address and browser type) and the pages you visit on our site. We do not send your name, email address or keys. If you do not accept cookies, the Meta Pixel is not loaded.</p>
+				<p>Only after you accept cookies, and only on Arena challenge pages, our website loads the Meta Pixel from Meta Platforms. It measures how visitors who came from our ads use the site, for example whether they created a free account or joined a challenge, so that we can see which ads work. Meta may receive your browser's details (such as your IP address and browser type) and the challenge pages you visit. When you create a free account from an ad and have accepted cookies, our server also tells Meta that an account was created (with the campaign code and your browser's details, never your name, email address or keys). If you do not accept cookies, none of this happens.</p>
+				<p><button type="button" class="btn btn-sm btn-outline-secondary" @click="withdrawCookieConsent">{{ $t('withdraw_cookie_consent') }}</button> <span v-if="consentWithdrawn" class="small" role="status">{{ $t('cookie_consent_withdrawn') }}</span></p>
 				<p>For more information on the privacy practices of Meta, please visit the Meta Privacy Policy: <a href="https://www.facebook.com/privacy/policy/">https://www.facebook.com/privacy/policy/</a></p>
 			</li>
 		</ul>
@@ -161,8 +162,26 @@
 </template>
 
 <script>
+import { CONSENT_KEY } from '~/plugins/metaPixel'
+
 export default {
   middleware: 'disable-email-obfuscation',
+  data() {
+    return { consentWithdrawn: false }
+  },
+  methods: {
+    // clears the cookie banner's choice (it asks again) and drops Meta's cookies; a full load
+    // leaves any pixel script behind
+    withdrawCookieConsent() {
+      try { localStorage.removeItem(CONSENT_KEY) } catch (e) { /* no storage: nothing was kept */ }
+      for (const name of ['_fbp', '_fbc']) {
+        document.cookie = name + '=; Max-Age=0; path=/'
+        document.cookie = name + '=; Max-Age=0; path=/; domain=.' + window.location.hostname.replace(/^www\./, '')
+      }
+      this.consentWithdrawn = true
+      setTimeout(() => window.location.reload(), 1500)
+    }
+  },
   head() {
     return {
       title: 'Privacy Policy - Actifit.io',

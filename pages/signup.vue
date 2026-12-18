@@ -258,7 +258,8 @@
                         <i class="fas fa-trophy mr-1"></i>{{ $t('Arena_Invite_Back') }}
                         <i class="fas fa-spin fa-spinner ml-1" v-if="login_in_progress"></i>
                       </button>
-                      <nuxt-link v-if="returnPath && error_proceeding" :to="loginPath" class="d-block text-center mt-2">{{ $t('Login') }}</nuxt-link>
+                      <p v-if="returnPath && error_proceeding" class="text-brand small text-center mt-2 mb-0" role="alert">{{ error_msg }}</p>
+                      <nuxt-link v-if="returnPath && error_proceeding" :to="loginPath" class="d-block text-center mt-1">{{ $t('Login') }}</nuxt-link>
                     </div>
                     <div v-else>
                       <div class="alert alert-danger mt-3 text-left" v-html="$t('error_account_creation')"></div>
@@ -392,7 +393,7 @@ import { SIGNUP_AVAILABLE } from '~/utils/sessionActions'
 import { arenaReturnPath, rememberedReferrer, forgetReferrer, cleanPromo } from '~/utils/arenaInvite'
 import { Signature, hash } from '@hiveio/hive-js/lib/auth/ecc'
 import signedChallengeLogin from '~/mixins/signedChallengeLogin'
-import { metaBrowserIds } from '~/plugins/metaPixel'
+import { metaBrowserIds, hasConsent } from '~/plugins/metaPixel'
 
 // Signup is the only page that loads reCAPTCHA v3 (login dropped it in 1.14.32), and
 // it needs a token per account created, so the registration lives here and must stay
@@ -409,6 +410,9 @@ const KEY_ROLES = ['owner', 'active', 'posting', 'memo']
 
 //how long the page keeps checking for a payment after "I've sent payment"
 const PAYMENT_WAIT_MS = 20 * 60 * 1000
+const PROMO_WAIT_MS = 60 * 1000
+//the first login of a brand new account is retried once, after this
+const LOGIN_RETRY_MS = 3000
 
 export default {
   head() {
@@ -502,10 +506,11 @@ export default {
 
     hive.api.setOptions({ url: properNode });
 
-    //if a promo code is available, let's set it accordingly
-    if (this.$route.query.promo) {
+    //if a promo code is available, let's set it accordingly (the same check as freeSignup)
+    const linkPromo = cleanPromo(this.$route.query.promo);
+    if (linkPromo) {
       this.promo_code_chkbx = true;
-      this.promo_code_val = this.$route.query.promo;
+      this.promo_code_val = linkPromo;
     }
 
     //a referral link with a malformed name is ignored rather than blocking signup
@@ -758,7 +763,8 @@ export default {
       this.processStarted = true;
       this.resultReturned = false;
       this.paymentSent = true;
-      this.paymentWaitUntil = Date.now() + PAYMENT_WAIT_MS;
+      //a free signup has no payment to wait for: a minute of retries, then say so
+      this.paymentWaitUntil = Date.now() + (this.promo_code_chkbx ? PROMO_WAIT_MS : PAYMENT_WAIT_MS);
       await this.submitSignup();
     },
     async submitSignup() {
@@ -770,8 +776,9 @@ export default {
         //so each submit gets a fresh one
         if (body.promo_code) {
           body.captcha_token = await this.freshCaptchaToken();
-          //Meta's browser ids (set only after cookie consent), so the server-side event matches
-          Object.assign(body, metaBrowserIds(document.cookie));
+          //the server sends its Meta event only for a visitor who accepted cookies; Meta's
+          //browser ids (set only after consent) let it match the browser event
+          if (hasConsent()) Object.assign(body, { meta_consent: '1' }, metaBrowserIds(document.cookie));
         }
         if (this._isDestroyed) return;
         out = await this.postSignup('signupWithKeys', body);
@@ -784,10 +791,11 @@ export default {
         this.checkingFunds = false;
         this.accountCreated = true;
         this.resultReturned = true;
-        //Meta pixel (only with cookie consent): the promo code, never the name or email; the
-        //event id is the server's, so a server-side event for this signup counts once
+        //Meta pixel: never on this page (keys on screen), so the challenge page sends it, with
+        //cookie consent only; the promo code, never the name or email; the server's event id,
+        //so the server-side event for this signup counts once
         if (this.quote.fields.promo_code && this.$pixel) {
-          this.$pixel.track('CompleteRegistration', { content_name: 'promo_signup', promo_code: this.quote.fields.promo_code },
+          this.$pixel.queueRegistration({ content_name: 'promo_signup', promo_code: this.quote.fields.promo_code },
             out.event_id || this.quote.memo);
         }
         return;
@@ -804,7 +812,8 @@ export default {
       //a final failure after paying needs support (refund): show how to reach them
       //a wrong promo code frees these details on the server: let the user fix the code
       //a promo signup that fails for good paid nothing: unlock the form so the user can change it
-      if (out.reason === 'promo_invalid' || (this.promo_code_chkbx && !out.retryable)) { this.quote = null; this.paymentSent = false; }
+      //a free signup that stops here (refused, or a limit an hour or a day away) paid nothing either
+      if (out.reason === 'promo_invalid' || this.promo_code_chkbx) { this.quote = null; this.paymentSent = false; }
       else if (!out.retryable) this.resultReturned = true;
     },
     //A new reCAPTCHA v3 token for the server to check, or '' (the server then refuses a promo signup).
@@ -820,6 +829,9 @@ export default {
         clearTimeout(timer);
       }
     },
+    waitBeforeRetry() {
+      return new Promise((resolve) => setTimeout(resolve, LOGIN_RETRY_MS));
+    },
     //Back to the challenge the visitor came from, logged in with the posting key made on this page
     //(it never leaves the browser: only a signature of the server's challenge is sent).
     async continueToChallenge() {
@@ -828,10 +840,18 @@ export default {
       this.error_msg = '';
       this.login_in_progress = true;
       const postingKey = this.privatePostKey;
-      const json = await this.signedChallengeLogin(this.quote.fields.new_account, 'posting', (message) =>
+      const login = () => this.signedChallengeLogin(this.quote.fields.new_account, 'posting', (message) =>
         Signature.signBufferSha256(hash.sha256(message), postingKey).toHex());
+      let json = await login();
+      //an account made seconds ago may not have reached every node yet: one more try
+      if (!(json && json.success && json.token && json.userdata)) {
+        await this.waitBeforeRetry();
+        this.error_proceeding = false;
+        this.error_msg = '';
+        json = await login();
+      }
       if (!json || !json.success || !json.token || !json.userdata) {
-        if (!this.error_msg) this.failLogin(this.$t('login_error'));
+        this.failLogin(this.$t('signup_account_settling'));
         return;
       }
       this.startPostingSession(json, postingKey);
