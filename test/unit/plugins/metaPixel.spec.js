@@ -168,17 +168,21 @@ describe('plugins/metaPixel.js', () => {
 
   it('logging in from another tab while it is loaded reloads without it; the reloaded page does not load it', () => {
     localStorage.setItem(CONSENT_KEY, 'accept')
+    const listen = jest.spyOn(window, 'addEventListener')
     withLocation({}, (loc) => {
       install()
-      window.dispatchEvent(new Event('storage'))
+      // this install's own handler (earlier tests' installs registered theirs too)
+      const onStorage = listen.mock.calls.filter((c) => c[0] === 'storage').pop()[1]
+      onStorage()
       expect(loc.reload).not.toHaveBeenCalled() // still logged out
       localStorage.setItem('acti_posting_key', 'x')
-      window.dispatchEvent(new Event('storage'))
+      onStorage()
       expect(loc.reload).toHaveBeenCalledTimes(1)
       delete window.fbq
       install()
       expect(window.fbq).toBeUndefined()
     })
+    listen.mockRestore()
   })
 
   it('never uses an fbq some other script defined', () => {
