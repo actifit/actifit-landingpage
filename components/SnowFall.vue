@@ -15,6 +15,7 @@ export default {
     // animation state stays off Vue's reactivity: it changes every frame
     this.flakes = []
     this.frame = 0
+    this.last = 0
     if (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) return
     this.ctx = this.$refs.canvas.getContext('2d')
     if (!this.ctx) return
@@ -30,10 +31,11 @@ export default {
   },
   methods: {
     resize() {
-      const dpr = window.devicePixelRatio || 1
-      this.width = window.innerWidth
-      this.height = window.innerHeight
+      // capped at 2: sharper is invisible on flakes this small and costs battery
+      const dpr = Math.min(window.devicePixelRatio || 1, 2)
       const canvas = this.$refs.canvas
+      this.width = canvas.clientWidth
+      this.height = canvas.clientHeight
       canvas.width = this.width * dpr
       canvas.height = this.height * dpr
       this.ctx.setTransform(dpr, 0, 0, dpr, 0, 0)
@@ -55,6 +57,7 @@ export default {
     },
     onVisibility() {
       cancelAnimationFrame(this.frame)
+      this.last = 0
       if (!document.hidden) this.frame = requestAnimationFrame(this.tick)
     },
     drawFlake(f) {
@@ -76,7 +79,10 @@ export default {
       c.stroke()
       c.restore()
     },
-    tick() {
+    tick(t) {
+      // move by elapsed time, so 120 Hz screens don't snow twice as fast
+      const k = this.last ? Math.min((t - this.last) / 16.7, 3) : 1
+      this.last = t
       const c = this.ctx
       c.clearRect(0, 0, this.width, this.height)
       c.strokeStyle = document.documentElement.classList.contains('dark-mode') ? DARK_FLAKE : LIGHT_FLAKE
@@ -84,10 +90,10 @@ export default {
       c.lineCap = 'round'
       for (let i = 0; i < this.flakes.length; i++) {
         const f = this.flakes[i]
-        f.y += f.speed
-        f.phase += 0.01
-        f.x += Math.sin(f.phase) * 0.35
-        f.angle += f.spin
+        f.y += f.speed * k
+        f.phase += 0.01 * k
+        f.x += Math.sin(f.phase) * 0.35 * k
+        f.angle += f.spin * k
         if (f.y - f.r > this.height) this.flakes[i] = this.newFlake(-f.r)
         else this.drawFlake(f)
       }
@@ -100,9 +106,10 @@ export default {
 <style scoped>
 .snowfall {
   position: fixed;
-  inset: 0;
-  width: 100vw;
-  height: 100vh;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  left: 0;
   pointer-events: none;
   z-index: 5;
 }

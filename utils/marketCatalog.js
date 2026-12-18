@@ -230,5 +230,5 @@ export function getOwnedGadgetProducts(products, gadgetStats) {
 
 /* the market snows while a winter-season event (Christmas, Winter, New Year) is on sale */
 export function isSnowyEvent(event) {
-  return /christmas|xmas|winter|holiday|new year/i.test(String(event || ''))
+  return /christmas|xmas|winter|new year/i.test(String(event || ''))
 }
