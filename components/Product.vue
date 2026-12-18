@@ -3130,10 +3130,12 @@ export default {
         //this.resultReturned = true;
 
       } catch (err) {
+        // no answer (timeout, gateway page): say so instead of a spinner that just stops
         console.error(err);
-        //this.checkingFunds = false;
+        this.errorProceed = this.$t('error_performing_operation');
       }
-      this.buyAttempt = false;
+      // keep the result panel (v-if buyAttempt) open: resetting buyAttempt here hid every
+      // activation answer, success or refusal, the moment it arrived
       this.buyInProgress = false;
     },
     async deactivateGadget() {
@@ -3211,10 +3213,9 @@ export default {
 
       } catch (err) {
         console.error(err);
-        //this.checkingFunds = false;
+        this.errorProceed = this.$t('error_performing_operation');
       }
-
-      this.buyAttempt = false;
+      // keep the result panel open (see activateGadget)
       this.buyInProgress = false;
     },
     updateProPic() {
