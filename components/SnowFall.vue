@@ -104,12 +104,14 @@ export default {
 </script>
 
 <style scoped>
+/* a canvas keeps its 300x150 default box unless given a size, even with all four edges set;
+   100% of a fixed element is the visible viewport, which matches innerHeight on mobile */
 .snowfall {
   position: fixed;
   top: 0;
-  right: 0;
-  bottom: 0;
   left: 0;
+  width: 100%;
+  height: 100%;
   pointer-events: none;
   z-index: 5;
 }
