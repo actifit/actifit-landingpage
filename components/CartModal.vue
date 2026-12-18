@@ -94,7 +94,7 @@
   import hive from '@hiveio/hive-js'
   
   import BuyOptionsModal from '~/components/BuyOptionsModal'
-  import { gadgetBuyErrorText, cartAfterPartialDelivery, gadgetCheckText } from '~/utils/gadgetErrors'
+  import { gadgetBuyErrorText, cartAfterPartialDelivery, gadgetCheckText, fetchBuyCheck } from '~/utils/gadgetErrors'
   import escapeHtml from '~/utils/escapeHtml'
   import gadgetImageUrl from '~/utils/gadgetImage'
 
@@ -201,16 +201,18 @@
             this.errorProceed = name + this.$t('gadget_buy_max_per_user')
             return false
           }
+          // the cart pays in HIVE: a check that cannot run refuses (a refused order needs a refund)
+          let verdict
           try {
-            const res = await fetch(process.env.actiAppUrl + 'productBuyCheck/'
-              + encodeURIComponent(this.user.account.name) + '/' + encodeURIComponent(product._id))
-            const verdict = await res.json()
-            if (verdict && verdict.ok === false) {
-              this.errorProceed = name + gadgetCheckText(verdict, (key) => this.$t(key))
-              return false
-            }
+            verdict = await fetchBuyCheck(process.env.actiAppUrl, this.user.account.name, product._id)
           } catch (err) {
             console.log('productBuyCheck failed', err)
+            this.errorProceed = name + this.$t('gadget_buy_check_failed')
+            return false
+          }
+          if (verdict.ok === false) {
+            this.errorProceed = name + gadgetCheckText(verdict, (key) => this.$t(key))
+            return false
           }
         }
         return true

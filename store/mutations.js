@@ -190,6 +190,8 @@ export default {
 		state.purchaseSuccess = false;
 		state.cartEntries = [];
 	}
+	// one copy of a gadget per cart: /productBuyCheck checks one copy before HIVE is sent
+	if (state.cartEntries.some(obj => obj._id === entry._id)) return false;
 	state.cartEntries.push(entry);
 	return true;
   },

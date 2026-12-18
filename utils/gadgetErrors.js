@@ -82,3 +82,21 @@ export function cartAfterPartialDelivery (entries, delivered) {
   }
   return rest
 }
+
+/**
+ * GET /productBuyCheck for one product, giving up after 8s. Resolves to the verdict
+ * ({ok} or {ok:false, reason, error}); throws when the check could not run.
+ */
+export async function fetchBuyCheck (baseUrl, user, productId, timeoutMs = 8000) {
+  const ctrl = typeof AbortController === 'function' ? new AbortController() : null
+  const timer = ctrl ? setTimeout(() => ctrl.abort(), timeoutMs) : null
+  try {
+    const res = await fetch(baseUrl + 'productBuyCheck/' + encodeURIComponent(user) + '/' +
+      encodeURIComponent(productId), ctrl ? { signal: ctrl.signal } : undefined)
+    const verdict = await res.json()
+    if (!verdict || typeof verdict.ok !== 'boolean') throw new Error('unexpected reply')
+    return verdict
+  } finally {
+    if (timer) clearTimeout(timer)
+  }
+}

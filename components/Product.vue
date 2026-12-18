@@ -1687,7 +1687,7 @@ import { getProductPurchaseCurrencies } from '~/utils/marketPricing'
 import { getGadgetLevelClass, eventLastDay, eventSaleState } from '~/utils/marketCatalog'
 import gadgetImageUrl from '~/utils/gadgetImage'
 import { requestReissueDownloadToken, reissueErrorText, ebookDownloadHref, EBOOK_PURCHASE_AVAILABLE, REAL_PRODUCT_PURCHASE_AVAILABLE } from '~/utils/sessionActions'
-import { gadgetBuyErrorText, gadgetCheckText } from '~/utils/gadgetErrors'
+import { gadgetBuyErrorText, gadgetCheckText, fetchBuyCheck } from '~/utils/gadgetErrors'
 
 
 //import VueLazyLoad from 'vue-lazyload'
@@ -1913,18 +1913,22 @@ export default {
     // before anything is signed or paid; for HIVE the transfer happens before the buy call, so
     // a refusal there would need a manual refund. A failed lookup lets the buy go on: the buy
     // route checks the same rules.
-    async serverBuyCheck () {
+    // strict (HIVE buys): a check that cannot run refuses, since a refused HIVE order needs
+    // a manual refund. An AFIT buy goes on: nothing is paid before the server's own rules.
+    async serverBuyCheck (strict) {
       if (this.product.type !== 'ingame' || !this.user) return true
       try {
-        const res = await fetch(process.env.actiAppUrl + 'productBuyCheck/'
-          + encodeURIComponent(this.user.account.name) + '/' + encodeURIComponent(this.product._id))
-        const verdict = await res.json()
-        if (verdict && verdict.ok === false) {
+        const verdict = await fetchBuyCheck(process.env.actiAppUrl, this.user.account.name, this.product._id)
+        if (verdict.ok === false) {
           this.errorProceed = gadgetCheckText(verdict, (key) => this.$t(key))
           return false
         }
       } catch (err) {
         console.log('productBuyCheck failed', err)
+        if (strict) {
+          this.errorProceed = this.$t('gadget_buy_check_failed')
+          return false
+        }
       }
       return true
     },
@@ -2370,7 +2374,7 @@ export default {
           if (this.checkingBuy) return;
           this.checkingBuy = true;
           let allowed;
-          try { allowed = await this.serverBuyCheck(); } finally { this.checkingBuy = false; }
+          try { allowed = await this.serverBuyCheck(true); } finally { this.checkingBuy = false; }
           if (!allowed) return;
         }
       }
@@ -2403,7 +2407,7 @@ export default {
           // right before the HIVE is sent: a refused order would need a manual refund
           let allowed;
           this.checkingBuy = true;
-          try { allowed = await this.serverBuyCheck(); } finally { this.checkingBuy = false; }
+          try { allowed = await this.serverBuyCheck(true); } finally { this.checkingBuy = false; }
           if (!allowed) {
             this.buyInProgress = false;
             return;
@@ -2550,6 +2554,8 @@ export default {
             } else {
               console.error(outcome);
               this.errorProceed = this.$notifyPaymentNotConfirmed(res.id);
+              // the payment left: a second Proceed would pay again
+              this.buyHiveExpand = false;
             }
           } else {
             console.log('result IN');
@@ -2594,6 +2600,8 @@ export default {
             return await this.confirmCompletion(type, amount, res, attempt + 1, afitAmnt, op_json);
           } else {
             this.errorProceed = this.$notifyPaymentNotConfirmed(res.id);
+            // the payment left: a second Proceed would pay again
+            this.buyHiveExpand = false;
           }
           //this.checkingFunds = false;
         }
@@ -2973,13 +2981,11 @@ export default {
           });
           let outcome = await res.json();
           if (outcome.error) {
-            this.errorProceed = outcome;
+            this.errorProceed = this.$t('error_performing_operation');
             console.error(outcome);
           } else {
             //update product status
             this.checkProductBought();
-            // a second Proceed would pay again for the same item
-            this.buyHiveExpand = false;
             //notify success confirming receipt
             this.$notify({
               group: 'success',

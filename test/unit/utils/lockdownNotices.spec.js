@@ -216,7 +216,14 @@ describe('market: Product.vue purchases', () => {
     expect(c.buyInProgress).toBe(false)
   })
 
-  it('a failed pre-check lets the buy go on (the buy route enforces the same rules)', async () => {
+  it('a HIVE buy (strict) refuses when the pre-check cannot run', async () => {
+    const c = withCheck(ctx('ingame'))
+    global.fetch = jest.fn(async () => { throw new Error('offline') })
+    expect(await c.serverBuyCheck(true)).toBe(false)
+    expect(c.errorProceed).toBe('gadget_buy_check_failed')
+  })
+
+  it('an AFIT buy: a failed pre-check lets the buy go on (the buy route enforces the same rules)', async () => {
     const c = withCheck(ctx('ingame'))
     global.fetch = jest.fn(async () => { throw new Error('offline') })
     await Product.methods.buyNow.call(c)
@@ -271,10 +278,19 @@ describe('market: the cart checks every gadget before any HIVE is sent', () => {
     expect(c.errorProceed).toBe('Skis &lt;b&gt;: gadget_buy_unavailable')
   })
 
-  it('lets the order go on when every gadget is allowed, or the lookup fails', async () => {
+  it('lets the order go on when every gadget is allowed', async () => {
     global.fetch = jest.fn(async () => ({ json: async () => ({ ok: true }) }))
     expect(await CartModal.methods.cartBuyCheck.call(ctx([skis, skis]))).toBe(true)
-    global.fetch = jest.fn(async () => { throw new Error('offline') })
-    expect(await CartModal.methods.cartBuyCheck.call(ctx([skis]))).toBe(true)
+  })
+
+  it.each([
+    ['the lookup fails', async () => { throw new Error('offline') }],
+    ['the reply is not a verdict (rate limit / error page)', async () => ({ json: async () => { throw new SyntaxError('html') } })],
+    ['the reply has no ok flag', async () => ({ json: async () => ({ message: 'Too many requests' }) })]
+  ])('refuses (HIVE is paid up front) when %s', async (_, impl) => {
+    global.fetch = jest.fn(impl)
+    const c = ctx([skis])
+    expect(await CartModal.methods.cartBuyCheck.call(c)).toBe(false)
+    expect(c.errorProceed).toBe('Skis &lt;b&gt;: gadget_buy_check_failed')
   })
 })

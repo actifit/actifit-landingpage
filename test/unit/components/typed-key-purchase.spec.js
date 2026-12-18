@@ -191,6 +191,17 @@ describe.each(flows)('$name with a typed key', (flow) => {
     expect(ctx.checkingBuy).toBe(false)
   })
 
+  it('a refused server buy check sends no payment and keeps the typed key', async () => {
+    global.fetch = jest.fn()
+    const ctx = flow.ctx({ [flow.check]: jest.fn(async () => false) })
+    await flow.run(ctx)
+    expect(ctx.$broadcastWithKey).not.toHaveBeenCalled()
+    expect(global.fetch).not.toHaveBeenCalled()
+    expect(ctx.paymentInFlight).toBe(false)
+    expect(ctx.checkingBuy).toBe(false)
+    expect(ctx.userActvKey).toBe('typed-active-wif')
+  })
+
   it('a failed validation keeps the typed key (nothing was attempted)', async () => {
     const ctx = flow.ctx({ user: null })
     await flow.run(ctx)
