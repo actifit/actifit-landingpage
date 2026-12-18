@@ -307,6 +307,20 @@ export default {
       return Promise.race([this.$HAS.authenticate(...args), timeout]).finally(() => clearTimeout(timer))
     },
 
+    // Starts a typed-posting-key session from a successful /loginVerify answer. Shared by
+    // pages/login.vue and pages/signup.vue (which logs a new account in with the posting
+    // key it just made, so an ad visitor goes straight back to the challenge).
+    startPostingSession (json, postingKey) {
+      localStorage.setItem('actiToken', json.token)
+      this.$store.commit('setStdLoginUser', true)
+      this.$store.commit('setChatPostingKey', postingKey)
+      localStorage.setItem('access_token', json.token)
+      localStorage.setItem('std_login', true)
+      localStorage.setItem('std_login_name', json.userdata.name)
+      localStorage.setItem('acti_login_method', '')
+      this.$store.commit('steemconnect/login', { account: json.userdata })
+    },
+
     failLogin (msg) {
       this.error_proceeding = true
       this.login_in_progress = false

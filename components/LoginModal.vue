@@ -110,6 +110,12 @@
       adjustBlurtClass () { if (this.bchain_val != 'BLURT') return 'option-opaque'; return ''; }
     },
     async mounted () {
+      // the Meta pixel (an Arena page, logged out) must never share a page with a key being
+      // typed: log in on the login page instead, which is a full load without it
+      if (this.$pixel && this.$pixel.loaded()) {
+        window.location.assign('/login?redirect=' + encodeURIComponent(window.location.pathname + window.location.search))
+        return
+      }
       document.body.appendChild(this.$el);
       $(this.$refs.loginModal).on('show.bs.modal', () => {
         this.originalTitle = document.title;

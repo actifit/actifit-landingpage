@@ -17,6 +17,7 @@ jest.mock('hive-auth-wrapper', () => ({ broadcast: jest.fn(), authenticate: jest
 
 import LoginModal from '@/components/LoginModal.vue'
 import LoginPage from '@/pages/login.vue'
+import signedChallengeLogin from '@/mixins/signedChallengeLogin'
 import SecurityNoticeBanner from '@/components/SecurityNoticeBanner.vue'
 import { mount } from '@vue/test-utils'
 import fs from 'fs'
@@ -40,6 +41,8 @@ const makeVm = (C) => {
     postLoginRedirect: jest.fn(),
     $emit: jest.fn(),
     captureSecurityNotice: methodsOf(C).captureSecurityNotice,
+    // pages/login.vue stores the session through the shared mixin
+    startPostingSession: signedChallengeLogin.methods.startPostingSession,
   }
 }
 

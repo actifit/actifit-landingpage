@@ -273,6 +273,8 @@ module.exports = {
           'https://www.googletagmanager.com/gtag/',  // gtag (plugins/ga.js) and GA4 destinations
           'https://www.googletagmanager.com/gtm.js', // @nuxtjs/gtm
           'https://www.google-analytics.com',
+          'https://connect.facebook.net/en_US/fbevents.js', // Meta pixel (plugins/metaPixel.js), after cookie consent
+          'https://connect.facebook.net/signals/',          // its per-pixel config and plugins
           'https://www.google.com/recaptcha/',   // reCAPTCHA
           'https://www.gstatic.com/recaptcha/',
           'https://chat.peakd.com',              // Sting chat widget (components/StingChat.vue)
@@ -382,6 +384,7 @@ module.exports = {
     '~/plugins/vue-steemconnect',
     '~/plugins/sanitize.js',
     { src: '~plugins/ga.js', ssr: false },
+    { src: '~plugins/metaPixel.js', ssr: false }, // after cookie consent only
     { src: '~plugins/vue-carousel', ssr: false },
     { src: '~plugins/vue-notification', ssr: false },
     { src: '~plugins/vue-simplemde', ssr: false },

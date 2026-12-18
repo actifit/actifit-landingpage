@@ -265,19 +265,8 @@
 		if (json.success && json.token){
 
 
-			localStorage.setItem('actiToken', json.token);
-
-			let userSC = new Object();
-			userSC.account = json.userdata;
-			//append proper login data for SC, while making sure this is recognized as a normal login
-			this.$store.commit('setStdLoginUser', true);
-			this.$store.commit('setChatPostingKey', postingKey);
-			localStorage.setItem('access_token', json.token)
-			localStorage.setItem('std_login', true)
-			localStorage.setItem('std_login_name', userSC.account.name)
-			localStorage.setItem('acti_login_method', '');
+			this.startPostingSession(json, postingKey);
 			this.captureSecurityNotice(json);
-			this.$store.commit('steemconnect/login', userSC);
 			//this.$store.commit('steemconnect/setAccessToken',)
 			//this.$steemconnect.login(this.$store.state, json.userdata);
 			//console.log(this.$store.state.stdLoginUser);
