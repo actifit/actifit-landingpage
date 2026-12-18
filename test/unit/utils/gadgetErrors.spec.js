@@ -117,3 +117,36 @@ describe('fetchBuyCheck', () => {
     await expect(p).rejects.toThrow('aborted')
   })
 })
+
+describe('gift_pair activation (Frosty Friend)', () => {
+  const { gadgetActivateErrorText, giftFriendNeed, cleanFriendName } = require('~/utils/gadgetErrors')
+  const gift = { _id: 'p1', gift_pair: true }
+
+  it('maps the bot\'s activation refusals to our own text, never the server\'s', () => {
+    expect(gadgetActivateErrorText({ error: 'Choose a friend to share this gadget with', reason: 'friend_required' }, t)).toBe('[gift_friend_required]')
+    expect(gadgetActivateErrorText({ error: 'This gadget is already active', reason: 'already_active' }, t)).toBe('[gadget_already_active]')
+    expect(gadgetActivateErrorText({ error: 'Too many active gadgets (max 6)', reason: 'max_active' }, t)).toBe('[gadget_max_active]')
+    expect(gadgetActivateErrorText({ error: 'A gadget you were given cannot be gifted on', reason: 'invalid' }, t)).toBe('[gift_cannot_regift]')
+    expect(gadgetActivateErrorText({ error: 'Friend account name is not valid', reason: 'invalid' }, t)).toBe('[gift_friend_invalid]')
+    expect(gadgetActivateErrorText({ error: 'User & friend cannot be the same account' }, t)).toBe('[Cannot_use_same_account]')
+    expect(gadgetActivateErrorText({ error: '<img src=x onerror=alert(1)>' }, t)).toBe('[error_performing_operation]')
+    expect(gadgetActivateErrorText({ status: 'error' }, t)).toBe('[error_performing_operation]')
+    expect(gadgetActivateErrorText(null, t)).toBe('[error_performing_operation]')
+  })
+
+  it('a bought copy needs a friend, a received one switches on alone; other gadgets never ask', () => {
+    expect(giftFriendNeed(gift, [{ status: 'bought' }])).toEqual({ show: true, required: true })
+    expect(giftFriendNeed(gift, [{ status: 'bought', source: 'gift' }])).toEqual({ show: false, required: false })
+    // both: the field is offered, and left empty the received copy is switched on
+    expect(giftFriendNeed(gift, [{ status: 'bought', source: 'gift' }, { status: 'bought' }])).toEqual({ show: true, required: false })
+    expect(giftFriendNeed(gift, [{ status: 'active' }, { status: 'consumed' }])).toEqual({ show: false, required: false })
+    expect(giftFriendNeed({ _id: 'p2' }, [{ status: 'bought' }])).toEqual({ show: false, required: false })
+    expect(giftFriendNeed(gift, null)).toEqual({ show: false, required: false })
+    expect(giftFriendNeed(null, [])).toEqual({ show: false, required: false })
+  })
+
+  it('cleans a typed friend name, and gives \'\' for one that cannot be a Hive account', () => {
+    expect(cleanFriendName('  @Alice.Run ')).toBe('alice.run')
+    for (const bad of [undefined, '', 'ab', 'bob<script>', 'a--b', '1abc', 'x'.repeat(17)]) expect(cleanFriendName(bad)).toBe('')
+  })
+})
