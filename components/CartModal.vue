@@ -544,10 +544,11 @@
 			//this.resultReturned = true;
 		
 		}catch(err){
+			// no answer (timeout, gateway page): say so instead of a spinner that just stops
 			console.error(err);
-			//this.checkingFunds = false;
+			this.errorProceed = this.$t('error_performing_operation');
 		}
-		this.buyAttempt = false;
+		// keep the result panel (v-if buyAttempt) open, or the answer is hidden as it arrives
 		this.buyInProgress = false;
 	  },
 	  
