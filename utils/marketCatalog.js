@@ -227,3 +227,8 @@ export function getOwnedGadgetProducts(products, gadgetStats) {
     getGadgetOwnership(gadgetStats, product._id).total > 0
   ))
 }
+
+/* the market snows while a winter-season event (Christmas, Winter, New Year) is on sale */
+export function isSnowyEvent(event) {
+  return /christmas|xmas|winter|holiday|new year/i.test(String(event || ''))
+}

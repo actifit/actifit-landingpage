@@ -1,6 +1,7 @@
 <template>
 	<div class="market-page">
 		<NavbarBrand />
+		<client-only><SnowFall v-if="snowing" /></client-only>
 
 		<div class="container pt-5 mt-5 pb-5">
 
@@ -328,10 +329,11 @@ import Countdown from 'vuejs-countdown'
 import NotifyModal from '~/components/NotifyModal'
 import CartModal from '~/components/CartModal'
 import ListHeadingSection from '~/components/ListHeadingSection.vue'
+import SnowFall from '~/components/SnowFall'
 import { GADGET_PRIZE_DRAW_AVAILABLE } from '~/utils/sessionActions'
 import Lodash from 'lodash'
 import { getProductAfitPrice, getProductHivePrice, getProductPurchaseCurrencies, getProductUsdValue } from '~/utils/marketPricing'
-import { filterMarketProducts, getGadgetLevelClass, getGadgetOwnership, getProductMarketState, groupEventProducts, eventLastDay, eventSaleState } from '~/utils/marketCatalog'
+import { filterMarketProducts, getGadgetLevelClass, getGadgetOwnership, getProductMarketState, groupEventProducts, eventLastDay, eventSaleState, isSnowyEvent } from '~/utils/marketCatalog'
 import { loadSavedProductIds, storeSavedProductIds, toggleSavedProductId } from '~/utils/marketSavedProducts'
 
 export default {
@@ -352,7 +354,8 @@ export default {
 		Countdown,
 		NotifyModal,
 		CartModal,
-		ListHeadingSection
+		ListHeadingSection,
+		SnowFall
 	},
 	data() {
 		return {
@@ -432,6 +435,10 @@ export default {
 				icon: this.eventIcon(group.event),
 				lastDay: group.endsAt ? eventLastDay(group.endsAt) : ''
 			}));
+		},
+		/* light snow over the market while a winter event is on sale, as on Android */
+		snowing() {
+			return this.eventBanner.some(group => isSnowyEvent(group.event))
 		},
 		activeFilterCount() {
 			return [this.currentFilter, this.currentCurrency, this.user ? this.currentStatus : ''].filter(Boolean).length;
@@ -1175,54 +1182,6 @@ export default {
 	font-size: 2rem !important;
 	text-shadow: 2px 2px 4px rgba(0, 0, 0, 0.5);
 	font-family: 'Brush Script MT', cursive, sans-serif;
-}
-
-.snowflakes {
-	position: absolute;
-	top: 0;
-	left: 0;
-	width: 100%;
-	height: 100%;
-	pointer-events: none;
-	z-index: 1;
-}
-
-.snowflake {
-	color: #fff;
-	font-size: 1.5rem;
-	font-family: Arial, sans-serif;
-	text-shadow: 0 0 5px #000;
-	position: absolute;
-	top: -10%;
-	z-index: 9999;
-	user-select: none;
-	cursor: default;
-	animation-name: snowflakes-fall, snowflakes-shake;
-	animation-duration: 10s, 3s;
-	animation-timing-function: linear, ease-in-out;
-	animation-iteration-count: infinite, infinite;
-	animation-play-state: running, running;
-}
-
-.snowflake:nth-of-type(0) { left: 1%; animation-delay: 0s, 0s }
-.snowflake:nth-of-type(1) { left: 10%; animation-delay: 1s, 1s }
-.snowflake:nth-of-type(2) { left: 20%; animation-delay: 6s, .5s }
-.snowflake:nth-of-type(3) { left: 30%; animation-delay: 4s, 2s }
-.snowflake:nth-of-type(4) { left: 40%; animation-delay: 2s, 2s }
-.snowflake:nth-of-type(5) { left: 50%; animation-delay: 8s, 3s }
-.snowflake:nth-of-type(6) { left: 60%; animation-delay: 6s, 2s }
-.snowflake:nth-of-type(7) { left: 70%; animation-delay: 2.5s, 1s }
-.snowflake:nth-of-type(8) { left: 80%; animation-delay: 1s, 0s }
-.snowflake:nth-of-type(9) { left: 90%; animation-delay: 3s, 1.5s }
-
-@keyframes snowflakes-fall {
-	0% { top: -10% }
-	100% { top: 100% }
-}
-
-@keyframes snowflakes-shake {
-	0%, 100% { transform: translateX(0) }
-	50% { transform: translateX(80px) }
 }
 
 /* Prize Draw Section */
