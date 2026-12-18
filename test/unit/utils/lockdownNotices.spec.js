@@ -247,3 +247,34 @@ describe('market: Product.vue purchases', () => {
     expect(src).not.toMatch(/buyAfitHive|buyAFITHive|buyAfitInProgress|userActvKeyHv/)
   })
 })
+
+describe('market: the cart checks every gadget before any HIVE is sent', () => {
+  const CartModal = require('~/components/CartModal.vue').default
+  const ctx = (entries) => ({ cartEntries: entries, user: { account: { name: 'alice' } }, errorProceed: '', $t: (k) => k })
+  const skis = { _id: 's1', type: 'ingame', name: 'Skis <b>', max_per_user: 2 }
+  afterEach(() => { delete global.fetch })
+
+  it('refuses more copies than one person may buy, without asking the server', async () => {
+    global.fetch = jest.fn()
+    const c = ctx([skis, skis, skis])
+    expect(await CartModal.methods.cartBuyCheck.call(c)).toBe(false)
+    expect(c.errorProceed).toBe('Skis &lt;b&gt;: gadget_buy_max_per_user')
+    expect(global.fetch).not.toHaveBeenCalled()
+  })
+
+  it('refuses with our own text when the server would refuse a gadget', async () => {
+    global.fetch = jest.fn(async () => ({ json: async () => ({ ok: false, reason: 'ended', error: '<x>' }) }))
+    const c = ctx([skis, { _id: 'e1', type: 'ebook', name: 'Book' }])
+    expect(await CartModal.methods.cartBuyCheck.call(c)).toBe(false)
+    expect(global.fetch).toHaveBeenCalledTimes(1) // only the gadget
+    expect(global.fetch.mock.calls[0][0]).toMatch(/productBuyCheck\/alice\/s1$/)
+    expect(c.errorProceed).toBe('Skis &lt;b&gt;: gadget_buy_unavailable')
+  })
+
+  it('lets the order go on when every gadget is allowed, or the lookup fails', async () => {
+    global.fetch = jest.fn(async () => ({ json: async () => ({ ok: true }) }))
+    expect(await CartModal.methods.cartBuyCheck.call(ctx([skis, skis]))).toBe(true)
+    global.fetch = jest.fn(async () => { throw new Error('offline') })
+    expect(await CartModal.methods.cartBuyCheck.call(ctx([skis]))).toBe(true)
+  })
+})

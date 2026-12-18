@@ -14,27 +14,33 @@ export function getGadgetLevelClass(level) {
 export function eventSaleState(product, now = Date.now()) {
   const start = product && product.sale_start ? Date.parse(product.sale_start) : NaN
   const end = product && product.sale_end ? Date.parse(product.sale_end) : NaN
+  // an unreadable start is refused by the server ('inactive'), so it is not on sale here either
+  if (product && product.sale_start && !Number.isFinite(start)) return 'ended'
   if (Number.isFinite(start) && now < start) return 'upcoming'
   if (!Number.isFinite(end) || now >= end) return 'ended'
   return 'on_sale'
 }
 
 /**
- * The event products, one group per event (product.event), the event ending first on top:
- * [{ event, endsAt (ms, the latest sale_end in the group, or null), items }].
+ * The event products, one group per event (product.event, ignoring case and punctuation):
+ * [{ key (unique, safe in a DOM id), event, endsAt (ms, the latest sale_end, or null),
+ * onSale (an item is on sale now), items }]. Events on sale first, then the one ending first.
  */
-export function groupEventProducts(products) {
+export function groupEventProducts(products, now = Date.now()) {
   const groups = new Map()
   for (const product of Array.isArray(products) ? products : []) {
     if (!product || !product.specialevent) continue
     const event = String(product.event || '').trim() || 'Event'
-    const group = groups.get(event) || { event, endsAt: null, items: [] }
+    const key = event.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, '-').replace(/^-+|-+$/g, '') || 'event'
+    const group = groups.get(key) || { key, event, endsAt: null, onSale: false, items: [] }
     const end = product.sale_end ? Date.parse(product.sale_end) : NaN
     if (Number.isFinite(end) && (group.endsAt === null || end > group.endsAt)) group.endsAt = end
+    if (eventSaleState(product, now) === 'on_sale') group.onSale = true
     group.items.push(product)
-    groups.set(event, group)
+    groups.set(key, group)
   }
-  return [...groups.values()].sort((a, b) => (a.endsAt === null) - (b.endsAt === null) || (a.endsAt || 0) - (b.endsAt || 0))
+  return [...groups.values()].sort((a, b) => (b.onSale - a.onSale) ||
+    ((a.endsAt === null) - (b.endsAt === null)) || ((a.endsAt || 0) - (b.endsAt || 0)))
 }
 
 /**

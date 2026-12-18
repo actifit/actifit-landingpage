@@ -94,7 +94,8 @@
   import hive from '@hiveio/hive-js'
   
   import BuyOptionsModal from '~/components/BuyOptionsModal'
-  import { gadgetBuyErrorText, cartAfterPartialDelivery } from '~/utils/gadgetErrors'
+  import { gadgetBuyErrorText, cartAfterPartialDelivery, gadgetCheckText } from '~/utils/gadgetErrors'
+  import escapeHtml from '~/utils/escapeHtml'
   import gadgetImageUrl from '~/utils/gadgetImage'
 
   export default {
@@ -180,6 +181,39 @@
 	  
 	},
     methods: {
+      // Each gadget in the cart against /productBuyCheck (sale window, stock, requirements, the
+      // per-person limit), and the copies of one gadget against its max_per_user. Refuses with
+      // our own text (errorProceed is v-html, so the name is escaped); a failed lookup lets the
+      // buy go on (the buy route checks the same rules).
+      async cartBuyCheck () {
+        const lines = new Map()
+        for (const entry of this.cartEntries) {
+          const id = String(entry._id)
+          const line = lines.get(id) || { product: entry, qty: 0 }
+          line.qty += 1
+          lines.set(id, line)
+        }
+        for (const { product, qty } of lines.values()) {
+          if (product.type !== 'ingame') continue
+          const name = escapeHtml(product.name) + ': '
+          if (Number(product.max_per_user) > 0 && qty > Number(product.max_per_user)) {
+            this.errorProceed = name + this.$t('gadget_buy_max_per_user')
+            return false
+          }
+          try {
+            const res = await fetch(process.env.actiAppUrl + 'productBuyCheck/'
+              + encodeURIComponent(this.user.account.name) + '/' + encodeURIComponent(product._id))
+            const verdict = await res.json()
+            if (verdict && verdict.ok === false) {
+              this.errorProceed = name + gadgetCheckText(verdict, (key) => this.$t(key))
+              return false
+            }
+          } catch (err) {
+            console.log('productBuyCheck failed', err)
+          }
+        }
+        return true
+      },
       gadgetIcon (product) {
         return gadgetImageUrl(product.image, (this.$config || {}).appVersion)
       },
@@ -715,6 +749,8 @@
 			  this.errorProceed = this.$t('all_fields_required');
 			  return;
 			}
+			// the server's purchase rules, before any HIVE is sent (a refused order needs a refund)
+			if (!(await this.cartBuyCheck())) return;
 			
 			//proceed with payment
 			//let chainLnk = await this.setProperNode ();

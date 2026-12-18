@@ -57,6 +57,25 @@ describe('market catalog filtering', () => {
     expect(eventSaleState(skis, Date.parse('2027-03-01T00:00:00Z'))).toBe('ended') // end is exclusive
   })
 
+  it('puts events on sale first, merges spellings of one event, and keys are DOM-safe', () => {
+    const now = Date.parse('2026-12-18T12:00:00Z')
+    const p = (id, event, end) => ({ _id: id, specialevent: true, event, sale_end: end })
+    const groups = groupEventProducts([
+      p('old', 'Halloween', '2026-11-01T00:00:00Z'), // ended (an owner still sees it)
+      p('a', 'New Year', '2027-01-11T00:00:00Z'),
+      p('b', 'new-year', '2027-01-11T00:00:00Z'),
+      p('c', 'Рождество', '2027-01-08T00:00:00Z')
+    ], now)
+    expect(groups.map(g => [g.key, g.onSale, g.items.length])).toEqual([
+      ['рождество', true, 1], ['new-year', true, 2], ['halloween', false, 1]
+    ])
+  })
+
+  it('treats an unreadable sale start as not on sale, like the server', () => {
+    expect(eventSaleState({ specialevent: true, sale_start: 'soon', sale_end: '2027-03-01T00:00:00Z' },
+      Date.parse('2026-12-18T12:00:00Z'))).toBe('ended')
+  })
+
   it('labels the last sale day (the end is exclusive), the same on server and browser', () => {
     expect(eventLastDay('2027-01-06T00:00:00Z')).toBe('5 Jan')
     expect(eventLastDay(Date.parse('2027-03-01T00:00:00Z'))).toBe('28 Feb')
@@ -70,7 +89,7 @@ describe('market catalog filtering', () => {
       p('tree', 'Christmas', '2027-01-06T00:00:00Z'),
       { _id: 'water' },
       p('ranker', 'Christmas', '2027-01-06T00:00:00Z')
-    ])
+    ], Date.parse('2026-12-18T12:00:00Z'))
     expect(groups.map(g => [g.event, g.endsAt, g.items.map(i => i._id)])).toEqual([
       ['Christmas', Date.parse('2027-01-06T00:00:00Z'), ['tree', 'ranker']],
       ['Winter', Date.parse('2027-03-01T00:00:00Z'), ['skis']]

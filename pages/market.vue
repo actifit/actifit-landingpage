@@ -463,11 +463,11 @@ export default {
 			const regularProducts = visibleProducts.filter(product => !product.specialevent);
 			// one group per event (Christmas, Winter...), the one ending first on top
 			const eventGroups = groupEventProducts(eventProducts).map(group => ({
-				type: 'event-' + group.event.toLowerCase().replace(/[^a-z0-9]+/g, '-'),
+				type: 'event-' + group.key,
 				event: group.event,
 				labelKey: 'Event',
 				label: this.eventIcon(group.event) + ' ' + group.event +
-					(group.endsAt ? ' · ' + this.$t('event_until', { date: eventLastDay(group.endsAt) }) : ''),
+					(group.onSale && group.endsAt ? ' · ' + this.$t('event_until', { date: eventLastDay(group.endsAt) }) : ''),
 				items: group.items
 			}));
 			const groupDefs = [
@@ -784,9 +784,10 @@ export default {
 			return '✨';
 		},
 
-		/* "Limited · until 5 Jan" on an event product's row (the event is the group heading) */
+		/* "Limited · until 5 Jan" on an event product's row (the event is the group heading);
+		   just "Limited" once it is no longer on sale (an owner still sees it) */
 		eventRowTag(product) {
-			const lastDay = eventLastDay(product.sale_end);
+			const lastDay = eventSaleState(product) === 'on_sale' ? eventLastDay(product.sale_end) : '';
 			return this.$t('event_limited') + (lastDay ? ' · ' + this.$t('event_until', { date: lastDay }) : '');
 		},
 

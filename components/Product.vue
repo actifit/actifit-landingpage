@@ -1684,7 +1684,7 @@ import hive from '@hiveio/hive-js'
 
 import BuyOptionsModal from '~/components/BuyOptionsModal'
 import { getProductPurchaseCurrencies } from '~/utils/marketPricing'
-import { getGadgetLevelClass, eventLastDay } from '~/utils/marketCatalog'
+import { getGadgetLevelClass, eventLastDay, eventSaleState } from '~/utils/marketCatalog'
 import gadgetImageUrl from '~/utils/gadgetImage'
 import { requestReissueDownloadToken, reissueErrorText, ebookDownloadHref, EBOOK_PURCHASE_AVAILABLE, REAL_PRODUCT_PURCHASE_AVAILABLE } from '~/utils/sessionActions'
 import { gadgetBuyErrorText, gadgetCheckText } from '~/utils/gadgetErrors'
@@ -1710,7 +1710,7 @@ export default {
     // the icon address, with the site version so a release fetches fresh art (utils/gadgetImage)
     // "Christmas · until 5 Jan" for an event gadget
     eventUntilText () {
-      const lastDay = eventLastDay(this.product.sale_end)
+      const lastDay = eventSaleState(this.product) === 'on_sale' ? eventLastDay(this.product.sale_end) : ''
       const event = this.product.event || ''
       return lastDay ? (event ? event + ' · ' : '') + this.$t('event_until', { date: lastDay }) : event
     },
@@ -1865,6 +1865,7 @@ export default {
       product_prov_pic: '',
       buyAttempt: false,
       buyHiveExpand: false,
+      checkingBuy: false,
       errorProceed: '',
       buyInProgress: false,
       // A HIVE payment is being signed or confirmed. Blocks a second click from
@@ -2364,7 +2365,14 @@ export default {
         }
 
         if (this.product.count < 1) { this.errorProceed = this.$t('cannot_buy_none_available'); return; }
-        if (!this.buyHiveExpand && !(await this.serverBuyCheck())) return;
+        // an early answer when opening the panel; proceedBuyNowHive checks again before paying
+        if (!this.buyHiveExpand) {
+          if (this.checkingBuy) return;
+          this.checkingBuy = true;
+          let allowed;
+          try { allowed = await this.serverBuyCheck(); } finally { this.checkingBuy = false; }
+          if (!allowed) return;
+        }
       }
       this.buyHiveExpand = !this.buyHiveExpand;
     }, async proceedBuyNowHive() {
@@ -2389,6 +2397,11 @@ export default {
           }
           if (this.product.count < 1) {
             this.errorProceed = this.$t('cannot_buy_none_available');
+            return;
+          }
+          // right before the HIVE is sent: a refused order would need a manual refund
+          if (!(await this.serverBuyCheck())) {
+            this.buyInProgress = false;
             return;
           }
         }
@@ -2539,6 +2552,8 @@ export default {
             console.log(outcome);
             //update product status
             this.checkProductBought();
+            // a second Proceed would pay again for the same item
+            this.buyHiveExpand = false;
 
             this.$store.dispatch('fetchProducts')
 
@@ -2959,6 +2974,8 @@ export default {
           } else {
             //update product status
             this.checkProductBought();
+            // a second Proceed would pay again for the same item
+            this.buyHiveExpand = false;
             //notify success confirming receipt
             this.$notify({
               group: 'success',
