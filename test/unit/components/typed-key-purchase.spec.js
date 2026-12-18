@@ -66,6 +66,8 @@ function productCtx (overrides) {
   }, pluginHelpers(), overrides || {})
   ctx.confirmCompletion = Product.methods.confirmCompletion
   ctx.errorCompletion = Product.methods.errorCompletion
+  // the /productBuyCheck pre-check (tested in lockdownNotices.spec.js) allows the buy here
+  if (!ctx.serverBuyCheck) ctx.serverBuyCheck = jest.fn(async () => true)
   return ctx
 }
 
@@ -90,6 +92,8 @@ function cartCtx (overrides) {
   }, pluginHelpers(), overrides || {})
   ctx.confirmCompletion = CartModal.methods.confirmCompletion
   ctx.errorCompletion = CartModal.methods.errorCompletion
+  // the /productBuyCheck pre-check (tested in lockdownNotices.spec.js) allows the buy here
+  if (!ctx.cartBuyCheck) ctx.cartBuyCheck = jest.fn(async () => true)
   return ctx
 }
 
