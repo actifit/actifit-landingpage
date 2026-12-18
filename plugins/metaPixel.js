@@ -108,8 +108,8 @@ export function metaBrowserIds (cookie) {
 }
 
 /** On an Arena page, with consent: load (once), then send anything signup queued. */
-function startHere (path) {
-  if (!hasConsent() || !pixelRoute(path)) return false
+function startHere (path, justAccepted) {
+  if (!(justAccepted || hasConsent()) || !pixelRoute(path)) return false
   loadPixel()
   flushRegistration()
   return true
@@ -134,7 +134,8 @@ export default ({ app }, inject) => {
   })
   inject('pixel', {
     // the visitor just accepted cookies (loads only on an Arena page)
-    consent: () => startHere(window.location.pathname),
+    // (the banner may store its choice after emitting the accept)
+    consent: () => startHere(window.location.pathname, true),
     track: (name, params, eventId) => trackPixel(name, params, eventId, false),
     trackCustom: (name, params, eventId) => trackPixel(name, params, eventId, true),
     queueRegistration: (params, eventId) => queueRegistration(params, eventId)
