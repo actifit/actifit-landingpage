@@ -7,7 +7,7 @@ import fs from 'fs'
 import path from 'path'
 import metaPixel, {
   PIXEL_ID, CONSENT_KEY, PIXEL_SRC, pixelRoute, hasConsent, hasSession, loadPixel, pixelLoaded,
-  trackPageView, metaBrowserIds, reloadTo
+  trackPageView, metaBrowserIds, reloadTo, SESSION_KEYS
 } from '@/plugins/metaPixel'
 
 const ROOT = path.join(__dirname, '../../..')
@@ -59,9 +59,11 @@ describe('plugins/metaPixel.js', () => {
     expect(hasConsent({ getItem: () => { throw new Error('blocked') } })).toBe(false)
   })
 
-  it('sees any sign of a session (and assumes one when storage cannot be read)', () => {
+  it('sees any sign of a session or key, HiveAuth leftovers too (and assumes one when storage cannot be read)', () => {
     expect(hasSession()).toBe(false)
-    for (const key of ['access_token', 'actiToken', 'std_login', 'acti_posting_key']) {
+    expect(SESSION_KEYS).toEqual(expect.arrayContaining(['access_token', 'actiToken', 'std_login', 'acti_posting_key',
+      'acti_blurt_posting_key', 'hiveauth_has_token', 'key']))
+    for (const key of SESSION_KEYS) {
       localStorage.clear()
       localStorage.setItem(key, 'x')
       expect(hasSession()).toBe(true)
@@ -126,11 +128,16 @@ describe('plugins/metaPixel.js', () => {
     })
   })
 
-  it('Back/Forward (the URL already moved): replace, so history is not rewritten', () => {
+  it('Back/Forward (the URL already moved): reload, so history is not rewritten, also with a #hash', () => {
     withLocation({ pathname: '/wallet', search: '', hash: '' }, (loc) => {
       reloadTo('/wallet')
-      expect(loc.replace).toHaveBeenCalledWith('/wallet')
+      expect(loc.reload).toHaveBeenCalled()
       expect(loc.assign).not.toHaveBeenCalled()
+    })
+    withLocation({ pathname: '/privacy-policy', search: '', hash: '#meta' }, (loc) => {
+      reloadTo('/privacy-policy#meta')
+      expect(loc.reload).toHaveBeenCalled()
+      expect(loc.replace).not.toHaveBeenCalled() // a same-URL replace with a hash would only scroll
     })
     withLocation({}, (loc) => {
       reloadTo('/wallet')
@@ -156,6 +163,21 @@ describe('plugins/metaPixel.js', () => {
       expect(loc.reload).not.toHaveBeenCalled()
       onMutation({ type: 'steemconnect/login' })
       expect(loc.reload).toHaveBeenCalled()
+    })
+  })
+
+  it('logging in from another tab while it is loaded reloads without it; the reloaded page does not load it', () => {
+    localStorage.setItem(CONSENT_KEY, 'accept')
+    withLocation({}, (loc) => {
+      install()
+      window.dispatchEvent(new Event('storage'))
+      expect(loc.reload).not.toHaveBeenCalled() // still logged out
+      localStorage.setItem('acti_posting_key', 'x')
+      window.dispatchEvent(new Event('storage'))
+      expect(loc.reload).toHaveBeenCalledTimes(1)
+      delete window.fbq
+      install()
+      expect(window.fbq).toBeUndefined()
     })
   })
 
@@ -190,6 +212,8 @@ describe('plugins/metaPixel.js', () => {
   it('a login modal opened while it is loaded sends the visitor to the login page instead', () => {
     const src = fs.readFileSync(path.join(ROOT, 'components/LoginModal.vue'), 'utf8')
     expect(src).toMatch(/async mounted \(\) \{[\s\S]{0,300}if \(this\.\$pixel && this\.\$pixel\.loaded\(\)\) \{\s*window\.location\.assign\('\/login\?redirect='/)
+    // the invite and join context (?promo, ?join, ?ref) survives the trip
+    expect(src).toContain("encodeURIComponent(window.location.pathname + window.location.search)")
   })
 
   it('the privacy policy says where and when it runs, and offers withdrawing consent', () => {
@@ -197,6 +221,7 @@ describe('plugins/metaPixel.js', () => {
     expect(page).toContain('<strong>Meta Pixel</strong>')
     expect(page).toContain('Only after you accept cookies, only while you are not logged in, and only on Arena challenge pages')
     expect(page).toContain('@click="withdrawCookieConsent"')
+    expect(page).toContain('our server may still report a challenge you join within 30 days')
   })
 })
 

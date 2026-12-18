@@ -40,11 +40,15 @@ export function hasConsent (storage) {
   }
 }
 
-/** Any sign of a session in this browser (the pixel must not run next to it). */
+// session and key entries, including HiveAuth's (logout does not remove them all)
+export const SESSION_KEYS = ['access_token', 'actiToken', 'std_login', 'acti_posting_key', 'acti_blurt_posting_key',
+  'hiveauth_has_token', 'key']
+
+/** Any sign of a session or key in this browser (the pixel must not run next to it). */
 export function hasSession (storage) {
   try {
     const s = storage || window.localStorage
-    return !!(s.getItem('access_token') || s.getItem('actiToken') || s.getItem('std_login') || s.getItem('acti_posting_key'))
+    return SESSION_KEYS.some((k) => !!s.getItem(k))
   } catch (e) {
     return true
   }
@@ -109,9 +113,12 @@ export function startHere (path, justAccepted) {
   return loadPixel()
 }
 
-/** Leave this page by a full load (drops Meta's script); replace when the URL already moved (Back/Forward). */
+/**
+ * Leave this page by a full load (drops Meta's script). When the URL already moved (Back/Forward)
+ * reload it: replace() to the same URL with a #hash would only scroll.
+ */
 export function reloadTo (fullPath, loc = window.location) {
-  if (loc.pathname + loc.search + loc.hash === fullPath) loc.replace(fullPath)
+  if (loc.pathname + loc.search + loc.hash === fullPath) loc.reload()
   else loc.assign(fullPath)
 }
 
@@ -135,6 +142,10 @@ export default ({ app, store }, inject) => {
       if (mutation.type === 'steemconnect/login' && pixelLoaded()) window.location.reload()
     })
   }
+  // logged in from another tab (localStorage is shared): same, the reload does not load it again
+  window.addEventListener('storage', () => {
+    if (pixelLoaded() && hasSession()) window.location.reload()
+  })
   inject('pixel', {
     // the visitor just accepted cookies (the banner may store its choice after emitting it)
     consent: () => startHere(window.location.pathname, true),
