@@ -7,7 +7,8 @@ import {
   getGadgetOwnership,
   getOwnedGadgetProducts,
   getProductMarketState,
-  isProductBuyable
+  isProductBuyable,
+  isSnowyEvent
 } from '~/utils/marketCatalog'
 
 const products = [
@@ -225,5 +226,18 @@ describe('owned gadget catalog', () => {
     const stats = [{ _id: { gadget: 'regular', status: 'consumed' }, count: 2 }]
 
     expect(getOwnedGadgetProducts(products, stats)).toEqual([])
+  })
+})
+
+describe('isSnowyEvent', () => {
+  it('snows for winter-season events only', () => {
+    expect(isSnowyEvent('Christmas 2026')).toBe(true)
+    expect(isSnowyEvent('Winter 2026')).toBe(true)
+    expect(isSnowyEvent('New Year')).toBe(true)
+    expect(isSnowyEvent('Xmas Week')).toBe(true)
+    expect(isSnowyEvent('Summer Games')).toBe(false)
+    expect(isSnowyEvent('Summer Holiday Sale')).toBe(false)
+    expect(isSnowyEvent('')).toBe(false)
+    expect(isSnowyEvent(undefined)).toBe(false)
   })
 })
