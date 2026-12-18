@@ -1220,6 +1220,8 @@ module.exports = {
   event_limited: '限量',
   event_until: '截至{date}',
   max_per_user_label: '每人限购',
+  gadget_gift_pair_note: '礼物：激活你购买的副本时，你填写的好友也会获得一份自己的副本',
+  gadget_grants_badge: '附赠限定徽章 {name}',
   gadget_buy_not_started: '该物品尚未开售。',
   gadget_buy_max_per_user: '你已拥有该物品的购买上限。',
   gadget_buy_check_failed: '暂时无法检查此次购买，请重试。',

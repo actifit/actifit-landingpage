@@ -1219,6 +1219,8 @@ module.exports = {
   event_limited: '限定',
   event_until: '{date}まで',
   max_per_user_label: '1人あたりの上限',
+  gadget_gift_pair_note: 'ギフト：購入したコピーを有効にすると、指定した友達も自分のコピーを受け取ります',
+  gadget_grants_badge: '限定バッジ「{name}」付き',
   gadget_buy_not_started: 'この商品はまだ販売されていません。',
   gadget_buy_max_per_user: 'この商品はすでに上限まで所有しています。',
   gadget_buy_check_failed: '現在この購入を確認できません。もう一度お試しください。',
