@@ -1,6 +1,6 @@
 // Gadget / product buy failures: actifit-bot's specific reasons map to our own
 // translated text; unknown text falls back to the generic error (utils/gadgetErrors.js).
-import { gadgetBuyErrorText, AFIT_BUSY_ERROR, cartAfterPartialDelivery } from '~/utils/gadgetErrors'
+import { gadgetBuyErrorText, AFIT_BUSY_ERROR, cartAfterPartialDelivery, gadgetCheckText, fetchBuyCheck } from '~/utils/gadgetErrors'
 
 const t = (k) => '[' + k + ']'
 const gate = (o) => (o && ['KEY_ROTATION_REQUIRED', 'KEY_ROTATION_HOLD', 'TRY_AGAIN'].includes(o.code) ? o.message : null)
@@ -72,5 +72,48 @@ describe('cartAfterPartialDelivery', () => {
   it('tolerates missing inputs', () => {
     expect(cartAfterPartialDelivery(undefined, ['a'])).toEqual([])
     expect(cartAfterPartialDelivery([e('a')], undefined)).toEqual([e('a')])
+  })
+})
+
+describe('gadgetCheckText', () => {
+  it('maps every /productBuyCheck reason to our own text, never the server text', () => {
+    expect(gadgetCheckText({ ok: false, reason: 'not_started', error: '<b>x</b>' }, t)).toBe('[gadget_buy_not_started]')
+    expect(gadgetCheckText({ ok: false, reason: 'sold_out' }, t)).toBe('[cannot_buy_none_available]')
+    expect(gadgetCheckText({ ok: false, reason: 'max_per_user' }, t)).toBe('[gadget_buy_max_per_user]')
+    expect(gadgetCheckText({ ok: false, reason: 'requirements' }, t)).toBe('[cannot_buy_reqts_not_filled]')
+    expect(gadgetCheckText({ ok: false, reason: 'requirements_unavailable' }, t)).toBe('[gadget_buy_check_failed]')
+    for (const r of ['inactive', 'ended', 'no_sale_window', 'not_found', 'invalid']) {
+      expect(gadgetCheckText({ ok: false, reason: r }, t)).toBe('[gadget_buy_unavailable]')
+    }
+  })
+
+  it('falls back to the generic error for an unknown or missing reason', () => {
+    expect(gadgetCheckText({ ok: false, reason: 'toString' }, t)).toBe('[error_performing_operation]')
+    expect(gadgetCheckText(null, t)).toBe('[error_performing_operation]')
+  })
+})
+
+describe('fetchBuyCheck', () => {
+  afterEach(() => { delete global.fetch; jest.useRealTimers() })
+
+  it('asks /productBuyCheck for the user and product, encoded, and returns the verdict', async () => {
+    global.fetch = jest.fn(async () => ({ json: async () => ({ ok: false, reason: 'sold_out' }) }))
+    await expect(fetchBuyCheck('https://api/', 'al/ice', 'p 1')).resolves.toEqual({ ok: false, reason: 'sold_out' })
+    expect(global.fetch.mock.calls[0][0]).toBe('https://api/productBuyCheck/al%2Fice/p%201')
+  })
+
+  it('throws on a reply that is not a verdict', async () => {
+    global.fetch = jest.fn(async () => ({ json: async () => ({ error: 'Too many requests' }) }))
+    await expect(fetchBuyCheck('https://api/', 'alice', 'p1')).rejects.toThrow()
+  })
+
+  it('gives up (aborts) after the timeout', async () => {
+    jest.useFakeTimers()
+    global.fetch = jest.fn((url, opts) => new Promise((resolve, reject) => {
+      opts.signal.addEventListener('abort', () => reject(new Error('aborted')))
+    }))
+    const p = fetchBuyCheck('https://api/', 'alice', 'p1', 8000)
+    jest.advanceTimersByTime(8000)
+    await expect(p).rejects.toThrow('aborted')
   })
 })
