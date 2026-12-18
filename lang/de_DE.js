@@ -1711,4 +1711,13 @@ module.exports = {
   Badges_ready_one: "Ein Abzeichen wartet darauf, abgeholt zu werden.",
   Badges_ready_many: "{n} Abzeichen warten darauf, abgeholt zu werden.",
   Badges_view_claim: "Jetzt abholen",
+  Gift_friend: "Mit einem Freund teilen",
+  Gift_friend_hint: "Dein Freund bekommt eine eigene Kopie.",
+  Gift_friend_hint_optional: "Gib zum Teilen einen Freund ein. Leer lassen, um die geschenkte Kopie zu aktivieren.",
+  gift_friend_required: "Gib den Hive-Benutzernamen eines Freundes ein, mit dem du dieses Gadget teilst.",
+  gift_friend_invalid: "Das sieht nicht wie ein Hive-Benutzername aus. Prüfe die Schreibweise.",
+  gift_cannot_regift: "Ein geschenktes Gadget kann nicht weiterverschenkt werden.",
+  gadget_already_active: "Dieses Gadget ist bereits aktiv.",
+  gadget_max_active: "Du hast bereits die maximale Anzahl aktiver Gadgets. Warte, bis eines abläuft.",
+  gift_shared: "_FRIEND_ hat ebenfalls eine eigene Kopie erhalten.",
 }

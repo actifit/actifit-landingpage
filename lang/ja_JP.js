@@ -1712,4 +1712,13 @@ module.exports = {
   Badges_ready_one: "受け取れるバッジがあります。",
   Badges_ready_many: "受け取れるバッジが {n} 個あります。",
   Badges_view_claim: "今すぐ受け取る",
+  Gift_friend: "友だちとシェア",
+  Gift_friend_hint: "友だちにもコピーが届きます。",
+  Gift_friend_hint_optional: "シェアするには友だちを入力してください。もらったコピーを有効にするなら空欄のままにしてください。",
+  gift_friend_required: "このガジェットをシェアする友だちのHiveユーザー名を入力してください。",
+  gift_friend_invalid: "Hiveユーザー名ではないようです。つづりを確認してください。",
+  gift_cannot_regift: "もらったガジェットはさらに贈ることはできません。",
+  gadget_already_active: "このガジェットはすでに有効です。",
+  gadget_max_active: "同時に有効にできるガジェットの上限に達しています。どれかが終わるまでお待ちください。",
+  gift_shared: "_FRIEND_ にもコピーが届きました。",
 }

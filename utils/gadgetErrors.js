@@ -17,6 +17,7 @@
  */
 
 import escapeHtml from './escapeHtml'
+import { cleanReferrer } from './arenaInvite'
 
 // actifit-bot app.js AFIT_BUSY_ERROR (the per-account AFIT lock is held)
 export const AFIT_BUSY_ERROR = 'Another AFIT transaction for this account is being processed. Please try again in a moment.'
@@ -99,4 +100,40 @@ export async function fetchBuyCheck (baseUrl, user, productId, timeoutMs = 8000)
   } finally {
     if (timer) clearTimeout(timer)
   }
+}
+
+// actifit-bot activation refusals (activationPlan / activeCapCheck in app.js), by reason or
+// fixed server text -> our translation keys
+const ACTIVATE_REASONS = { friend_required: 'gift_friend_required', already_active: 'gadget_already_active', max_active: 'gadget_max_active' }
+const ACTIVATE_TEXTS = [
+  [/given cannot be gifted on/i, 'gift_cannot_regift'],
+  [/Friend account name is not valid/i, 'gift_friend_invalid'],
+  [/User & friend cannot be the same account/i, 'Cannot_use_same_account']
+]
+
+/** Why switching a gadget on failed (never the server's text, so it is safe for v-html). */
+export function gadgetActivateErrorText (outcome, t) {
+  const o = outcome || {}
+  if (typeof o.reason === 'string' && Object.prototype.hasOwnProperty.call(ACTIVATE_REASONS, o.reason)) return t(ACTIVATE_REASONS[o.reason])
+  const err = typeof o.error === 'string' ? o.error : ''
+  for (const [re, key] of ACTIVATE_TEXTS) if (re.test(err)) return t(key)
+  return t('error_performing_operation')
+}
+
+/**
+ * Switching on a gift_pair gadget (e.g. Frosty Friend): a copy the user BOUGHT is shared with
+ * a friend (required), a copy they RECEIVED switches on alone. `rows` = the user's rows of it.
+ * show: offer the friend field; required: it must be filled in.
+ */
+export function giftFriendNeed (product, rows) {
+  if (!product || product.gift_pair !== true) return { show: false, required: false }
+  const bought = (Array.isArray(rows) ? rows : []).filter((r) => r && r.status === 'bought')
+  const own = bought.some((r) => r.source !== 'gift')
+  const received = bought.some((r) => r.source === 'gift')
+  return { show: own, required: own && !received }
+}
+
+/** A typed friend's name as a Hive account name (no leading @, lower case), or '' when it is not one. */
+export function cleanFriendName (value) {
+  return cleanReferrer(String(value == null ? '' : value).trim().replace(/^@+/, ''))
 }

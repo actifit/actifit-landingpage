@@ -33,8 +33,8 @@
 				</div>
 			</div>
 			<div v-else>
-				<div v-if="prodHasFriendBenefic()" class="row m-0 p-1">
-					<span class="m-2"><b>{{$t('Benef_friend')}}: </b></span>
+				<div v-if="prodHasFriendBenefic() || cartHasGiftPair()" class="row m-0 p-1">
+					<span class="m-2"><b>{{ cartHasGiftPair() ? $t('Gift_friend') : $t('Benef_friend') }}: </b></span>
 					<input type="text" name="friend" id="friend" ref="friend" class="form-control p-2 w-50" >
 				</div>
 				<a class="btn btn-danger btn-lg book-button p-1" @click.prevent="activateGadget()">
@@ -94,7 +94,7 @@
   import hive from '@hiveio/hive-js'
   
   import BuyOptionsModal from '~/components/BuyOptionsModal'
-  import { gadgetBuyErrorText, cartAfterPartialDelivery, gadgetCheckText, fetchBuyCheck } from '~/utils/gadgetErrors'
+  import { gadgetBuyErrorText, cartAfterPartialDelivery, gadgetCheckText, fetchBuyCheck, gadgetActivateErrorText, cleanFriendName } from '~/utils/gadgetErrors'
   import escapeHtml from '~/utils/escapeHtml'
   import gadgetImageUrl from '~/utils/gadgetImage'
 
@@ -386,6 +386,11 @@
 			}
 		}
 	  },
+	  // only gift_pair gadgets (Frosty Friend) in the cart: a bought copy is shared with the friend
+	  // named here. Mixed with other gadgets, the server would make the friend their beneficiary too.
+	  cartHasGiftPair(){
+		return this.cartEntries.length > 0 && this.cartEntries.every((p) => p && p.gift_pair === true);
+	  },
 	  prodHasFriendBenefic(){
 		for (let i=0;i<this.cartEntries.length;i++){
 			let product = this.cartEntries[i];
@@ -409,17 +414,27 @@
 		this.buyAttempt = true;
 		this.buyInProgress = true;
 		let appendFriend = null;
-		//need to make sure we have a target friend set in special boost types
-		if (this.prodHasFriendBenefic()){
-			if (this.$refs["friend"].value == ''){
+		//need to make sure we have a target friend set in special boost types; for a gift_pair
+		//gadget it is optional here (a received copy switches on alone; the server says if one is needed)
+		const raw = this.$refs["friend"] ? String(this.$refs["friend"].value).trim() : '';
+		const typed = cleanFriendName(raw);
+		if (this.prodHasFriendBenefic() || raw){
+			if (raw == ''){
 			  this.errorProceed = this.$t('Provide_friend_name_receive_boost');
+			  this.buyInProgress = false;
 			  return;
 			}
-			if (this.$refs["friend"].value.replace('@','') == this.user.account.name){
+			if (typed == this.user.account.name){
 			  this.errorProceed = this.$t('Cannot_use_same_account');
+			  this.buyInProgress = false;
 			  return;
 			}
-			appendFriend = this.$refs["friend"].value;
+			if (!typed){
+			  this.errorProceed = this.$t('gift_friend_invalid');
+			  this.buyInProgress = false;
+			  return;
+			}
+			appendFriend = typed;
 		}
 		
 		//construct product list param
@@ -492,7 +507,7 @@
 			let res = await fetch(url);
 			let outcome = await res.json();
 			if (this.$confirmFailed(outcome)){
-				this.errorProceed = this.$t('error_performing_operation');
+				this.errorProceed = gadgetActivateErrorText(outcome, (k) => this.$t(k));
 				console.error(outcome);
 			}else{
 				//update product status

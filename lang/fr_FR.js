@@ -1714,4 +1714,13 @@ module.exports = {
   Badges_ready_one: "Tu as un badge prêt à être réclamé.",
   Badges_ready_many: "Tu as {n} badges prêts à être réclamés.",
   Badges_view_claim: "Réclamer",
+  Gift_friend: "Partager avec un ami",
+  Gift_friend_hint: "Ton ami reçoit sa propre copie.",
+  Gift_friend_hint_optional: "Pour le partager, indique un ami. Laisse vide pour activer la copie qu'on t'a offerte.",
+  gift_friend_required: "Indique le nom d'utilisateur Hive d'un ami avec qui partager ce gadget.",
+  gift_friend_invalid: "Cela ne ressemble pas à un nom d'utilisateur Hive. Vérifie l'orthographe.",
+  gift_cannot_regift: "Un gadget qu'on t'a offert ne peut pas être offert à nouveau.",
+  gadget_already_active: "Ce gadget est déjà actif.",
+  gadget_max_active: "Tu as déjà le nombre maximal de gadgets actifs. Attends qu'un gadget se termine.",
+  gift_shared: "_FRIEND_ a aussi reçu sa propre copie.",
 }
