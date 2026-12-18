@@ -213,9 +213,9 @@
 
             </div>
             <!-- what the holiday gadgets come with, worded as on Android -->
-            <ul class="product-notes" v-if="product.gift_pair === true || product.grants_badge">
+            <ul class="product-notes" v-if="product.gift_pair === true || hasBadgeNote">
               <li v-if="product.gift_pair === true"><span aria-hidden="true">🎁</span> {{ $t('gadget_gift_pair_note') }}</li>
-              <li v-if="product.grants_badge"><span aria-hidden="true">🏅</span> {{ $t('gadget_grants_badge', { name: product.name }) }}</li>
+              <li v-if="hasBadgeNote"><span aria-hidden="true">🏅</span> {{ $t('gadget_grants_badge', { name: product.name }) }}</li>
             </ul>
           </div>
 
@@ -1727,6 +1727,10 @@ export default {
     //VueLazyLoad
   },
   computed: {
+    // grants_badge holds a badge id; a blank one shows no badge note
+    hasBadgeNote () {
+      return String(this.product.grants_badge || '').trim() !== ''
+    },
     // the icon address, with the site version so a release fetches fresh art (utils/gadgetImage)
     // "Christmas · until 5 Jan" for an event gadget
     eventUntilText () {

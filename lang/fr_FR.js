@@ -1215,7 +1215,7 @@ module.exports = {
   event_limited: 'Limité',
   event_until: 'jusqu\'au {date}',
   max_per_user_label: 'Max. par personne',
-  gadget_gift_pair_note: 'Cadeau : quand tu actives un exemplaire que tu as acheté, l\'ami que tu indiques reçoit son propre exemplaire',
+  gadget_gift_pair_note: 'Cadeau : lorsque vous activez un exemplaire que vous avez acheté, l\'ami que vous indiquez reçoit son propre exemplaire',
   gadget_grants_badge: 'Inclut le badge limité {name}',
   gadget_buy_not_started: 'Cet article n\'est pas encore en vente.',
   gadget_buy_max_per_user: 'Vous possédez déjà le maximum autorisé de cet article.',
