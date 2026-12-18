@@ -1723,4 +1723,13 @@ module.exports = {
   Badges_ready_one: "Tens um crachá pronto a resgatar.",
   Badges_ready_many: "Tens {n} crachás prontos a resgatar.",
   Badges_view_claim: "Resgatar agora",
+  Gift_friend: "Partilhar com um amigo",
+  Gift_friend_hint: "O teu amigo recebe a sua própria cópia.",
+  Gift_friend_hint_optional: "Para partilhar, indica um amigo. Deixa vazio para ativar a cópia que te ofereceram.",
+  gift_friend_required: "Indica o nome de utilizador Hive de um amigo com quem partilhar este gadget.",
+  gift_friend_invalid: "Isso não parece um nome de utilizador Hive. Verifica a ortografia.",
+  gift_cannot_regift: "Um gadget que te ofereceram não pode ser oferecido novamente.",
+  gadget_already_active: "Este gadget já está ativo.",
+  gadget_max_active: "Já tens o máximo de gadgets ativos ao mesmo tempo. Espera que um termine.",
+  gift_shared: "_FRIEND_ também recebeu a sua própria cópia.",
 }
