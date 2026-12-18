@@ -2379,8 +2379,9 @@ export default {
       // Keychain session with no Keychain: say so, rather than ask for a typed active key
       if (this.$keychainMissing && this.$keychainMissing()) return;
       // Before the try: an early return inside it would still run `finally`, releasing
-      // the lock the in-flight payment holds.
-      if (this.paymentInFlight) return;
+      // the lock the in-flight payment holds. checkingBuy covers the server check below,
+      // which runs before the payment lock is taken.
+      if (this.paymentInFlight || this.checkingBuy) return;
       try { //console.log(this.product.name);
         this.buyAttempt = true; this.buyInProgress = true; this.errorProceed = ''; console.log('proceedBuyNowHive');
         //making sure user is logged in
@@ -2400,7 +2401,10 @@ export default {
             return;
           }
           // right before the HIVE is sent: a refused order would need a manual refund
-          if (!(await this.serverBuyCheck())) {
+          let allowed;
+          this.checkingBuy = true;
+          try { allowed = await this.serverBuyCheck(); } finally { this.checkingBuy = false; }
+          if (!allowed) {
             this.buyInProgress = false;
             return;
           }

@@ -102,6 +102,7 @@ const flows = [
     name: 'Product.vue buy-now',
     ctx: productCtx,
     run: (ctx) => Product.methods.proceedBuyNowHive.call(ctx),
+    check: 'serverBuyCheck',
     route: '/buyGadgetHiveKeychain/alice/p1/tx123/HIVE',
     expectedOp: [['transfer', { from: 'alice', to: 'actifit.market', amount: '1.000 HIVE', memo: 'buy-gadget:p1' }]],
     succeeded: (ctx) => ctx.checkProductBought.mock.calls.length > 0 &&
@@ -111,6 +112,7 @@ const flows = [
     name: 'CartModal.vue buy-now',
     ctx: cartCtx,
     run: (ctx) => CartModal.methods.proceedBuyNowHive.call(ctx),
+    check: 'cartBuyCheck',
     route: '/buyMultiGadgetHiveKeychain/alice/a-b/tx123/HIVE',
     expectedOp: [['transfer', { from: 'alice', to: 'actifit.market', amount: '1.000 HIVE', memo: 'buy-gadget:a-b' }]],
     succeeded: (ctx) => ctx.$store.commit.mock.calls.some(([n, v]) => n === 'setPurchaseSuccess' && v === true)
@@ -174,6 +176,19 @@ describe.each(flows)('$name with a typed key', (flow) => {
     finishFirst({ success: true, trx: { tx: TX } })
     await first
     expect(ctx.paymentInFlight).toBe(false)
+  })
+
+  it('a second click while the server buy check runs sends no second payment', async () => {
+    respond({ status: 'Success' })
+    let allow
+    const ctx = flow.ctx({ [flow.check]: jest.fn(() => new Promise((r) => { allow = r })) })
+    const first = flow.run(ctx)  // click 1: waiting on /productBuyCheck
+    await flow.run(ctx)          // click 2: must be refused, not start its own check
+    expect(ctx[flow.check]).toHaveBeenCalledTimes(1)
+    allow(true)
+    await first
+    expect(ctx.$broadcastWithKey).toHaveBeenCalledTimes(1)
+    expect(ctx.checkingBuy).toBe(false)
   })
 
   it('a failed validation keeps the typed key (nothing was attempted)', async () => {

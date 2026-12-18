@@ -117,6 +117,7 @@
 		buyInProgress: false,
 		// A HIVE payment is being signed or confirmed: blocks a second transfer.
 		paymentInFlight: false,
+		checkingBuy: false,
 		buyAttempt: false,
 		userActvKey: '',
 		minAfitBuyTicket: process.env.minAfitBuyEarnTicket,
@@ -719,7 +720,8 @@
 	  async proceedBuyNowHive (){
 		// Keychain session with no Keychain: say so, rather than ask for a typed active key
 		if (this.$keychainMissing && this.$keychainMissing()) return;
-		if (this.paymentInFlight) return;
+		// checkingBuy covers the server check below, which runs before the payment lock is taken
+		if (this.paymentInFlight || this.checkingBuy) return;
 		try{
 			this.buyAttempt = true;
 			this.buyInProgress = true;
@@ -750,7 +752,10 @@
 			  return;
 			}
 			// the server's purchase rules, before any HIVE is sent (a refused order needs a refund)
-			if (!(await this.cartBuyCheck())) return;
+			let allowed;
+			this.checkingBuy = true;
+			try { allowed = await this.cartBuyCheck(); } finally { this.checkingBuy = false; }
+			if (!allowed) return;
 			
 			//proceed with payment
 			//let chainLnk = await this.setProperNode ();
