@@ -49,6 +49,17 @@ export function trackPixel (name, params, eventId, custom, win = window) {
   return true
 }
 
+//Meta's _fbp/_fbc cookies (only there once the visitor accepted cookies and the pixel loaded)
+export function metaBrowserIds (cookie) {
+  const out = {}
+  for (const part of String(cookie || '').split(';')) {
+    const [name, ...rest] = part.trim().split('=')
+    const value = rest.join('=')
+    if ((name === '_fbp' || name === '_fbc') && /^fb\.[0-9]\.[0-9]+\.[A-Za-z0-9_.-]{1,200}$/.test(value)) out[name.slice(1)] = value
+  }
+  return out
+}
+
 export default ({ app }, inject) => {
   if (hasConsent()) loadPixel()
   let lastPath = window.location.pathname + window.location.search

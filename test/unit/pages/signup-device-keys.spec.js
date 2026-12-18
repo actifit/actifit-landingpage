@@ -488,7 +488,20 @@ describe('Phase 1: free signups from an ad', () => {
     const vm = makeVm({ promo_code_chkbx: true, promo_code_val: 'hs_meta_jan' })
     await vm.checkFunds()
     expect(sentBody(global.fetch.mock.calls[1]).captcha_token).toBe('')
-    expect(vm.error_msg).toBe('captcha_invalid')
+    expect(vm.error_msg).toBe('swk_captcha_failed')
+  })
+
+  test.each([
+    ['captcha_required', 'swk_captcha_failed'],
+    ['captcha_failed', 'swk_captcha_failed'],
+    ['promo_ip_limit', 'swk_promo_ip_limit'],
+    ['promo_daily_limit', 'swk_promo_daily_limit']
+  ])('the server refusing a free signup with %s says why', async (reason, key) => {
+    global.fetch = answers({ enabled: true, reason: 'quoted', memo: 'signup:aaaaaaaaaaaaaaaaaaaaaaaa' }, { accountCreated: false, reason, retryable: reason.startsWith('promo_'), retry_after: 3600 })
+    const vm = makeVm({ promo_code_chkbx: true, promo_code_val: 'hs_meta_jan', paymentWaitUntil: 0 })
+    await vm.checkFunds()
+    expect(vm.error_msg).toBe(key)
+    expect(vm.pollTimer).toBe(null) // an hour or a day away: no silent retrying
   })
 
   test('a paid signup sends no captcha token and fires no pixel event', async () => {

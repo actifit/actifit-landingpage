@@ -3,7 +3,7 @@
  */
 import fs from 'fs'
 import path from 'path'
-import metaPixel, { PIXEL_ID, CONSENT_KEY, PIXEL_SRC, hasConsent, loadPixel, trackPixel } from '@/plugins/metaPixel'
+import metaPixel, { PIXEL_ID, CONSENT_KEY, PIXEL_SRC, hasConsent, loadPixel, trackPixel, metaBrowserIds } from '@/plugins/metaPixel'
 
 const ROOT = path.join(__dirname, '../../..')
 
@@ -78,5 +78,12 @@ describe('plugins/metaPixel.js', () => {
     const page = fs.readFileSync(path.join(ROOT, 'pages/privacy-policy.vue'), 'utf8')
     expect(page).toContain('<strong>Meta Pixel</strong>')
     expect(page).toContain('Only after you accept cookies')
+  })
+
+  it('reads only well-formed _fbp/_fbc cookies (for the server-side event)', () => {
+    expect(metaBrowserIds('a=1; _fbp=fb.1.1700000000000.123456789; _fbc=fb.1.1700000000000.AbC_d-1')).toEqual({ fbp: 'fb.1.1700000000000.123456789', fbc: 'fb.1.1700000000000.AbC_d-1' })
+    expect(metaBrowserIds('_fbp=<script>; _fbc=')).toEqual({})
+    expect(metaBrowserIds('')).toEqual({})
+    expect(metaBrowserIds(undefined)).toEqual({})
   })
 })

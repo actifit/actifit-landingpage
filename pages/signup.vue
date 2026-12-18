@@ -392,6 +392,7 @@ import { SIGNUP_AVAILABLE } from '~/utils/sessionActions'
 import { arenaReturnPath, rememberedReferrer, forgetReferrer, cleanPromo } from '~/utils/arenaInvite'
 import { Signature, hash } from '@hiveio/hive-js/lib/auth/ecc'
 import signedChallengeLogin from '~/mixins/signedChallengeLogin'
+import { metaBrowserIds } from '~/plugins/metaPixel'
 
 // Signup is the only page that loads reCAPTCHA v3 (login dropped it in 1.14.32), and
 // it needs a token per account created, so the registration lives here and must stay
@@ -405,6 +406,7 @@ import signedChallengeLogin from '~/mixins/signedChallengeLogin'
 Vue.use(VueReCaptcha, { siteKey: process.env.captchaV3Key, loaderOptions: { autoHideBadge: true } })
 
 const KEY_ROLES = ['owner', 'active', 'posting', 'memo']
+
 //how long the page keeps checking for a payment after "I've sent payment"
 const PAYMENT_WAIT_MS = 20 * 60 * 1000
 
@@ -680,7 +682,11 @@ export default {
         invalid_username: 'choose_proper_username',
         invalid_email: 'invalid_email_format',
         promo_invalid: 'swk_promo_invalid',
-        captcha_failed: 'captcha_invalid',
+        captcha_required: 'swk_captcha_failed',
+        captcha_failed: 'swk_captcha_failed',
+        captcha_unavailable: 'swk_try_again',
+        promo_ip_limit: 'swk_promo_ip_limit',
+        promo_daily_limit: 'swk_promo_daily_limit',
         rate_limited: 'swk_rate_limited',
         payment_insufficient: 'swk_underpaid',
         payment_pending: 'swk_not_seen_yet',
@@ -762,7 +768,11 @@ export default {
         const body = Object.assign({}, this.quote.fields, { memo: this.quote.memo });
         //a promo (free) signup is checked against reCAPTCHA by the server: a token is single use,
         //so each submit gets a fresh one
-        if (body.promo_code) body.captcha_token = await this.freshCaptchaToken();
+        if (body.promo_code) {
+          body.captcha_token = await this.freshCaptchaToken();
+          //Meta's browser ids (set only after cookie consent), so the server-side event matches
+          Object.assign(body, metaBrowserIds(document.cookie));
+        }
         if (this._isDestroyed) return;
         out = await this.postSignup('signupWithKeys', body);
       } catch (err) {
