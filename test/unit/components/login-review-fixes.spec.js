@@ -198,6 +198,7 @@ describe('the one-line login message (Hive Keychain Mobile)', () => {
   // Keychain Mobile's bridge (src/components/bridge/index.tsx, sendMessage) builds this
   // JavaScript and injects it into its signing WebView. It escapes backslashes and quotes,
   // not line breaks, so a message with a line break is a syntax error and never signs.
+  // Copied from hive-keychain-mobile at e6f2de660fbe; re-check if upstream fixes #188.
   const keychainMobileScript = (message) => {
     const joined = [message, '5Kkey'].map((e) => e.replace(/\\/g, '\\\\').replace(/'/g, "\\'")).join("','")
     return "returnValue = window.signBuffer('" + joined + "');"

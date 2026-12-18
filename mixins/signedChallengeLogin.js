@@ -66,6 +66,7 @@ const isConnectionFailure = (e) => !(e && e.name === 'AbortError')
 // The multi-line format is what actifit-bot issued before it switched; it stays accepted
 // so a site deployed before the bot keeps working. Both are our own login text, never
 // another site's, which is all this check is for.
+// TODO: drop the multi-line format once actifit-bot #292 has been live a few days.
 const isLoginMessage = (message, username, nonce) =>
   message === 'Log in to actifit.io | user: ' + username + ' | nonce: ' + nonce ||
   message === 'Log in to actifit.io\nuser: ' + username + '\nnonce: ' + nonce
