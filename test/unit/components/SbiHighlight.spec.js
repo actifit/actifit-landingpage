@@ -33,7 +33,7 @@ describe('components/SbiHighlight (#212)', () => {
     const dir = path.join(__dirname, '../../../lang')
     for (const f of fs.readdirSync(dir).filter(n => n.endsWith('.js'))) {
       const lang = require(path.join(dir, f))
-      expect(JSON.stringify(lang)).not.toMatch(/hsbidao/i)
+      expect(JSON.stringify(lang)).not.toMatch(/hsbidao|#354/i)
       expect(Object.keys(lang).filter(k => k.startsWith('Sbi_Pool_'))).toEqual([])
     }
   })
