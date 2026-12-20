@@ -1,6 +1,6 @@
 <template>
   <div
-    v-if="visible && $route.path !== '/signup'"
+    v-if="visible && !hiddenHere"
     id="voteProposalModal"
     ref="voteProposalModal"
     :class="{ 'visible': visible }"
@@ -76,6 +76,12 @@ export default {
     },
     dismissKey() {
       return 'proposal_popup_dismissed_' + this.proposalId;
+    },
+    // Not on signup, and not over a challenge's Join button for a logged-out visitor:
+    // the ads send people with no Hive account there, and they could not vote anyway.
+    hiddenHere() {
+      const path = (this.$route && this.$route.path) || '';
+      return path === '/signup' || (!this.username && /^\/(?:[a-z]{2}\/)?arena\/[^/]+\/?$/.test(path));
     },
     modalStyle() {
       return {

@@ -41,6 +41,9 @@
           <a href="#" class="arena-round-note__link" @click.prevent="openLogin">{{ $t('Arena_Spotlight_Login') }} <i class="fas fa-arrow-right" aria-hidden="true"></i></a>
         </div>
 
+        <!-- Campaign block for logged-out visitors an ad or post sent here -->
+        <ArenaCampaign v-if="showCampaign" :campaign="campaign" :ch="ch" :signup-path="signupPath" :promo-code="promoCode" :has-routine="!!routine" @login="openLogin" />
+
         <div class="row mt-4">
           <!-- Main column -->
           <div class="col-lg-8" :class="{ 'order-2 order-lg-1': isRoutine }">
@@ -75,7 +78,7 @@
             </section>
 
             <!-- Today's routine (routine challenges only) -->
-            <section v-if="routine" class="arena-block">
+            <section v-if="routine" id="arena-routine" class="arena-block">
               <h2 class="arena-block__h">
                 {{ isScheduled ? $t('Arena_Session_Routine') : $t('Arena_Todays_Routine') }}
                 <span class="arena-block__sub">· {{ $t('Arena_Routine_Meta', { n: routine.minutes }) }}</span>
@@ -338,6 +341,8 @@
   import ArenaSpotlightShare from '~/components/ArenaSpotlightShare'
   import { pendingSpotlightWinner } from '~/utils/arenaSpotlight'
   import ArenaInvite from '~/components/ArenaInvite'
+  import ArenaCampaign from '~/components/ArenaCampaign'
+  import { campaignFor } from '~/utils/arenaCampaigns'
   import { cleanReferrer, cleanPromo, inviteSignupPath, buildInviteUrl, rememberReferrer } from '~/utils/arenaInvite'
 
   export default {
@@ -363,7 +368,8 @@
       ArenaRoutinePlayer,
       ArenaCheckinShare,
       ArenaSpotlightShare,
-      ArenaInvite
+      ArenaInvite,
+      ArenaCampaign
     },
     // Fetch server-side so head() emits per-challenge title/description/og:image
     // for crawlers and social shares, and so navigating between challenges always
@@ -465,6 +471,13 @@
       },
       joinable () {
         return !!(this.ch && ['open', 'active'].includes(this.ch.state))
+      },
+      campaign () {
+        return campaignFor(this.ch)
+      },
+      // the campaign block is the way in for newcomers: logged out, challenge still open
+      showCampaign () {
+        return !!(this.campaign && !this.isLoggedIn && this.joinable)
       },
       // the id an invite links to: the series for a recurring challenge, so the link
       // still works after this round ends (a bare series id opens its current round
