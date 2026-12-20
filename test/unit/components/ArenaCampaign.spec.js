@@ -24,7 +24,7 @@ describe('utils/arenaCampaigns', () => {
   })
 
   it('shows the last day of an end-exclusive window, in UTC', () => {
-    expect(campaignDates(HOLD.window, 'en')).toBe('January 4 – 31')
+    expect(campaignDates(HOLD.window, 'en')).toMatch(/^January 4 ?– ?31$/)
     // the dash's spacing varies by ICU version; the end day is what matters
     expect(campaignDates(HOLD.window, 'en-GB')).toMatch(/^4 ?– ?31 January$/)
     expect(campaignDates({ start: 'x', end: 'y' }, 'en')).toBe('')
@@ -36,7 +36,7 @@ describe('utils/arenaCampaigns', () => {
       .concat(c.points.map(p => 'Arena_Campaign_HS_Point_' + p.key))
     for (const k of keys) {
       expect(typeof en[k]).toBe('string')
-      expect(en[k]).not.toMatch(/afit|token|crypto|earn crypto|reward|hive|steem/i)
+      expect(en[k]).not.toMatch(/afit|token|crypto|reward|hive|steem/i)
     }
   })
 })
@@ -47,7 +47,7 @@ describe('components/ArenaCampaign', () => {
   it('leads with the dates, the free signup and a login for members', () => {
     const w = make()
     expect(w.find('.arena-campaign__eyebrow').text()).toContain('Arena_Campaign_HS_Eyebrow')
-    expect(w.find('.arena-campaign__eyebrow').text()).toContain('January 4 – 31')
+    expect(w.find('.arena-campaign__eyebrow').text()).toMatch(/January 4 ?– ?31/)
     expect(w.findComponent(RouterLinkStub).props('to')).toBe(SIGNUP)
     expect(w.findAll('.arena-campaign__points li')).toHaveLength(5)
     expect(w.find('.arena-campaign__more a').attributes('href')).toBe('#arena-routine')
@@ -92,6 +92,7 @@ describe('VoteProposalModal: kept off the way in', () => {
 
   it('hides on signup, and on challenges for logged-out visitors', () => {
     expect(hidden('/signup')).toBe(true)
+    expect(hidden('/de/signup')).toBe(true)
     expect(hidden('/arena/def_hold_strong')).toBe(true)
     expect(hidden('/de/arena/def_hold_strong')).toBe(true)
     expect(hidden('/arena/def_daily_focus@2026-12-20/')).toBe(true)

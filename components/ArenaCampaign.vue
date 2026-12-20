@@ -42,8 +42,10 @@
       copy () {
         return this.campaign.copy
       },
+      // English, like the campaign copy until it is translated; it also keeps the
+      // server's and the browser's ICU from rendering different text
       dates () {
-        return campaignDates(this.ch.window, this.$i18n && this.$i18n.locale)
+        return campaignDates(this.ch.window, 'en')
       }
     },
     methods: {
@@ -107,8 +109,8 @@
     transition: background 0.16s ease;
   }
   .arena-campaign__cta:hover { background: #c00f2d; color: #fff; text-decoration: none; }
-  .arena-campaign__cta i { margin-left: 4px; }
-  .arena-campaign__login { color: #e31337; font-weight: 600; }
+  .arena-campaign__cta i { margin-inline-start: 4px; }
+  .arena-campaign__login { color: #b80f2c; font-weight: 600; }
   .arena-campaign__cta:focus-visible,
   .arena-campaign__login:focus-visible,
   .arena-campaign__more a:focus-visible {
@@ -142,8 +144,8 @@
     font-size: 0.9rem;
   }
   .arena-campaign__points li > span { padding-top: 5px; }
-  .arena-campaign__more { padding-left: 44px; }
-  .arena-campaign__more a { color: #e31337; font-weight: 600; }
+  .arena-campaign__more { padding-inline-start: 44px; }
+  .arena-campaign__more a { color: #b80f2c; font-weight: 600; }
 
   @media (max-width: 991px) {
     .arena-campaign { grid-template-columns: minmax(0, 1fr); padding: 20px; }

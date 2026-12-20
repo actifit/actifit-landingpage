@@ -81,7 +81,7 @@ export default {
     // the ads send people with no Hive account there, and they could not vote anyway.
     hiddenHere() {
       const path = (this.$route && this.$route.path) || '';
-      return path === '/signup' || (!this.username && /^\/(?:[a-z]{2}\/)?arena\/[^/]+\/?$/.test(path));
+      return /^\/(?:[a-z]{2}\/)?signup\/?$/.test(path) || (!this.username && /^\/(?:[a-z]{2}\/)?arena\/[^/]+\/?$/.test(path));
     },
     modalStyle() {
       return {

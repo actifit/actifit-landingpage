@@ -977,6 +977,8 @@
   }
 
   /* Hero */
+  /* the "See the routine" link lands below the fixed navbar */
+  #arena-routine { scroll-margin-top: 90px; }
   .arena-hero {
     position: relative;
     border-radius: 16px;
