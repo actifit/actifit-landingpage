@@ -2,7 +2,6 @@
 // (overloaded or timed out) or this file's own timeout moves on to the next. api/proxy.js
 // accepts only these models, so change both lists together.
 export const GEMINI_MODELS = [
-  'gemini-2.5-flash',
   'gemini-3.5-flash-lite',
   'gemini-3.5-flash',
 ];

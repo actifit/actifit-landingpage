@@ -87,13 +87,13 @@ const T = {
 const url = require('url');
 
 // The models components/gemini-client.js tries, in order. Google retires models: when one
-// starts answering 404, replace it in both places.
-const GEMINI_MODELS = ['gemini-2.5-flash', 'gemini-3.5-flash-lite', 'gemini-3.5-flash'];
+// starts answering 404, replace it in both places. 2.5-flash is gone: Google refuses it to
+// keys from projects that never used it (404 "no longer available to new users").
+const GEMINI_MODELS = ['gemini-3.5-flash-lite', 'gemini-3.5-flash'];
 // Per model: thinking off where the model allows it (a translation needs none; measured
-// 2.4 s -> 0.7 s on 2.5-flash). 3.5-flash-lite does not think by default and rejects
+// 2.4 s -> 0.7 s on 2.5-flash, when the site still used it). 3.5-flash-lite does not think by default and rejects
 // thinkingBudget with a 400.
 const GEMINI_THINKING = {
-  'gemini-2.5-flash': { thinkingBudget: 0 },
   'gemini-3.5-flash': { thinkingBudget: 0 },
 };
 const GEMINI_MAX_BODY = 256 * 1024;

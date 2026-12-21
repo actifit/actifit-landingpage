@@ -60,10 +60,10 @@ describe('api/proxy /gemini', () => {
 
   it('uses the first model when none is given', async () => {
     await call(proxy)
-    expect(post.mock.calls[0][0]).toContain('/models/gemini-2.5-flash:generateContent')
+    expect(post.mock.calls[0][0]).toContain('/models/gemini-3.5-flash-lite:generateContent')
   })
 
-  it.each(['gemini-2.5-pro', 'gemini-2.0-flash', 'x/../../files', ''])('refuses model %j without calling Google', async (model) => {
+  it.each(['gemini-2.5-flash', 'gemini-2.5-pro', 'gemini-2.0-flash', 'x/../../files', ''])('refuses model %j without calling Google', async (model) => {
     const r = await call(proxy, { model: encodeURIComponent(model) || 'nope' })
     expect(r.status).toBe(400)
     expect(post).not.toHaveBeenCalled()
@@ -97,7 +97,7 @@ describe('api/proxy /gemini builds the request itself', () => {
   const sent = () => post.mock.calls[0][1]
 
   it('wraps the text in the fixed translation prompt and settings', async () => {
-    await call(proxy, { body: JSON.stringify({ text: 'Hola amigos' }) })
+    await call(proxy, { model: 'gemini-3.5-flash', body: JSON.stringify({ text: 'Hola amigos' }) })
     const prompt = sent().contents[0].parts[0].text
     expect(prompt).toMatch(/^Translate the following text to English\./)
     expect(prompt).toContain('"""\nHola amigos\n"""')
@@ -236,7 +236,7 @@ describe('the translate button', () => {
       .mockImplementationOnce(() => reply(404, { error: { message: 'no longer available' } }))
       .mockImplementationOnce(() => reply(200, { text: 'hello' }))
     await expect(client.translateTextWithGemini('hola')).resolves.toBe('hello')
-    expect(global.fetch.mock.calls[1][0]).toContain('model=gemini-3.5-flash-lite')
+    expect(global.fetch.mock.calls[1][0]).toMatch(/model=gemini-3\.5-flash(&|$)/)
   })
 
   it('moves to the next model on a Google error (502 from the proxy)', async () => {
@@ -278,7 +278,7 @@ describe('the browser and the proxy agree', () => {
   })
 
   it('lists no model Google has retired', () => {
-    expect(models(read('components/gemini-client.js')).filter((m) => /^gemini-(1\.|2\.0)/.test(m))).toEqual([])
+    expect(models(read('components/gemini-client.js')).filter((m) => /^gemini-(1\.|2\.)/.test(m))).toEqual([])
   })
 
   it('the proxy gives up on Google before the browser gives up on the proxy', () => {
