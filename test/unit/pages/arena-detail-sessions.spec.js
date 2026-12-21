@@ -75,6 +75,13 @@ describe('pages/arena/_id: scheduled routine challenges (#203)', () => {
     expect(days.split(', ')).toHaveLength(3)
   })
 
+  it('Daily Hops (all seven days): join copy says every day; Mon/Wed/Fri keeps the weekday list', () => {
+    const every = { schedule: { days: ['mon', 'tue', 'wed', 'thu', 'fri', 'sat', 'sun'], sessions: 28 } }
+    expect(C.everyDaySchedule.call(every)).toBe(true)
+    expect(C.everyDaySchedule.call({ schedule: HOLD.schedule })).toBe(false)
+    expect(C.everyDaySchedule.call({ schedule: null })).toBe(false)
+  })
+
   it('routine comes from the served payload at the chosen level; none until it loads', () => {
     const base = { ch: HOLD, $i18n: { locale: 'en' }, routineLevel: null }
     expect(C.routine.call({ ...base, servedRoutine: null })).toBeNull()

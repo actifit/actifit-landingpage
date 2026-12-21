@@ -272,7 +272,10 @@ describe('prefill detail = a routine title', () => {
       '14-Day Mobility routine', 'Hold Strong Routine', 'Hold Strong routine', 'Hold Strong rutini', 'Hold Strong रूटीन',
       'Hold Strong ルーティン', 'Hold Strong 练习', 'Hold Strong 루틴', 'Hold Strong-routine', 'Rotina Hold Strong',
       'Routine Hold Strong', 'Rutina Hold Strong', 'Trening Hold Strong', 'Ìlànà Hold Strong', 'Комплекс Hold Strong',
-      'روتين Hold Strong'
+      'روتين Hold Strong',
+      'Daily Hops routine', 'Daily Hops Routine', 'Daily Hops rutini', 'Daily Hops रूटीन', 'Daily Hops ルーティン', 'Daily Hops 练习',
+      'Daily Hops 루틴', 'Daily Hops-routine', 'Rotina Daily Hops', 'Routine Daily Hops', 'Rutina Daily Hops', 'Trening Daily Hops',
+      'Ìlànà Daily Hops', 'Комплекс Daily Hops', 'روتين Daily Hops'
     ].sort())
   })
 })

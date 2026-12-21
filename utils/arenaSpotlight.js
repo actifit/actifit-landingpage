@@ -81,6 +81,21 @@ export const ROUTINE_TITLES = Object.freeze([
   'Hold Strong rutini',
   'Ìlànà Hold Strong',
   'Hold Strong 练习',
+  'Daily Hops routine',
+  'روتين Daily Hops',
+  'Daily Hops Routine',
+  'Rutina Daily Hops',
+  'Routine Daily Hops',
+  'Daily Hops रूटीन',
+  'Daily Hops ルーティン',
+  'Daily Hops 루틴',
+  'Daily Hops-routine',
+  'Trening Daily Hops',
+  'Rotina Daily Hops',
+  'Комплекс Daily Hops',
+  'Daily Hops rutini',
+  'Ìlànà Daily Hops',
+  'Daily Hops 练习',
   '14-Day Mobility routine'
 ])
 export const LEVEL_NAMES = Object.freeze([

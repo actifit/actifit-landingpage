@@ -257,7 +257,7 @@
 
             <div v-else class="arena-participate">
               <h2 class="arena-participate__h">{{ $t('Arena_Participate') }}</h2>
-              <p class="arena-participate__p">{{ isRoutine && routine ? (isScheduled ? $t('Arena_Sessions_Join_Copy', { n: routine.minutes, days: scheduleDaysLabel, sessions: windowCells.length }) : $t('Arena_Routine_Join_Copy', { n: routine.minutes, days: windowCells.length })) : cat.howItWorks }}</p>
+              <p class="arena-participate__p">{{ isRoutine && routine ? (isScheduled && !everyDaySchedule ? $t('Arena_Sessions_Join_Copy', { n: routine.minutes, days: scheduleDaysLabel, sessions: windowCells.length }) : $t('Arena_Routine_Join_Copy', { n: routine.minutes, days: windowCells.length })) : cat.howItWorks }}</p>
 
               <!-- Already a participant (show even after close; Leave only while joinable) -->
               <template v-if="joined">
@@ -526,6 +526,12 @@
       },
       isScheduled () {
         return isScheduledChallenge(this.ch)
+      },
+      // A schedule on all seven days (Daily Hops): the join copy says "every day"
+      // instead of listing the weekdays.
+      everyDaySchedule () {
+        const days = this.schedule && this.schedule.days
+        return Array.isArray(days) && new Set(days).size === 7
       },
       schedule () {
         return (this.ch && this.ch.schedule) || null
