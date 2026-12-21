@@ -236,7 +236,7 @@ describe('the translate button', () => {
       .mockImplementationOnce(() => reply(404, { error: { message: 'no longer available' } }))
       .mockImplementationOnce(() => reply(200, { text: 'hello' }))
     await expect(client.translateTextWithGemini('hola')).resolves.toBe('hello')
-    expect(global.fetch.mock.calls[1][0]).toContain('model=gemini-3.5-flash')
+    expect(global.fetch.mock.calls[1][0]).toMatch(/model=gemini-3\.5-flash(&|$)/)
   })
 
   it('moves to the next model on a Google error (502 from the proxy)', async () => {
@@ -278,7 +278,7 @@ describe('the browser and the proxy agree', () => {
   })
 
   it('lists no model Google has retired', () => {
-    expect(models(read('components/gemini-client.js')).filter((m) => /^gemini-(1\.|2\.0)/.test(m))).toEqual([])
+    expect(models(read('components/gemini-client.js')).filter((m) => /^gemini-(1\.|2\.)/.test(m))).toEqual([])
   })
 
   it('the proxy gives up on Google before the browser gives up on the proxy', () => {
