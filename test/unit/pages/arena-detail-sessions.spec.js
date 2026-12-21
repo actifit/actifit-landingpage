@@ -80,6 +80,7 @@ describe('pages/arena/_id: scheduled routine challenges (#203)', () => {
     expect(C.everyDaySchedule.call(every)).toBe(true)
     expect(C.everyDaySchedule.call({ schedule: HOLD.schedule })).toBe(false)
     expect(C.everyDaySchedule.call({ schedule: null })).toBe(false)
+    expect(C.everyDaySchedule.call({ schedule: { days: ['a', 'b', 'c', 'd', 'e', 'f', 'g'] } })).toBe(false)
   })
 
   it('routine comes from the served payload at the chosen level; none until it loads', () => {

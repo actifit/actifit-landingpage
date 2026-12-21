@@ -225,7 +225,7 @@
               <template v-else-if="checkinOpen">
                 <template v-if="checkedInToday">
                   <p class="arena-checkin is-done"><i class="fas fa-check" aria-hidden="true"></i> {{ $t('Arena_Done_Today') }}</p>
-                  <p v-if="isScheduled" class="arena-progress__hint">{{ nextSessionLabel ? $t('Arena_Next_Session', { date: nextSessionLabel }) : $t('Arena_Last_Session_Done') }}</p>
+                  <p v-if="isScheduled && (!everyDaySchedule || !nextSessionLabel)" class="arena-progress__hint">{{ nextSessionLabel ? $t('Arena_Next_Session', { date: nextSessionLabel }) : $t('Arena_Last_Session_Done') }}</p>
                   <p v-else class="arena-progress__hint">{{ $t('Arena_Next_Checkin', { time: '\u2068' + resetTime + '\u2069' }) }}</p>
                   <!-- optional, only once today's check-in is confirmed; never part of the check-in -->
                   <ArenaCheckinShare v-if="canShareCheckin" :ch="ch" :cells="myCells" :routine="routine" :scheduled="isScheduled" :username="myUsername" :day="todayUtc" />
@@ -527,11 +527,11 @@
       isScheduled () {
         return isScheduledChallenge(this.ch)
       },
-      // A schedule on all seven days (Daily Hops): the join copy says "every day"
-      // instead of listing the weekdays.
+      // A schedule on all seven days (Daily Hops): the copy says "every day" and
+      // "next check-in" instead of listing weekdays and naming the next session.
       everyDaySchedule () {
         const days = this.schedule && this.schedule.days
-        return Array.isArray(days) && new Set(days).size === 7
+        return Array.isArray(days) && ['sun', 'mon', 'tue', 'wed', 'thu', 'fri', 'sat'].every(d => days.includes(d))
       },
       schedule () {
         return (this.ch && this.ch.schedule) || null
