@@ -1,4 +1,4 @@
-import { catalogFor, artUrl, formatDuration, formatDate, scoredByLabel, humanize } from '@/utils/arenaCatalog'
+import { catalogFor, artUrl, formatDuration, formatDate, scoredByLabel, humanize, featuredEvent } from '@/utils/arenaCatalog'
 
 describe('utils/arenaCatalog', () => {
   describe('catalogFor', () => {
@@ -95,5 +95,31 @@ describe('utils/arenaCatalog', () => {
       expect(formatDate('garbage')).toBe('')
       expect(formatDate('2026-08-26T00:00:00Z')).not.toBe('')
     })
+  })
+})
+
+describe('featuredEvent', () => {
+  const NOW = Date.parse('2026-12-22T12:00:00Z')
+  const ev = (id, start, end, extra = {}) => ({ id, recurrence: 'Series', origin_tier: 'official', state: 'open', window: { start, end }, ...extra })
+  const hold = ev('def_hold_strong', '2027-01-04T00:00:00Z', '2027-02-01T00:00:00Z')
+  const hops = ev('def_hops_28d', '2027-02-01T00:00:00Z', '2027-03-01T00:00:00Z')
+  const mobility = { id: 'def_mobility_14d@2026-12-21', recurrence: 'Seasonal', origin_tier: 'official', state: 'open', window: { start: '2026-12-21T00:00:00Z', end: '2027-01-04T00:00:00Z' } }
+
+  it('before any Series runs, features the next one to start', () => {
+    expect(featuredEvent([mobility, hops, hold], NOW).id).toBe('def_hold_strong')
+  })
+  it('features the Series running now, then the next after it ends', () => {
+    expect(featuredEvent([hops, hold, mobility], Date.parse('2027-01-10T00:00:00Z')).id).toBe('def_hold_strong')
+    expect(featuredEvent([hops, hold], Date.parse('2027-02-01T00:00:00Z')).id).toBe('def_hops_28d')
+  })
+  it('never features shorter rounds, community Series or finished ones', () => {
+    expect(featuredEvent([mobility], NOW)).toBeNull()
+    expect(featuredEvent([ev('c1', '2026-12-01T00:00:00Z', '2027-01-01T00:00:00Z', { origin_tier: 'community' })], NOW)).toBeNull()
+    expect(featuredEvent([ev('x', '2026-12-01T00:00:00Z', '2027-01-01T00:00:00Z', { state: 'settled' })], NOW)).toBeNull()
+    expect(featuredEvent([ev('old', '2026-11-01T00:00:00Z', '2026-12-01T00:00:00Z')], NOW)).toBeNull()
+  })
+  it('handles empty or bad input', () => {
+    expect(featuredEvent(null, NOW)).toBeNull()
+    expect(featuredEvent([null, {}, ev('nowin', null, null)], NOW)).toBeNull()
   })
 })
