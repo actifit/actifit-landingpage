@@ -89,7 +89,7 @@ module.exports = {
   Arena_Subtitle: 'Odkrywaj wyzwania fitness, ligi i sezony — zdobywaj nagrody za aktywność.',
   Arena_Featured_Event: 'Wyróżnione wydarzenie',
   Arena_Campaign_About: "Actifit to darmowa aplikacja fitness. Śledź swoją aktywność, dołączaj do wyzwań takich jak to i nie zatrzymuj się dzięki społeczności, która ci kibicuje.",
-  Arena_Campaign_See_Routine: "Zobacz trening",
+  Arena_Campaign_See_Routine: "Zobacz rutynę",
   Arena_No_Challenges: 'Brak aktywnych wyzwań — zajrzyj wkrótce.',
   Arena_Ends: 'Koniec',
   Arena_Participate: 'Weź udział',

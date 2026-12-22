@@ -89,7 +89,7 @@ module.exports = {
   Arena_Subtitle: 'اكتشف تحديات اللياقة والدوريات والمواسم — واكسب مكافآت مقابل نشاطك.',
   Arena_Featured_Event: 'الحدث المميز',
   Arena_Campaign_About: "أكتيفت تطبيق لياقة مجاني. تتبّع نشاطك، وانضم إلى تحديات مثل هذا، وواصل التقدّم مع مجتمع يشجّعك.",
-  Arena_Campaign_See_Routine: "اعرض التمرين",
+  Arena_Campaign_See_Routine: "اعرض الروتين",
   Arena_No_Challenges: 'لا توجد تحديات نشطة حاليًا — عد قريبًا.',
   Arena_Ends: 'ينتهي',
   Arena_Participate: 'شارك',

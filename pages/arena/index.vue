@@ -23,7 +23,7 @@
       <template v-else>
       <nuxt-link v-if="featured" :to="`/arena/${featured.id}`" class="arena-feature mb-5">
         <div class="arena-feature__media">
-          <img :src="artUrl(featured)" :alt="featured.title || humanize(featured.type)" />
+          <img :src="artUrl(featured)" alt="" />
           <span class="arena-card__state" :class="'is-' + arenaState(featured)">{{ arenaStateLabel(featured) }}</span>
         </div>
         <div class="arena-feature__body">
@@ -32,7 +32,7 @@
           <p class="arena-feature__tagline">{{ cat(featured).tagline }}</p>
           <ul class="arena-card__meta">
             <li v-if="duration(featured)"><i class="fas fa-hourglass-half" aria-hidden="true"></i> {{ duration(featured) }}</li>
-            <li v-if="starts(featured)"><i class="fas fa-play" aria-hidden="true"></i> {{ $t('Arena_Starts') }} {{ starts(featured) }}</li>
+            <li v-if="arenaState(featured) === 'upcoming' && starts(featured)"><i class="fas fa-play" aria-hidden="true"></i> {{ $t('Arena_Starts') }} {{ starts(featured) }}</li>
             <li v-if="ends(featured)"><i class="fas fa-flag-checkered" aria-hidden="true"></i> {{ $t('Arena_Ends') }} {{ ends(featured) }}</li>
           </ul>
           <p v-if="arenaCountdown(featured)" class="arena-countdown"><i class="far fa-clock" aria-hidden="true"></i> {{ arenaCountdown(featured) }}</p>
