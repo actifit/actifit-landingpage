@@ -100,26 +100,47 @@ describe('utils/arenaCatalog', () => {
 
 describe('featuredEvent', () => {
   const NOW = Date.parse('2026-12-22T12:00:00Z')
-  const ev = (id, start, end, extra = {}) => ({ id, recurrence: 'Series', origin_tier: 'official', state: 'open', window: { start, end }, ...extra })
-  const hold = ev('def_hold_strong', '2027-01-04T00:00:00Z', '2027-02-01T00:00:00Z')
-  const hops = ev('def_hops_28d', '2027-02-01T00:00:00Z', '2027-03-01T00:00:00Z')
-  const mobility = { id: 'def_mobility_14d@2026-12-21', recurrence: 'Seasonal', origin_tier: 'official', state: 'open', window: { start: '2026-12-21T00:00:00Z', end: '2027-01-04T00:00:00Z' } }
+  const ch = (id, start, end, extra = {}) => ({ id, origin_tier: 'official', state: 'open', window: { start, end }, ...extra })
+  const hold = ch('def_hold_strong', '2027-01-04T00:00:00Z', '2027-02-01T00:00:00Z', { recurrence: 'Series', scoring: { metric: 'routine_sessions' } })
+  const hops = ch('def_hops_28d', '2027-02-01T00:00:00Z', '2027-03-01T00:00:00Z', { recurrence: 'Series', scoring: { metric: 'routine_sessions' } })
+  const mobility = ch('def_mobility_14d@2026-12-21', '2026-12-21T00:00:00Z', '2027-01-04T00:00:00Z', { recurrence: 'Seasonal', scoring: { metric: 'routine_completion' } })
+  const ladder = ch('def_season_ladder@2026-12-16', '2026-12-16T00:00:00Z', '2026-12-30T00:00:00Z', { recurrence: 'Seasonal', scoring: { metric: 'activity_count' } })
+  const league = ch('def_weekly_step_league@2026-12-16', '2026-12-16T00:00:00Z', '2026-12-23T00:00:00Z', { recurrence: 'Weekly', scoring: { metric: 'activity_count' } })
+  const daily = ch('def_daily_focus@2026-12-22', '2026-12-22T00:00:00Z', '2026-12-23T00:00:00Z', { recurrence: 'Daily', scoring: { metric: 'activity_count' } })
+  const all = [hold, hops, mobility, ladder, league, daily]
 
-  it('before any Series runs, features the next one to start', () => {
-    expect(featuredEvent([mobility, hops, hold], NOW).id).toBe('def_hold_strong')
+  it('features a running challenge over an upcoming Series (today: the Mobility round, not Hold Strong)', () => {
+    expect(featuredEvent(all, NOW).id).toBe('def_mobility_14d@2026-12-21')
   })
-  it('features the Series running now, then the next after it ends', () => {
-    expect(featuredEvent([hops, hold, mobility], Date.parse('2027-01-10T00:00:00Z')).id).toBe('def_hold_strong')
-    expect(featuredEvent([hops, hold], Date.parse('2027-02-01T00:00:00Z')).id).toBe('def_hops_28d')
+  it('among running ones: Series, then routine, then the longest window, then the latest start', () => {
+    expect(featuredEvent(all, Date.parse('2027-01-10T00:00:00Z')).id).toBe('def_hold_strong')
+    expect(featuredEvent([league, daily, ladder], NOW).id).toBe('def_season_ladder@2026-12-16')
+    expect(featuredEvent([daily, league], NOW).id).toBe('def_weekly_step_league@2026-12-16')
+    const ladderLater = { ...ladder, id: 'later', window: { start: '2026-12-17T00:00:00Z', end: '2026-12-31T00:00:00Z' } }
+    expect(featuredEvent([ladder, ladderLater], NOW).id).toBe('later')
   })
-  it('never features shorter rounds, community Series or finished ones', () => {
-    expect(featuredEvent([mobility], NOW)).toBeNull()
-    expect(featuredEvent([ev('c1', '2026-12-01T00:00:00Z', '2027-01-01T00:00:00Z', { origin_tier: 'community' })], NOW)).toBeNull()
-    expect(featuredEvent([ev('x', '2026-12-01T00:00:00Z', '2027-01-01T00:00:00Z', { state: 'settled' })], NOW)).toBeNull()
-    expect(featuredEvent([ev('old', '2026-11-01T00:00:00Z', '2026-12-01T00:00:00Z')], NOW)).toBeNull()
+  it('a shorter routine round beats a longer step round', () => {
+    const longLadder = { ...ladder, window: { start: '2026-12-01T00:00:00Z', end: '2027-01-31T00:00:00Z' } }
+    expect(featuredEvent([longLadder, mobility], NOW).id).toBe('def_mobility_14d@2026-12-21')
+  })
+  it('a running challenge without a window end is not featured', () => {
+    expect(featuredEvent([ch('noend', '2026-12-01T00:00:00Z', null, { recurrence: 'Series' }), daily], NOW).id).toBe('def_daily_focus@2026-12-22')
+  })
+  it('the 1 Feb handover goes to Daily Hops (end is exclusive)', () => {
+    expect(featuredEvent([hold, hops], Date.parse('2027-02-01T00:00:00Z')).id).toBe('def_hops_28d')
+  })
+  it('only when nothing is underway: the next to start, priority breaking ties', () => {
+    expect(featuredEvent([hops, hold], NOW).id).toBe('def_hold_strong')
+    const sameStart = ch('w', '2027-01-04T00:00:00Z', '2027-01-11T00:00:00Z', { recurrence: 'Weekly' })
+    expect(featuredEvent([sameStart, hold], NOW).id).toBe('def_hold_strong')
+  })
+  it('never features community, finished or ended challenges', () => {
+    expect(featuredEvent([{ ...mobility, origin_tier: 'community' }], NOW)).toBeNull()
+    expect(featuredEvent([{ ...mobility, state: 'settled' }], NOW)).toBeNull()
+    expect(featuredEvent([ch('old', '2026-11-01T00:00:00Z', '2026-12-01T00:00:00Z')], NOW)).toBeNull()
   })
   it('handles empty or bad input', () => {
     expect(featuredEvent(null, NOW)).toBeNull()
-    expect(featuredEvent([null, {}, ev('nowin', null, null)], NOW)).toBeNull()
+    expect(featuredEvent([null, {}, ch('nowin', null, null)], NOW)).toBeNull()
   })
 })
