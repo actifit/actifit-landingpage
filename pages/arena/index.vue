@@ -20,8 +20,29 @@
         {{ $t('Arena_No_Challenges') }}
       </div>
 
-      <div v-else class="row">
-        <div class="col-md-6 col-lg-4 mb-4 d-flex" v-for="ch in arenaChallenges" :key="ch.id">
+      <template v-else>
+      <nuxt-link v-if="featured" :to="`/arena/${featured.id}`" class="arena-feature mb-5">
+        <div class="arena-feature__media">
+          <img :src="artUrl(featured)" :alt="featured.title || humanize(featured.type)" />
+          <span class="arena-card__state" :class="'is-' + arenaState(featured)">{{ arenaStateLabel(featured) }}</span>
+        </div>
+        <div class="arena-feature__body">
+          <span class="arena-feature__eyebrow"><i class="fas fa-star" aria-hidden="true"></i> {{ $t('Arena_Featured_Event') }}</span>
+          <h2 class="arena-feature__title">{{ featured.title || featured.id }}</h2>
+          <p class="arena-feature__tagline">{{ cat(featured).tagline }}</p>
+          <ul class="arena-card__meta">
+            <li v-if="duration(featured)"><i class="fas fa-hourglass-half" aria-hidden="true"></i> {{ duration(featured) }}</li>
+            <li v-if="starts(featured)"><i class="fas fa-play" aria-hidden="true"></i> {{ $t('Arena_Starts') }} {{ starts(featured) }}</li>
+            <li v-if="ends(featured)"><i class="fas fa-flag-checkered" aria-hidden="true"></i> {{ $t('Arena_Ends') }} {{ ends(featured) }}</li>
+          </ul>
+          <p v-if="arenaCountdown(featured)" class="arena-countdown"><i class="far fa-clock" aria-hidden="true"></i> {{ arenaCountdown(featured) }}</p>
+          <p class="arena-card__prizes"><i class="fas fa-trophy" aria-hidden="true"></i> {{ cat(featured).prizes }}</p>
+          <span class="arena-feature__cta">{{ $t('Arena_Participate') }} <i class="fas fa-arrow-right" aria-hidden="true"></i></span>
+        </div>
+      </nuxt-link>
+
+      <div class="row">
+        <div class="col-md-6 col-lg-4 mb-4 d-flex" v-for="ch in otherChallenges" :key="ch.id">
           <nuxt-link :to="`/arena/${ch.id}`" class="arena-card">
             <div class="arena-card__media">
               <img :src="artUrl(ch)" :alt="ch.title || humanize(ch.type)" loading="lazy" />
@@ -49,6 +70,7 @@
           </nuxt-link>
         </div>
       </div>
+      </template>
     </div>
 
     <Footer />
@@ -60,7 +82,7 @@
   import NavbarBrand from '~/components/NavbarBrand'
   import Footer from '~/components/Footer'
   import ListHeadingSection from '~/components/ListHeadingSection'
-  import { catalogFor, artUrl, formatDuration, formatDate, humanize } from '~/utils/arenaCatalog'
+  import { catalogFor, artUrl, formatDuration, formatDate, humanize, featuredEvent } from '~/utils/arenaCatalog'
   import { isRoutineChallenge } from '~/utils/arenaRoutine'
   import arenaClock from '~/mixins/arenaClock'
 
@@ -88,7 +110,15 @@
       }
     },
     computed: {
-      ...mapGetters(['arenaChallenges'])
+      ...mapGetters(['arenaChallenges']),
+      // The month-long official event, shown wide above the grid (and not again in it).
+      featured () {
+        return featuredEvent(this.arenaChallenges, this.now || Date.now())
+      },
+      otherChallenges () {
+        const f = this.featured
+        return f ? this.arenaChallenges.filter(c => c.id !== f.id) : this.arenaChallenges
+      }
     },
     async mounted () {
       try {
@@ -314,4 +344,89 @@
   .dark-mode .arena-card__cta { color: #ff5a6e; }
   .dark-mode .arena-countdown { background: #333; color: #e5e7eb; }
   .dark-mode .arena-card__prizes { background: #3a2228; color: #e5e7eb; }
+  /* Featured event: the month-long official Series, wide above the grid. */
+  .arena-feature {
+    display: flex;
+    width: 100%;
+    background: #fff;
+    border: 1px solid #f4c2cc;
+    border-radius: 16px;
+    overflow: hidden;
+    text-decoration: none;
+    color: inherit;
+    box-shadow: 0 6px 24px rgba(227, 19, 55, 0.10);
+    transition: transform 0.18s ease, box-shadow 0.18s ease;
+  }
+  .arena-feature:hover,
+  .arena-feature:focus {
+    transform: translateY(-3px);
+    box-shadow: 0 16px 36px rgba(227, 19, 55, 0.18);
+    text-decoration: none;
+    color: inherit;
+  }
+  .arena-feature__media {
+    position: relative;
+    flex: 0 0 58%;
+    aspect-ratio: 12 / 5;
+    background: #fafafa;
+  }
+  .arena-feature__media img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    display: block;
+  }
+  .arena-feature__body {
+    display: flex;
+    flex-direction: column;
+    flex: 1;
+    padding: 24px 26px;
+  }
+  .arena-feature__eyebrow {
+    align-self: flex-start;
+    font-size: 0.72rem;
+    font-weight: 700;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: #e31337;
+    background: #fdf1f3;
+    border-radius: 20px;
+    padding: 4px 10px;
+    margin-bottom: 10px;
+  }
+  .arena-feature__eyebrow i { margin-right: 4px; }
+  .arena-feature__title {
+    font-size: 1.75rem;
+    font-weight: 800;
+    margin: 0 0 8px;
+    line-height: 1.2;
+    color: #1f2430;
+  }
+  .arena-feature__tagline {
+    font-size: 1rem;
+    color: #5c6270;
+    margin: 0 0 14px;
+    line-height: 1.45;
+  }
+  .arena-feature__cta {
+    margin-top: auto;
+    align-self: flex-start;
+    font-weight: 700;
+    color: #fff;
+    background: #e31337;
+    border-radius: 10px;
+    padding: 9px 18px;
+  }
+  .arena-feature__cta i { margin-left: 4px; transition: transform 0.18s ease; }
+  .arena-feature:hover .arena-feature__cta i { transform: translateX(4px); }
+  @media (max-width: 991.98px) {
+    .arena-feature { flex-direction: column; }
+    .arena-feature__media { flex-basis: auto; }
+    .arena-feature__body { padding: 18px 18px 20px; }
+    .arena-feature__title { font-size: 1.4rem; }
+  }
+  .dark-mode .arena-feature { background: #2a2a2a; border-color: #6b2a35; box-shadow: 0 6px 24px rgba(0, 0, 0, 0.4); }
+  .dark-mode .arena-feature__title { color: #f3f4f6; }
+  .dark-mode .arena-feature__tagline { color: #d1d5db; }
+  .dark-mode .arena-feature__eyebrow { background: #3a2228; color: #ff5a6e; }
 </style>
