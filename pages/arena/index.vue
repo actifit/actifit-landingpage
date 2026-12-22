@@ -111,7 +111,7 @@
     },
     computed: {
       ...mapGetters(['arenaChallenges']),
-      // The month-long official event, shown wide above the grid (and not again in it).
+      // The official challenge running now (else the next to start), shown wide above the grid and not again in it.
       featured () {
         return featuredEvent(this.arenaChallenges, this.now || Date.now())
       },
@@ -344,7 +344,7 @@
   .dark-mode .arena-card__cta { color: #ff5a6e; }
   .dark-mode .arena-countdown { background: #333; color: #e5e7eb; }
   .dark-mode .arena-card__prizes { background: #3a2228; color: #e5e7eb; }
-  /* Featured event: the month-long official Series, wide above the grid. */
+  /* Featured challenge: wide above the grid (see featuredEvent). */
   .arena-feature {
     display: flex;
     width: 100%;

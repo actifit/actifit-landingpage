@@ -280,16 +280,26 @@ export function isRoundOver (ch, now = Date.now()) {
   return !!(w && w.end !== null && w.end <= now)
 }
 
-// The event the Arena list shows wide at the top: an official month-long Series
-// (Hold Strong, Daily Hops). The one running now, else the next to start. Shorter
-// recurring rounds (daily, weekly, every 2 weeks) stay in the grid. null if none.
+// The challenge the Arena list shows wide at the top (owner rule, 22 Dec): one that
+// is RUNNING now; only when nothing official is underway, the next one to start.
+// Official challenges only, never community ones. When several run at once: a
+// month-long Series event first, then a routine (workout) challenge, then the
+// longest window (so daily and weekly leagues come last), then the latest start.
+// A challenge without a window end is not featured: official rounds always have one.
+const ROUTINE_METRICS = ['routine_completion', 'routine_sessions']
 export function featuredEvent (list, now = Date.now()) {
-  const events = (Array.isArray(list) ? list : []).filter(c => c && c.id &&
-    c.recurrence === 'Series' && c.origin_tier === 'official' && !isFinishedState(c.state))
+  const official = (Array.isArray(list) ? list : []).filter(c => c && c.id &&
+    c.origin_tier === 'official' && !isFinishedState(c.state))
   const start = c => { const w = windowMs(c); return w && w.start !== null ? w.start : Infinity }
   const end = c => { const w = windowMs(c); return w && w.end !== null ? w.end : -Infinity }
-  const live = events.filter(c => start(c) <= now && end(c) > now).sort((a, b) => start(b) - start(a))
+  // weights: Series outranks any non-Series (even a routine one); routine breaks ties
+  const rank = c => (c.recurrence === 'Series' ? 2 : 0) +
+    (c.scoring && ROUTINE_METRICS.includes(c.scoring.metric) ? 1 : 0)
+  const byPriority = (a, b) => (rank(b) - rank(a)) ||
+    ((end(b) - start(b)) - (end(a) - start(a))) || (start(b) - start(a))
+  const live = official.filter(c => start(c) <= now && end(c) > now).sort(byPriority)
   if (live.length) return live[0]
-  const upcoming = events.filter(c => start(c) > now && start(c) < Infinity).sort((a, b) => start(a) - start(b))
+  const upcoming = official.filter(c => start(c) > now && start(c) < Infinity)
+    .sort((a, b) => (start(a) - start(b)) || byPriority(a, b))
   return upcoming[0] || null
 }
