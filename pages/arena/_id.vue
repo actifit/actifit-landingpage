@@ -120,7 +120,7 @@
               <div v-if="offeredBadges.length && !isRoutine" class="arena-badge-offer">
                 <span class="arena-badge-offer__label">{{ $t('Arena_Badge_Award') }}</span>
                 <span v-for="b in offeredBadges" :key="b" class="arena-badge">
-                  <i class="fas fa-medal" aria-hidden="true"></i> {{ b }}
+                  <i class="fas fa-medal" aria-hidden="true"></i> {{ badgeLabel(b) }}
                 </span>
               </div>
               <p class="arena-fairplay"><i class="fas fa-shield-alt" aria-hidden="true"></i> {{ isRoutine ? $t('Arena_Routine_Fair_Play') : $t('Arena_Fair_Play') }}</p>
@@ -777,10 +777,11 @@
       humanize,
       moveArtUrl,
       moveLoopUrl,
-      // 'mobility_14d' → 'Mobility 14'
+      // 'mobility_14d' → 'Mobility 14', 'daily_hops' → 'Daily Hops' (each word capitalised,
+      // like the badge names in the challenge copy)
       badgeLabel (b) {
-        const s = String(b || '').replace(/_?(\d+)d$/, ' $1').replace(/_/g, ' ').trim()
-        return s.charAt(0).toUpperCase() + s.slice(1)
+        return String(b || '').replace(/_?(\d+)d$/, ' $1').replace(/_/g, ' ').trim()
+          .replace(/(^|\s)\S/g, (c) => c.toUpperCase())
       },
       doseLabel (m) {
         return doseText(m, (k, v) => this.$t(k, v))
