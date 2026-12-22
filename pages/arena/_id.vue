@@ -120,7 +120,7 @@
               <div v-if="offeredBadges.length && !isRoutine" class="arena-badge-offer">
                 <span class="arena-badge-offer__label">{{ $t('Arena_Badge_Award') }}</span>
                 <span v-for="b in offeredBadges" :key="b" class="arena-badge">
-                  <i class="fas fa-medal" aria-hidden="true"></i> {{ b }}
+                  <i class="fas fa-medal" aria-hidden="true"></i> {{ badgeLabel(b) }}
                 </span>
               </div>
               <p class="arena-fairplay"><i class="fas fa-shield-alt" aria-hidden="true"></i> {{ isRoutine ? $t('Arena_Routine_Fair_Play') : $t('Arena_Fair_Play') }}</p>
