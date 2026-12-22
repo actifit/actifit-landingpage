@@ -24,7 +24,7 @@ const mixin = signedChallengeLogin.methods
 
 const POSTING_WIF = hive.auth.toWif('alice', 'posting-key-test', 'posting')
 const NONCE = '3f9a'.repeat(16)
-const CHALLENGE = { success: true, nonce: NONCE, message: 'Log in to actifit.io\nuser: alice\nnonce: ' + NONCE, expires_in: 120 }
+const CHALLENGE = { success: true, nonce: NONCE, message: 'Log in to actifit.io | user: alice | nonce: ' + NONCE, expires_in: 120 }
 const SESSION = { success: true, token: 'tok', userdata: { name: 'alice' } }
 const ok = (body) => Promise.resolve({ ok: true, status: 200, json: () => Promise.resolve(body) })
 const loginFetch = () => jest.fn().mockImplementation((url) => {

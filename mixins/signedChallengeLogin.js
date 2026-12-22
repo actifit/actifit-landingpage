@@ -57,19 +57,15 @@ export const HIVEAUTH_TIMEOUT = 'hiveauth_timeout'
 
 const isConnectionFailure = (e) => !(e && e.name === 'AbortError')
 
-// The login message actifit-bot asks us to sign, in either of its two formats.
+// The login message actifit-bot asks us to sign.
 //
-// ONE LINE is current. Hive Keychain Mobile signs by pasting the message into a quoted
+// ONE LINE on purpose. Hive Keychain Mobile signs by pasting the message into a quoted
 // JavaScript string, escaping quotes and backslashes but not line breaks, so a message
 // with line breaks never gets signed: the Confirm button spins and login hangs, in its
 // in-app browser and through HiveAuth alike.
-// The multi-line format is what actifit-bot issued before it switched; it stays accepted
-// so a site deployed before the bot keeps working. Both are our own login text, never
-// another site's, which is all this check is for.
-// TODO: drop the multi-line format once actifit-bot #292 has been live a few days.
+// It is our own login text, never another site's, which is all this check is for.
 const isLoginMessage = (message, username, nonce) =>
-  message === 'Log in to actifit.io | user: ' + username + ' | nonce: ' + nonce ||
-  message === 'Log in to actifit.io\nuser: ' + username + '\nnonce: ' + nonce
+  message === 'Log in to actifit.io | user: ' + username + ' | nonce: ' + nonce
 
 export default {
   methods: {

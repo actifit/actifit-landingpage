@@ -23,7 +23,7 @@ const NONCE = 'c0de'.repeat(16)
 const GOOD = {
   success: true,
   nonce: NONCE,
-  message: 'Log in to actifit.io\nuser: ' + USER + '\nnonce: ' + NONCE,
+  message: 'Log in to actifit.io | user: ' + USER + ' | nonce: ' + NONCE,
   expires_in: 120
 }
 
@@ -144,10 +144,11 @@ describe('4. the client refuses to sign anything but our login message', () => {
 
   const hostile = [
     ['another site\'s login challenge', { ...GOOD, message: 'Sign in to evil.example\nnonce: ' + NONCE }],
-    ['our message for a DIFFERENT user', { ...GOOD, message: 'Log in to actifit.io\nuser: victim\nnonce: ' + NONCE }],
+    ['the retired multi-line login message', { ...GOOD, message: 'Log in to actifit.io\nuser: ' + USER + '\nnonce: ' + NONCE }],
+    ['our message for a DIFFERENT user', { ...GOOD, message: 'Log in to actifit.io | user: victim | nonce: ' + NONCE }],
     ['a message with extra text appended', { ...GOOD, message: GOOD.message + '\nand also this' }],
-    ['a non-hex nonce', { ...GOOD, nonce: 'z'.repeat(64), message: 'Log in to actifit.io\nuser: ' + USER + '\nnonce: ' + 'z'.repeat(64) }],
-    ['a short nonce', { ...GOOD, nonce: 'abc', message: 'Log in to actifit.io\nuser: ' + USER + '\nnonce: abc' }]
+    ['a non-hex nonce', { ...GOOD, nonce: 'z'.repeat(64), message: 'Log in to actifit.io | user: ' + USER + ' | nonce: ' + 'z'.repeat(64) }],
+    ['a short nonce', { ...GOOD, nonce: 'abc', message: 'Log in to actifit.io | user: ' + USER + ' | nonce: abc' }]
   ]
 
   hostile.forEach(([label, body]) => {
@@ -210,8 +211,9 @@ describe('the one-line login message (Hive Keychain Mobile)', () => {
   })
 
   it('the old multi-line message does not (the bug this format fixes)', () => {
+    const multiLine = 'Log in to actifit.io\nuser: ' + USER + '\nnonce: ' + NONCE
     // eslint-disable-next-line no-new-func
-    expect(() => new Function(keychainMobileScript(GOOD.message))).toThrow(SyntaxError)
+    expect(() => new Function(keychainMobileScript(multiLine))).toThrow(SyntaxError)
   })
 })
 

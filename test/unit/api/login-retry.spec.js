@@ -9,7 +9,7 @@ const NONCE = 'a'.repeat(64)
 const challengeOk = (user) => ({
   ok: true,
   status: 200,
-  json: () => Promise.resolve({ success: true, nonce: NONCE, message: 'Log in to actifit.io\nuser: ' + user + '\nnonce: ' + NONCE })
+  json: () => Promise.resolve({ success: true, nonce: NONCE, message: 'Log in to actifit.io | user: ' + user + ' | nonce: ' + NONCE })
 })
 const status = (code) => ({ ok: false, status: code, json: () => Promise.reject(new SyntaxError('not json')) })
 const dropped = () => Promise.reject(new TypeError('Failed to fetch'))
