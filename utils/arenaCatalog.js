@@ -285,12 +285,14 @@ export function isRoundOver (ch, now = Date.now()) {
 // Official challenges only, never community ones. When several run at once: a
 // month-long Series event first, then a routine (workout) challenge, then the
 // longest window (so daily and weekly leagues come last), then the latest start.
+// A challenge without a window end is not featured: official rounds always have one.
 const ROUTINE_METRICS = ['routine_completion', 'routine_sessions']
 export function featuredEvent (list, now = Date.now()) {
   const official = (Array.isArray(list) ? list : []).filter(c => c && c.id &&
     c.origin_tier === 'official' && !isFinishedState(c.state))
   const start = c => { const w = windowMs(c); return w && w.start !== null ? w.start : Infinity }
   const end = c => { const w = windowMs(c); return w && w.end !== null ? w.end : -Infinity }
+  // weights: Series outranks any non-Series (even a routine one); routine breaks ties
   const rank = c => (c.recurrence === 'Series' ? 2 : 0) +
     (c.scoring && ROUTINE_METRICS.includes(c.scoring.metric) ? 1 : 0)
   const byPriority = (a, b) => (rank(b) - rank(a)) ||

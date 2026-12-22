@@ -104,9 +104,9 @@ describe('featuredEvent', () => {
   const hold = ch('def_hold_strong', '2027-01-04T00:00:00Z', '2027-02-01T00:00:00Z', { recurrence: 'Series', scoring: { metric: 'routine_sessions' } })
   const hops = ch('def_hops_28d', '2027-02-01T00:00:00Z', '2027-03-01T00:00:00Z', { recurrence: 'Series', scoring: { metric: 'routine_sessions' } })
   const mobility = ch('def_mobility_14d@2026-12-21', '2026-12-21T00:00:00Z', '2027-01-04T00:00:00Z', { recurrence: 'Seasonal', scoring: { metric: 'routine_completion' } })
-  const ladder = ch('def_season_ladder@2026-12-16', '2026-12-16T00:00:00Z', '2026-12-30T00:00:00Z', { recurrence: 'Seasonal', scoring: { metric: 'steps' } })
-  const league = ch('def_weekly_step_league@2026-12-16', '2026-12-16T00:00:00Z', '2026-12-23T00:00:00Z', { recurrence: 'Weekly', scoring: { metric: 'steps' } })
-  const daily = ch('def_daily_focus@2026-12-22', '2026-12-22T00:00:00Z', '2026-12-23T00:00:00Z', { recurrence: 'Daily', scoring: { metric: 'steps' } })
+  const ladder = ch('def_season_ladder@2026-12-16', '2026-12-16T00:00:00Z', '2026-12-30T00:00:00Z', { recurrence: 'Seasonal', scoring: { metric: 'activity_count' } })
+  const league = ch('def_weekly_step_league@2026-12-16', '2026-12-16T00:00:00Z', '2026-12-23T00:00:00Z', { recurrence: 'Weekly', scoring: { metric: 'activity_count' } })
+  const daily = ch('def_daily_focus@2026-12-22', '2026-12-22T00:00:00Z', '2026-12-23T00:00:00Z', { recurrence: 'Daily', scoring: { metric: 'activity_count' } })
   const all = [hold, hops, mobility, ladder, league, daily]
 
   it('features a running challenge over an upcoming Series (today: the Mobility round, not Hold Strong)', () => {
@@ -118,6 +118,13 @@ describe('featuredEvent', () => {
     expect(featuredEvent([daily, league], NOW).id).toBe('def_weekly_step_league@2026-12-16')
     const ladderLater = { ...ladder, id: 'later', window: { start: '2026-12-17T00:00:00Z', end: '2026-12-31T00:00:00Z' } }
     expect(featuredEvent([ladder, ladderLater], NOW).id).toBe('later')
+  })
+  it('a shorter routine round beats a longer step round', () => {
+    const longLadder = { ...ladder, window: { start: '2026-12-01T00:00:00Z', end: '2027-01-31T00:00:00Z' } }
+    expect(featuredEvent([longLadder, mobility], NOW).id).toBe('def_mobility_14d@2026-12-21')
+  })
+  it('a running challenge without a window end is not featured', () => {
+    expect(featuredEvent([ch('noend', '2026-12-01T00:00:00Z', null, { recurrence: 'Series' }), daily], NOW).id).toBe('def_daily_focus@2026-12-22')
   })
   it('the 1 Feb handover goes to Daily Hops (end is exclusive)', () => {
     expect(featuredEvent([hold, hops], Date.parse('2027-02-01T00:00:00Z')).id).toBe('def_hops_28d')
