@@ -279,3 +279,17 @@ export function isRoundOver (ch, now = Date.now()) {
   const w = windowMs(ch)
   return !!(w && w.end !== null && w.end <= now)
 }
+
+// The event the Arena list shows wide at the top: an official month-long Series
+// (Hold Strong, Daily Hops). The one running now, else the next to start. Shorter
+// recurring rounds (daily, weekly, every 2 weeks) stay in the grid. null if none.
+export function featuredEvent (list, now = Date.now()) {
+  const events = (Array.isArray(list) ? list : []).filter(c => c && c.id &&
+    c.recurrence === 'Series' && c.origin_tier === 'official' && !isFinishedState(c.state))
+  const start = c => { const w = windowMs(c); return w && w.start !== null ? w.start : Infinity }
+  const end = c => { const w = windowMs(c); return w && w.end !== null ? w.end : -Infinity }
+  const live = events.filter(c => start(c) <= now && end(c) > now).sort((a, b) => start(b) - start(a))
+  if (live.length) return live[0]
+  const upcoming = events.filter(c => start(c) > now && start(c) < Infinity).sort((a, b) => start(a) - start(b))
+  return upcoming[0] || null
+}

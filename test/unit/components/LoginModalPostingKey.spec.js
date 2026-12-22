@@ -26,7 +26,7 @@ const NONCE = '3f9a'.repeat(16)
 const CHALLENGE = {
   success: true,
   nonce: NONCE,
-  message: 'Log in to actifit.io\nuser: alice\nnonce: ' + NONCE,
+  message: 'Log in to actifit.io | user: alice | nonce: ' + NONCE,
   expires_in: 120
 }
 const SESSION = { success: true, token: 'tok', userdata: { name: 'alice' } }
@@ -184,7 +184,7 @@ describe('components/LoginModal.vue posting-key login', () => {
 
       // ...and NOT against a plausibly-rebuilt variant. This is the half that catches a
       // future "helpful" reconstruction of the message client-side.
-      const rebuilt = CHALLENGE.message.replace(/\n/g, '\r\n')
+      const rebuilt = CHALLENGE.message.replace(/ \| /g, '\n')
       expect(
         Signature.fromHex(signature).verifyHash(hash.sha256(rebuilt), pub)
       ).toBe(false)

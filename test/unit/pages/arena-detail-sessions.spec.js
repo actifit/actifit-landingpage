@@ -70,9 +70,16 @@ describe('pages/arena/_id: scheduled routine challenges (#203)', () => {
 
   it('prize and join copy talk about sessions', () => {
     const ctx = { ch: HOLD, $t: t, isScheduled: true, offeredBadges: ['hold_strong'], badgeLabel: M.badgeLabel, windowCells: new Array(12) }
-    expect(C.routinePrizeText.call(ctx)).toBe('Arena_Sessions_Prize{"badge":"Hold strong","threshold":10,"days":12}')
+    expect(C.routinePrizeText.call(ctx)).toBe('Arena_Sessions_Prize{"badge":"Hold Strong","threshold":10,"days":12}')
     const days = C.scheduleDaysLabel.call({ schedule: HOLD.schedule, $i18n: { locale: 'en' } })
     expect(days.split(', ')).toHaveLength(3)
+  })
+
+  it('badge labels capitalise every word', () => {
+    expect(M.badgeLabel('daily_hops')).toBe('Daily Hops')
+    expect(M.badgeLabel('hold_strong')).toBe('Hold Strong')
+    expect(M.badgeLabel('mobility_14d')).toBe('Mobility 14')
+    expect(M.badgeLabel('')).toBe('')
   })
 
   it('Daily Hops (all seven days): join copy says every day; Mon/Wed/Fri keeps the weekday list', () => {

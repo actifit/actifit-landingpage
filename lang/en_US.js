@@ -8,6 +8,7 @@ module.exports = {
   Actifitter_Month_CTA: 'Be our next success story — join Actifit!',
   Arena_Title: 'The Arena',
   Arena_Subtitle: 'Discover fitness challenges, leagues and seasons — earn rewards for staying active.',
+  Arena_Featured_Event: 'Featured event',
   Arena_No_Challenges: 'No active challenges right now — check back soon.',
   Arena_Ends: 'Ends',
   Arena_Participate: 'Participate',

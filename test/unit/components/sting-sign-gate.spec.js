@@ -24,7 +24,7 @@ import hive from '@hiveio/hive-js'
 
 const USER = 'alice'
 const SHA = 'a'.repeat(64)
-const CHALLENGE = ['Log in to actifit.io', 'user: alice', 'nonce: ' + 'a'.repeat(64)].join('\n')
+const CHALLENGE = 'Log in to actifit.io | user: alice | nonce: ' + 'a'.repeat(64)
 
 // stlib.js SignableMessage.toSignableTextFormat():
 //   JSON.stringify(type), mentions, conversation, json, timestamp -- joined by commas
@@ -100,12 +100,12 @@ describe('isStingSignable - must REFUSE the login-challenge oracle', () => {
   // that, so pin the real server format here: if #147 ever emits a comma-joined JSON
   // list, this test fails and the gate must change with it.
   it('refuses the real actifit-bot challenge format', () => {
-    // exactly as /loginChallenge returns it
-    const real = ['Log in to actifit.io', 'user: ' + USER,
-      'nonce: ' + 'f3a9'.repeat(16)].join(String.fromCharCode(10))
-    expect(isStingSignable(real, USER)).toBe(false)
-    // and the one-line format it issues now (Keychain Mobile cannot sign line breaks)
+    // exactly as /loginChallenge returns it: one line (Keychain Mobile cannot sign line breaks)
     expect(isStingSignable('Log in to actifit.io | user: ' + USER + ' | nonce: ' + 'f3a9'.repeat(16), USER)).toBe(false)
+    // and the retired multi-line format
+    const old = ['Log in to actifit.io', 'user: ' + USER,
+      'nonce: ' + 'f3a9'.repeat(16)].join(String.fromCharCode(10))
+    expect(isStingSignable(old, USER)).toBe(false)
     // and the shape that WOULD slip through, documented so the risk is visible
     expect(isStingSignable('"actifit-login","alice","9f3c","",1792836405', USER)).toBe(true)
   })
