@@ -777,10 +777,11 @@
       humanize,
       moveArtUrl,
       moveLoopUrl,
-      // 'mobility_14d' → 'Mobility 14'
+      // 'mobility_14d' → 'Mobility 14', 'daily_hops' → 'Daily Hops' (each word capitalised,
+      // like the badge names in the challenge copy)
       badgeLabel (b) {
-        const s = String(b || '').replace(/_?(\d+)d$/, ' $1').replace(/_/g, ' ').trim()
-        return s.charAt(0).toUpperCase() + s.slice(1)
+        return String(b || '').replace(/_?(\d+)d$/, ' $1').replace(/_/g, ' ').trim()
+          .replace(/(^|\s)\S/g, (c) => c.toUpperCase())
       },
       doseLabel (m) {
         return doseText(m, (k, v) => this.$t(k, v))
