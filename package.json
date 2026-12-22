@@ -24,7 +24,7 @@
     "patch": "patch-package"
   },
   "dependencies": {
-    "@blurtfoundation/blurtjs": "^1.0.0",
+    "@blurtfoundation/blurtjs": "^1.0.3",
     "@google/generative-ai": "^0.24.1",
     "@hiveio/dhive": "^0.14.1",
     "@hiveio/hive-js": "^2.0.1",
@@ -51,7 +51,7 @@
     "dsteem": "^0.11.3",
     "emoji-mart-vue-fast": "^12.0.1",
     "fix-webm-duration": "^1.0.5",
-    "highlight.js": "^11.11.1",
+    "highlight.js": "^11.13.0",
     "hive-auth-client": "^0.1.5",
     "hive-auth-wrapper": "^0.8.9",
     "jquery": "^3.5.0",
@@ -66,7 +66,7 @@
     "nuxt-helmet": "^1.2.3",
     "qrious": "^4.0.2",
     "remarkable": "^2.0.1",
-    "sanitize-html": "2.17.5",
+    "sanitize-html": "2.19.0",
     "sass": "^1.102.0",
     "sass-loader": "^10.4.1",
     "sscjs": "^0.0.9",
