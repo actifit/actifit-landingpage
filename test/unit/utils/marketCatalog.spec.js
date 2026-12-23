@@ -57,6 +57,13 @@ describe('market catalog filtering', () => {
     expect(eventSaleState({ specialevent: true }, now)).toBe('ended') // no sale_end: not sold
     expect(eventSaleState(skis, Date.parse('2027-03-01T00:00:00Z'))).toBe('ended') // end is exclusive
     expect(eventSaleState({ ...skis, reward_only: true }, now)).toBe('ended') // reward-only: never on sale
+    // a reward copy's owner still finds it with a currency filter on; nobody else sees it
+    const bell = { ...skis, _id: 'bell', reward_only: true }
+    const owned = [{ _id: { gadget: 'bell', status: 'bought' }, count: 1 }]
+    expect(filterMarketProducts([bell], '', '', owned, 'AFIT', '', {}, now).map(p => p._id)).toEqual(['bell'])
+    expect(filterMarketProducts([bell], '', '', [], 'AFIT', '', {}, now)).toEqual([])
+    // only reward-only copies skip the currency filter: an owned priced-out product still drops
+    expect(filterMarketProducts([{ ...bell, reward_only: false }], '', '', owned, 'AFIT', '', {}, now)).toEqual([])
   })
 
   it('puts events on sale first, merges spellings of one event, and keys are DOM-safe', () => {

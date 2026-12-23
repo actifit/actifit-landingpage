@@ -73,7 +73,9 @@ export function filterMarketProducts(products, currentFilter, currentStatus, gad
         getGadgetOwnership(gadgetStats, product._id).total <= 0) {
       return false
     }
-    if (currentCurrency && !getProductPurchaseCurrencies(product).includes(currentCurrency)) {
+    // a reward-only gadget has no purchase currency, but its owner still finds their copy
+    if (currentCurrency && !getProductPurchaseCurrencies(product).includes(currentCurrency) &&
+        !(product.reward_only === true && getGadgetOwnership(gadgetStats, product._id).total > 0)) {
       return false
     }
     if (normalizedSearch) {
