@@ -14,6 +14,20 @@
 
 const IMG_BASE = '/img/arena/'
 
+// The account that runs the official contests. Only its official challenges may
+// use a def_* series' copy, prizes, campaign or rounds: anyone can name a def_*
+// parent_id on a challenge of their own.
+export const OFFICIAL_ACCOUNT = 'actifit'
+
+export function isOfficialChallenge (ch) {
+  return !!ch && ch.origin_tier === 'official' && ch.created_by === OFFICIAL_ACCOUNT
+}
+
+// own-property lookup, so ids like '__proto__' or 'constructor' find nothing
+export function ownEntry (map, key) {
+  return typeof key === 'string' && Object.prototype.hasOwnProperty.call(map, key) ? map[key] : undefined
+}
+
 // Per-id copy for the six official default contests.
 const BY_ID = {
   def_weekly_step_league: {
@@ -81,8 +95,8 @@ const OFFICIAL_PRIZES = {
 // Only a challenge the official account created pays the schedule; a user challenge
 // can name a def_* parent_id, so the id alone is not enough.
 function officialPrizes (ch) {
-  if (!ch || ch.origin_tier !== 'official') return ''
-  const fn = OFFICIAL_PRIZES[ch.parent_id] || OFFICIAL_PRIZES[ch.id]
+  if (!isOfficialChallenge(ch)) return ''
+  const fn = ownEntry(OFFICIAL_PRIZES, ch.parent_id) || ownEntry(OFFICIAL_PRIZES, ch.id)
   return fn ? fn(ch) : ''
 }
 
@@ -121,9 +135,12 @@ const DEFAULT_CATALOG = {
 
 // A recurring default rolls forward under a NEW id (e.g. def_weekly_step_league@
 // 2026-09-11) that chains to the original via parent_id — so resolve the catalog
-// by parent_id first, then id, then type.
+// by id, then parent_id (official challenges only, as anyone can name either), then type.
 function baseEntry (ch) {
-  return (ch && (BY_ID[ch.id] || BY_ID[ch.parent_id] || BY_TYPE[ch.type])) || DEFAULT_CATALOG
+  if (!ch) return DEFAULT_CATALOG
+  const official = isOfficialChallenge(ch)
+  return (official && (ownEntry(BY_ID, ch.id) || ownEntry(BY_ID, ch.parent_id))) ||
+    ownEntry(BY_TYPE, ch.type) || DEFAULT_CATALOG
 }
 
 // Merge the catalog entry with any real fields present on the challenge doc

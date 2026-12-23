@@ -329,7 +329,7 @@
   import Footer from '~/components/Footer'
   import LoginModal from '~/components/LoginModal'
   import ArenaRoutinePlayer from '~/components/ArenaRoutinePlayer'
-  import { catalogFor, artUrl, formatDuration, formatDate, scoredByLabel, humanize, seriesIdOf, currentRound, isRoundOver, isSeriesChallenge } from '~/utils/arenaCatalog'
+  import { catalogFor, artUrl, formatDuration, formatDate, scoredByLabel, humanize, seriesIdOf, currentRound, isRoundOver, isSeriesChallenge, isOfficialChallenge } from '~/utils/arenaCatalog'
   import { routineFor, isRoutineChallenge, isScheduledChallenge, isScheduledDay, inSessionCutoff, fromServedRoutine, doseText, routineCells, currentSessionStreak, moveArtUrl, moveLoopUrl, dayCells, dayIndex, currentStreak, sharedRanks, localResetTime, utcDay, streakClock } from '~/utils/arenaRoutine'
 
   // Check-in confirmation: the tailer indexes irreversible blocks, so poll the
@@ -400,7 +400,10 @@
       if (isSeriesChallenge(ch) && (isSeriesLink || isRoundOver(ch))) {
         const rounds = await store.dispatch('fetchArenaSeriesRounds', seriesIdOf(ch))
         const cur = currentRound(rounds)
-        if (cur && cur.id !== ch.id) {
+        // the rounds carry the series owner, so a challenge from anyone else (one
+        // naming the series as its parent_id) keeps its own page
+        const sameOwner = cur && cur.created_by === ch.created_by && cur.origin_tier === ch.origin_tier
+        if (sameOwner && cur.id !== ch.id) {
           if (isSeriesLink && typeof redirect === 'function') {
             redirect(302, '/arena/' + cur.id, (route && route.query) || {})
             return { notFound: false, currentRoundId: null }
@@ -481,10 +484,14 @@
       },
       // the id an invite links to: the series for a recurring challenge, so the link
       // still works after this round ends (a bare series id opens its current round
-      // and keeps the query); the challenge itself otherwise
+      // and keeps the query); the challenge itself otherwise. A parent_id is followed
+      // only for a real round of it or an official challenge: anyone can name one.
       inviteId () {
-        if (!this.ch) return ''
-        return isSeriesChallenge(this.ch) ? seriesIdOf(this.ch) : String(this.ch.id)
+        const ch = this.ch
+        if (!ch) return ''
+        const id = String(ch.id)
+        const borrowed = ch.parent_id && !id.startsWith(ch.parent_id + '@') && !isOfficialChallenge(ch)
+        return isSeriesChallenge(ch) && !borrowed ? seriesIdOf(ch) : id
       },
       // "join me": only an athlete in the challenge, while it can still be joined
       canInvite () {

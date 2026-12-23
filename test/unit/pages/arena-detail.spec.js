@@ -1,7 +1,7 @@
 import DetailPage from '~/pages/arena/_id.vue'
 
 describe('pages/arena/_id (detail)', () => {
-  const challenge = { id: 'def_weekly_step_league', type: 'league_fixture', state: 'open', title: 'Weekly Step League', scoring: { metric: 'activity_count' }, window: { start: '2026-08-27T00:00:00Z', end: '2026-09-03T00:00:00Z' } }
+  const challenge = { id: 'def_weekly_step_league', type: 'league_fixture', origin_tier: 'official', created_by: 'actifit', state: 'open', title: 'Weekly Step League', scoring: { metric: 'activity_count' }, window: { start: '2026-08-27T00:00:00Z', end: '2026-09-03T00:00:00Z' } }
 
   describe('computed', () => {
     // `ch` is itself a computed; when unit-calling other computeds that read

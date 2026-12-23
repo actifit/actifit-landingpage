@@ -14,6 +14,12 @@ describe('pages/arena/_id: invites (#208)', () => {
     expect(C.inviteId.call({ ch: ONE_OFF })).toBe('ch_tom45p_mvdox42a9621')
     expect(C.inviteId.call({ ch: null })).toBe('')
   })
+  it('a challenge naming someone else\'s series as parent_id invites to itself', () => {
+    expect(C.inviteId.call({ ch: { id: 'ch_eve_1', parent_id: 'def_hold_strong', origin_tier: 'friendly', created_by: 'eve', state: 'open' } })).toBe('ch_eve_1')
+    expect(C.inviteId.call({ ch: { id: 'ch_eve_2', parent_id: 'alice', origin_tier: 'friendly', created_by: 'eve', state: 'open' } })).toBe('ch_eve_2')
+    // a real round of a user series still invites to its series
+    expect(C.inviteId.call({ ch: { id: 'alice@2026-12-20', parent_id: 'alice', origin_tier: 'friendly', created_by: 'alice', state: 'open' } })).toBe('alice')
+  })
 
   it('only a logged-in athlete in an open challenge gets the panel', () => {
     const base = { isLoggedIn: true, joined: true, joinable: true, inviteId: 'def_hold_strong', myUsername: 'alice' }

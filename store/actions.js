@@ -5,6 +5,7 @@ import hive from '@hiveio/hive-js'
 
 import blurt from '@blurtfoundation/blurtjs'
 import { fetchJsonShared } from '~/utils/sharedFetch'
+import { isOfficialChallenge } from '~/utils/arenaCatalog'
 import { blogPostsList } from '~/utils/chainErrors'
 
 //hive.config.set('rebranded_api', true)
@@ -258,10 +259,21 @@ export default {
   // '<series>@<date>' rounds whose parent_id is the series). Used to send a series
   // link to its current round. Never commits; resolves [] on any failure so the
   // page simply shows the record it was asked for.
+  // Anyone can set parent_id, so a round counts only when it has the series
+  // record's owner and tier (official for def_* series); with no series record
+  // to compare against, a non-def_ series resolves [].
   fetchArenaSeriesRounds(_, seriesId) {
     return fetch(process.env.actiAppUrl + 'arena/challenges')
       .then(res => (res.ok ? res.json() : []))
-      .then(rows => (Array.isArray(rows) ? rows : []).filter(c => c && (c.id === seriesId || c.parent_id === seriesId)))
+      .then(rows => {
+        const list = (Array.isArray(rows) ? rows : []).filter(c => c && (c.id === seriesId || c.parent_id === seriesId))
+        const record = list.find(c => c.id === seriesId)
+        const official = String(seriesId).startsWith('def_')
+        if (!official && !record) return []
+        return list.filter(c => official
+          ? isOfficialChallenge(c)
+          : c.created_by === record.created_by && c.origin_tier === record.origin_tier)
+      })
       .catch(() => [])
   },
   // Single challenge (with participants) for the Arena detail page. Rejects on

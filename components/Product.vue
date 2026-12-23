@@ -2041,6 +2041,21 @@ export default {
       this.$emit('update-prod', this.product);
       return true;
     },
+    // An 'Arena Challenge' requirement (finishing the round in product.arena_requirement) is
+    // decided by the bot's finisher rule, which only the bot can apply, so ask its buy check.
+    // Only ok:true counts as met. The bot reports the first refusal only (sale window, stock,
+    // per-person limit, then requirements), so any refusal, or a check that cannot run, counts
+    // as not met.
+    async arenaReqtMet() {
+      if (!this.user || !this.user.account || !this.product || !this.product._id) return false;
+      try {
+        const verdict = await fetchBuyCheck(process.env.actiAppUrl, this.user.account.name, this.product._id);
+        return verdict.ok === true;
+      } catch (err) {
+        console.log('productBuyCheck failed', err);
+        return false;
+      }
+    },
     //checks whether the requirement for this product is met
     async reqtMet(reqt) {
       if (reqt.item.toLowerCase() == 'User Rank'.toLowerCase()) {
@@ -2055,6 +2070,8 @@ export default {
         if (parseFloat(this.userTokens) >= parseFloat(reqt.count)) {
           return true;
         }
+      } else if (reqt.item.trim().toLowerCase() == 'arena challenge') {
+        return this.arenaReqtMet();
       } else {
         //console.log('>>else');
         //check if user meets current reqt conditions
