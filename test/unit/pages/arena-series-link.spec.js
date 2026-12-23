@@ -189,6 +189,15 @@ describe('series trust: parent_id alone never joins a challenge to a series', ()
     serve([{ id: 's@1', parent_id: 's', origin_tier: 'friendly', created_by: 'tom45p' }])
     expect(await actions.fetchArenaSeriesRounds({}, 's')).toEqual([])
   })
+  it('a non-official challenge by the official account naming the series keeps its own page', async () => {
+    const official = { ...r2, id: 'def_hold_strong@2027-01-04', parent_id: 'def_hold_strong' }
+    const own = { ...userRound, id: 'ch_actifit_1', created_by: 'actifit', origin_tier: 'community' }
+    const store = makeStore(own, [official])
+    const redirect = jest.fn()
+    const result = await DetailPage.asyncData({ store, params: { id: own.id }, redirect, route: { query: {} } })
+    expect(redirect).not.toHaveBeenCalled()
+    expect(result.currentRoundId).toBeFalsy()
+  })
   it('a user challenge naming an official series keeps its own page', async () => {
     const official = { ...r2, id: 'def_hold_strong@2027-01-04', parent_id: 'def_hold_strong' }
     const store = makeStore(userRound, [official])

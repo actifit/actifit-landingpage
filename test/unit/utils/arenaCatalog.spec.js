@@ -3,7 +3,7 @@ import { catalogFor, artUrl, formatDuration, formatDate, scoredByLabel, humanize
 describe('utils/arenaCatalog', () => {
   describe('catalogFor', () => {
     it('returns per-id copy for a known default contest', () => {
-      const c = catalogFor({ id: 'def_weekly_step_league', type: 'league_fixture' })
+      const c = catalogFor({ id: 'def_weekly_step_league', type: 'league_fixture', origin_tier: 'official', created_by: 'actifit' })
       expect(c.recurrence).toBe('Weekly')
       expect(c.tagline).toMatch(/weekly leaderboard/i)
       expect(c.prizes).toMatch(/AFIT/)
@@ -35,7 +35,7 @@ describe('utils/arenaCatalog', () => {
   describe('artUrl', () => {
     it('maps a known id to its webp banner', () => {
       expect(artUrl({ id: 'def_global? ' })).toBe('/img/arena/step-league.webp') // unknown -> default
-      expect(artUrl({ id: 'def_weekly_top_n', type: 'liveops' })).toBe('/img/arena/global-top.webp')
+      expect(artUrl({ id: 'def_weekly_top_n', type: 'liveops', origin_tier: 'official', created_by: 'actifit' })).toBe('/img/arena/global-top.webp')
     })
   })
 
@@ -152,6 +152,11 @@ describe('catalogFor: parent_id copy is for official challenges only', () => {
     const user = catalogFor({ id: 'ch_eve_1', parent_id: 'def_weekly_step_league', type: 'distance_race', origin_tier: 'friendly', created_by: 'eve' })
     expect(user.tagline).not.toBe(official.tagline)
     expect(user.prizes).not.toBe(official.prizes)
+  })
+  it('a non-official challenge whose id is an official id gets no official copy', () => {
+    const official = catalogFor({ id: 'def_weekly_step_league', type: 'league_fixture', origin_tier: 'official', created_by: 'actifit' })
+    const user = catalogFor({ id: 'def_weekly_step_league', type: 'distance_race', origin_tier: 'friendly', created_by: 'eve' })
+    expect(user.tagline).not.toBe(official.tagline)
   })
   it('prototype keys fall back to the default copy', () => {
     expect(() => catalogFor({ id: '__proto__', parent_id: 'constructor', type: 'toString', origin_tier: 'official', created_by: 'actifit' })).not.toThrow()

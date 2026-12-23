@@ -135,11 +135,11 @@ const DEFAULT_CATALOG = {
 
 // A recurring default rolls forward under a NEW id (e.g. def_weekly_step_league@
 // 2026-09-11) that chains to the original via parent_id — so resolve the catalog
-// by id, then parent_id (official challenges only), then type.
+// by id, then parent_id (official challenges only, as anyone can name either), then type.
 function baseEntry (ch) {
   if (!ch) return DEFAULT_CATALOG
-  return ownEntry(BY_ID, ch.id) ||
-    (isOfficialChallenge(ch) && ownEntry(BY_ID, ch.parent_id)) ||
+  const official = isOfficialChallenge(ch)
+  return (official && (ownEntry(BY_ID, ch.id) || ownEntry(BY_ID, ch.parent_id))) ||
     ownEntry(BY_TYPE, ch.type) || DEFAULT_CATALOG
 }
 
