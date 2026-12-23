@@ -2043,15 +2043,13 @@ export default {
     },
     // An 'Arena Challenge' requirement (finishing the round in product.arena_requirement) is
     // decided by the bot's finisher rule, which only the bot can apply, so ask its buy check.
-    // 'requirements' means a requirement is not met; any other refusal (sold out, per-person
-    // limit, sale window) is about the buy, not the requirement, and serverBuyCheck shows it
-    // when the user tries to buy. A check that cannot run counts as not met.
+    // Only ok:true counts as met. The bot reports the first refusal only (sale window, stock,
+    // per-person limit, then requirements), so any refusal, or a check that cannot run, counts
+    // as not met.
     async arenaReqtMet() {
       if (!this.user || !this.user.account || !this.product || !this.product._id) return false;
       try {
         const verdict = await fetchBuyCheck(process.env.actiAppUrl, this.user.account.name, this.product._id);
-        // Only a clean pass shows the requirement as met: the bot reports one refusal at a time,
-        // so a sold-out or off-sale refusal says nothing about whether the challenge was finished.
         return verdict.ok === true;
       } catch (err) {
         console.log('productBuyCheck failed', err);

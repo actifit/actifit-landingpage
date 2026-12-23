@@ -29,12 +29,13 @@ describe('Product Arena Challenge requirement', () => {
   })
 
   it('any other refusal (sold out, off sale, limit, unknown) is not shown as met', async () => {
-    for (const reason of ['sold_out', 'not_on_sale', 'max_per_user', 'not_found', undefined]) {
+    for (const reason of ['sold_out', 'inactive', 'no_sale_window', 'not_started', 'ended', 'max_per_user', 'not_found', undefined]) {
       reply({ ok: false, reason })
       expect(await Product.methods.reqtMet.call(ctx(), { item: 'arena challenge' })).toBe(false)
     }
   })
 
+  // Guards fetchBuyCheck, which already rejects a non-boolean ok as an unexpected reply.
   it('only ok === true counts, not a truthy look-alike', async () => {
     reply({ ok: 'true' })
     expect(await Product.methods.reqtMet.call(ctx(), { item: 'Arena Challenge' })).toBe(false)
