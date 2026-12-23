@@ -1,3 +1,5 @@
+import { shallowMount, createLocalVue } from '@vue/test-utils'
+import Vuex from 'vuex'
 import Product from '~/components/Product.vue'
 
 const t = (k) => 'T:' + k
@@ -28,5 +30,51 @@ describe('Product reward-only gadgets and boost conditions', () => {
       const src = fs.readFileSync(path.join(dir, f), 'utf8')
       for (const k of keys) expect([f, new RegExp('\\n  ' + k + ": '").test(src)]).toEqual([f, true])
     }
+  })
+})
+
+describe('Product reward-only gadgets, mounted', () => {
+  const localVue = createLocalVue()
+  localVue.use(Vuex)
+
+  const product = (extra) => Object.assign({
+    _id: 'sleigh', name: 'Sleigh Bell', type: 'ingame', level: 1, active: true,
+    price: [{ currency: 'AFIT', price: 0, actifit_percent_cut: 100 }],
+    benefits: { time_span: 5, time_unit: 'activity reports', boosts: [{ boost_type: 'percent_reward', boost_unit: 'AFIT', boost_amount: 20, boost_beneficiary: 'self' }] }
+  }, extra)
+
+  const make = (p) => shallowMount(Product, {
+    localVue,
+    store: new Vuex.Store({
+      getters: { userTokens: () => 0, cartEntries: () => [] },
+      actions: { fetchProducts () {}, fetchUserTokens () {}, fetchUserBoughtRealProducts () {} },
+      modules: { steemconnect: { namespaced: true, getters: { user: () => null, stdLogin: () => false } } }
+    }),
+    propsData: { product: p, pros: [], userrank: 0, gadgetStats: [], afitPrice: 0, realProducts: [], isSaved: false },
+    mocks: { $t: (k) => 'T:' + k },
+    stubs: { 'client-only': { template: '<div><slot /></div>' } }
+  })
+
+  it('shows the reward-only note and line instead of a buy button', () => {
+    const w = make(product({ reward_only: true }))
+    expect(w.find('.reward-only-buy').exists()).toBe(true)
+    expect(w.text()).toContain('T:gadget_reward_only_note')
+    expect(w.find('.buy-cta').exists()).toBe(false)
+  })
+
+  it('keeps the buy button for an ordinary gadget', () => {
+    const w = make(product({}))
+    expect(w.find('.reward-only-buy').exists()).toBe(false)
+    expect(w.text()).not.toContain('T:gadget_reward_only_note')
+    expect(w.find('.buy-cta').exists()).toBe(true)
+  })
+
+  it('words a boost condition next to the boost, never the raw value', () => {
+    const p = product({})
+    p.benefits.boosts[0].boost_condition = 'arena_checkin_day'
+    const w = make(p)
+    expect(w.find('.boost-condition').text()).toBe('T:boost_condition_arena_checkin_day')
+    expect(w.text()).not.toContain('arena_checkin_day\n')
+    expect(w.html()).not.toMatch(/>\s*arena_checkin_day\s*</)
   })
 })
