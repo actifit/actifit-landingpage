@@ -2050,7 +2050,9 @@ export default {
       if (!this.user || !this.user.account || !this.product || !this.product._id) return false;
       try {
         const verdict = await fetchBuyCheck(process.env.actiAppUrl, this.user.account.name, this.product._id);
-        return verdict.ok === true || (verdict.reason !== 'requirements' && verdict.reason !== 'requirements_unavailable');
+        // Only a clean pass shows the requirement as met: the bot reports one refusal at a time,
+        // so a sold-out or off-sale refusal says nothing about whether the challenge was finished.
+        return verdict.ok === true;
       } catch (err) {
         console.log('productBuyCheck failed', err);
         return false;

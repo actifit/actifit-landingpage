@@ -28,9 +28,16 @@ describe('Product Arena Challenge requirement', () => {
     expect(await Product.methods.reqtMet.call(ctx(), { item: 'Arena Challenge' })).toBe(false)
   })
 
-  it('a refusal about the buy itself (sold out, limit) leaves the requirement met', async () => {
-    reply({ ok: false, reason: 'sold_out' })
-    expect(await Product.methods.reqtMet.call(ctx(), { item: 'arena challenge' })).toBe(true)
+  it('any other refusal (sold out, off sale, limit, unknown) is not shown as met', async () => {
+    for (const reason of ['sold_out', 'not_on_sale', 'max_per_user', 'not_found', undefined]) {
+      reply({ ok: false, reason })
+      expect(await Product.methods.reqtMet.call(ctx(), { item: 'arena challenge' })).toBe(false)
+    }
+  })
+
+  it('only ok === true counts, not a truthy look-alike', async () => {
+    reply({ ok: 'true' })
+    expect(await Product.methods.reqtMet.call(ctx(), { item: 'Arena Challenge' })).toBe(false)
   })
 
   it('never asks the gadget-name endpoint', async () => {
