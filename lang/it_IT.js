@@ -1222,7 +1222,7 @@ module.exports = {
   max_per_user_label: 'Max. per persona',
   gadget_gift_pair_note: 'Regalo: quando attivi una copia che hai comprato, l\'amico che indichi riceve una sua copia',
   gadget_grants_badge: 'Include il badge limitato {name}',
-  gadget_reward_only_note: 'Solo premio: assegnato per i traguardi nell\'Arena, mai venduto',
+  gadget_reward_only_note: 'Solo premio: assegnato tramite eventi dell\'Arena e inviti, mai venduto',
   gadget_reward_only_buy: 'Non in vendita: ottieni questo gadget come premio',
   boost_condition_arena_checkin_day: 'Solo sui report dei giorni in cui fai il check-in nell\'Arena',
   boost_condition_other: 'Si applica solo a una condizione speciale',

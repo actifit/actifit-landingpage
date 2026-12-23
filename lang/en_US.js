@@ -1212,7 +1212,7 @@ module.exports = {
   max_per_user_label: 'Max per person',
   gadget_gift_pair_note: 'Gift: when you activate a copy you bought, the friend you name gets their own copy',
   gadget_grants_badge: 'Comes with the limited {name} badge',
-  gadget_reward_only_note: 'Reward only: given for Arena achievements, never sold',
+  gadget_reward_only_note: 'Reward only: given through Arena events and invites, never sold',
   gadget_reward_only_buy: 'Not for sale: you earn this gadget as a reward',
   boost_condition_arena_checkin_day: 'Only on reports from days you check in to the Arena',
   boost_condition_other: 'Only applies under a special condition',

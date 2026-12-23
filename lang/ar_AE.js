@@ -1217,7 +1217,7 @@ module.exports = {
   max_per_user_label: 'الحد الأقصى لكل شخص',
   gadget_gift_pair_note: 'هدية: عند تفعيل نسخة اشتريتها، يحصل الصديق الذي تكتب اسمه على نسخته الخاصة',
   gadget_grants_badge: 'يأتي مع شارة {name} المحدودة',
-  gadget_reward_only_note: 'مكافأة فقط: تُمنح لإنجازات الساحة ولا تُباع',
+  gadget_reward_only_note: 'مكافأة فقط: تُمنح عبر فعاليات الساحة والدعوات ولا تُباع',
   gadget_reward_only_buy: 'غير معروضة للبيع: تحصل على هذه الأداة كمكافأة',
   boost_condition_arena_checkin_day: 'فقط على التقارير في الأيام التي تسجّل فيها حضورك في الساحة',
   boost_condition_other: 'تُطبّق فقط بشرط خاص',

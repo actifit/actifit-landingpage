@@ -1221,7 +1221,7 @@ module.exports = {
   max_per_user_label: '1人あたりの上限',
   gadget_gift_pair_note: 'ギフト：購入したコピーを有効にすると、指定した友達も自分のコピーを受け取ります',
   gadget_grants_badge: '限定バッジ「{name}」付き',
-  gadget_reward_only_note: '報酬限定：アリーナでの達成で贈られ、販売されません',
+  gadget_reward_only_note: '報酬限定：アリーナのイベントや招待で贈られ、販売されません',
   gadget_reward_only_buy: '非売品：このガジェットは報酬として獲得できます',
   boost_condition_arena_checkin_day: 'アリーナにチェックインした日のレポートのみ',
   boost_condition_other: '特別な条件でのみ適用されます',

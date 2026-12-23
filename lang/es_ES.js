@@ -1214,7 +1214,7 @@ module.exports = {
   max_per_user_label: 'Máx. por persona',
   gadget_gift_pair_note: 'Regalo: cuando activas una copia que compraste, el amigo que indiques recibe su propia copia',
   gadget_grants_badge: 'Incluye la insignia limitada {name}',
-  gadget_reward_only_note: 'Solo recompensa: se otorga por logros en la Arena, nunca se vende',
+  gadget_reward_only_note: 'Solo recompensa: se otorga en eventos de la Arena e invitaciones, nunca se vende',
   gadget_reward_only_buy: 'No está a la venta: consigues este gadget como recompensa',
   boost_condition_arena_checkin_day: 'Solo en reportes de días en que haces check-in en la Arena',
   boost_condition_other: 'Solo se aplica bajo una condición especial',

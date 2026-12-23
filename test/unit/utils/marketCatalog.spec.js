@@ -132,6 +132,9 @@ describe('market catalog filtering', () => {
 
     expect(isProductBuyable(restricted, { userRank: 5 })).toBe(false)
     expect(isProductBuyable(restricted, { userRank: 10 })).toBe(true)
+    // a reward-only gadget is never buyable, whatever its requirements or stock
+    expect(isProductBuyable({ ...restricted, reward_only: true }, { userRank: 10 })).toBe(false)
+    expect(isProductBuyable({ type: 'ingame', count: 5, reward_only: true })).toBe(false)
     expect(filterMarketProducts(
       [restricted], '', 'available', [], '', '', { userRank: 5 }
     )).toEqual([])

@@ -1222,7 +1222,7 @@ module.exports = {
   max_per_user_label: 'Kişi başı en fazla',
   gadget_gift_pair_note: 'Hediye: Satın aldığın bir kopyayı etkinleştirdiğinde, adını yazdığın arkadaşın da kendi kopyasını alır',
   gadget_grants_badge: 'Sınırlı {name} rozetiyle birlikte gelir',
-  gadget_reward_only_note: 'Yalnızca ödül: Arena başarıları için verilir, asla satılmaz',
+  gadget_reward_only_note: 'Yalnızca ödül: Arena etkinlikleri ve davetlerle verilir, asla satılmaz',
   gadget_reward_only_buy: 'Satılık değil: bu gadget\'ı ödül olarak kazanırsın',
   boost_condition_arena_checkin_day: 'Yalnızca Arena\'da check-in yaptığın günlerin raporlarında',
   boost_condition_other: 'Yalnızca özel bir koşulda geçerlidir',

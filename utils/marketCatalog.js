@@ -139,6 +139,10 @@ export function isProductBuyable(product, context = {}) {
   if (!product) {
     return false
   }
+  // given as a reward (Sleigh Bell, Spotlight Star), never sold
+  if (product.reward_only === true) {
+    return false
+  }
 
   const inventoryManaged = product.type === 'ingame' || product.type === 'real'
   if (inventoryManaged && Number(product.count) <= 0) {
