@@ -213,7 +213,8 @@
 
             </div>
             <!-- what the holiday gadgets come with, worded as on Android -->
-            <ul class="product-notes" v-if="product.gift_pair === true || hasBadgeNote">
+            <ul class="product-notes" v-if="product.gift_pair === true || hasBadgeNote || isRewardOnly">
+              <li v-if="isRewardOnly"><span aria-hidden="true">🎀</span> {{ $t('gadget_reward_only_note') }}</li>
               <li v-if="product.gift_pair === true"><span aria-hidden="true">🎁</span> {{ $t('gadget_gift_pair_note') }}</li>
               <li v-if="hasBadgeNote"><span aria-hidden="true">🏅</span> {{ $t('gadget_grants_badge', { name: product.name }) }}</li>
             </ul>
@@ -252,6 +253,7 @@
                 </span>
                 <span class="boost-target" v-if="boost.boost_beneficiary == 'friend'">{{ $t('to_a_friend') }}</span>
                 <span class="boost-target" v-else>{{ $t('to_you') }}</span>
+                <span class="boost-condition" v-if="boostConditionText(boost)">{{ boostConditionText(boost) }}</span>
               </li>
             </ul>
           </div>
@@ -383,6 +385,7 @@
             </div>
           </div>
         </div>
+        <div v-else-if="isRewardOnly" class="text-brand p-2 reward-only-buy">{{ $t('gadget_reward_only_buy') }}</div>
         <div v-else>
           <div class="action-grid">
             <a class="btn btn-success book-button buy-cta" @click.prevent="buyNow()" :class="productBuyColor">
@@ -1278,6 +1281,11 @@
   flex-wrap: wrap;
 }
 
+.boost-condition {
+  display: block;
+  font-size: 0.85em;
+  opacity: 0.85;
+}
 .buy-btn {
   flex: 1 1 auto;
   min-width: 100px;
@@ -1731,6 +1739,10 @@ export default {
     hasBadgeNote () {
       return String(this.product.grants_badge || '').trim() !== ''
     },
+    // given as a reward (Sleigh Bell, Spotlight Star), never sold: no buy buttons
+    isRewardOnly () {
+      return this.product.reward_only === true
+    },
     // the icon address, with the site version so a release fetches fresh art (utils/gadgetImage)
     // "Christmas · until 5 Jan" for an event gadget
     eventUntilText () {
@@ -1933,6 +1945,14 @@ export default {
     realProducts: 'updateProdStat',
   },
   methods: {
+    // the words for a boost's condition (Ember Streak); an unknown one gets a generic line, never
+    // its raw value, and no condition gets nothing
+    boostConditionText (boost) {
+      const c = boost && boost.boost_condition
+      if (c === undefined || c === null || c === '') return ''
+      if (c === 'arena_checkin_day') return this.$t('boost_condition_arena_checkin_day')
+      return this.$t('boost_condition_other')
+    },
     // The server's purchase rules (sale window, stock, per-person limit, requirements), checked
     // before anything is signed or paid; for HIVE the transfer happens before the buy call, so
     // a refusal there would need a manual refund. strict (HIVE buys): a check that cannot run
