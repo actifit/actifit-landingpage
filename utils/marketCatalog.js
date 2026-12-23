@@ -163,6 +163,11 @@ export function isProductBuyable(product, context = {}) {
     if (typeof requirement.met === 'boolean') {
       return requirement.met
     }
+    // Finishing an Arena round: only the bot can tell (Product.vue arenaReqtMet sets
+    // requirement.met from its buy check). Never look it up as a gadget name.
+    if (item === 'arena challenge') {
+      return false
+    }
 
     const catalog = Array.isArray(context.products) ? context.products : []
     const prerequisite = catalog.find(candidate => (

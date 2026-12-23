@@ -137,6 +137,16 @@ describe('market catalog filtering', () => {
     )).toEqual([])
   })
 
+  it('an Arena Challenge requirement is met only when the buy check said so, never by gadget name', () => {
+    const belt = { _id: 'belt', type: 'ingame', count: 5, requirements: [{ item: 'Arena Challenge', level: 1, count: 1 }] }
+    // a gadget literally named "Arena Challenge" in the catalog must not satisfy it
+    const products = [{ _id: 'fake', name: 'Arena Challenge', level: 1 }]
+    const gadgetStats = [{ _id: { gadget: 'fake', status: 'consumed' }, count: 9 }]
+    expect(isProductBuyable(belt, { products, gadgetStats })).toBe(false)
+    expect(isProductBuyable({ ...belt, requirements: [{ item: 'Arena Challenge', met: true }] })).toBe(true)
+    expect(isProductBuyable({ ...belt, requirements: [{ item: ' arena challenge ', met: false }] })).toBe(false)
+  })
+
   it('only applies stock availability to inventory-managed products', () => {
     expect(isProductBuyable({ type: 'ingame', count: 0 })).toBe(false)
     expect(isProductBuyable({ type: 'real', count: 0 })).toBe(false)

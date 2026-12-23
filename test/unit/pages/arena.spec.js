@@ -3,7 +3,7 @@ import ArenaPage from '~/pages/arena/index.vue'
 // Follows the repo convention: exercise methods / lifecycle hooks against a
 // mocked `this` context rather than a full mount.
 describe('pages/arena (discovery)', () => {
-  const ch = { id: 'def_weekly_step_league', type: 'league_fixture', state: 'open', title: 'Weekly Step League', window: { start: '2026-08-27T00:00:00Z', end: '2026-09-03T00:00:00Z' } }
+  const ch = { id: 'def_weekly_step_league', type: 'league_fixture', origin_tier: 'official', created_by: 'actifit', state: 'open', title: 'Weekly Step League', window: { start: '2026-08-27T00:00:00Z', end: '2026-09-03T00:00:00Z' } }
 
   describe('presentation methods', () => {
     it('humanize turns a machine enum into a readable label', () => {

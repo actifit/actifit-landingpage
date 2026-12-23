@@ -75,7 +75,7 @@ describe('arenaClock mixin', () => {
 })
 
 describe('official contest prizes', () => {
-  const official = (id, extra = {}) => ({ id: id + '@2026-11-04', parent_id: id, origin_tier: 'official', prize_summary: 'Collect AFIT for every day you reach your goal.', ...extra })
+  const official = (id, extra = {}) => ({ id: id + '@2026-11-04', parent_id: id, origin_tier: 'official', created_by: 'actifit', prize_summary: 'Collect AFIT for every day you reach your goal.', ...extra })
 
   it('Daily Focus shows its 50 AFIT prize and the live step target', () => {
     const c = catalogFor(official('def_daily_focus', { scoring: { metric: 'goal_hit', rule: 'threshold', threshold: 5000 } }))
