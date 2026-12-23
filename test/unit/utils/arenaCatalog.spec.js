@@ -67,7 +67,7 @@ describe('utils/arenaCatalog', () => {
 
   describe('recurrence instances (parent_id)', () => {
     it('resolves catalog copy + art by parent_id for a rolled instance', () => {
-      const rolled = { id: 'def_weekly_step_league@2026-09-11', parent_id: 'def_weekly_step_league', type: 'league_fixture' }
+      const rolled = { id: 'def_weekly_step_league@2026-09-11', parent_id: 'def_weekly_step_league', type: 'league_fixture', origin_tier: 'official', created_by: 'actifit' }
       const c = catalogFor(rolled)
       expect(c.recurrence).toBe('Weekly')
       expect(c.tagline).toMatch(/weekly leaderboard/i)
@@ -142,5 +142,19 @@ describe('featuredEvent', () => {
   it('handles empty or bad input', () => {
     expect(featuredEvent(null, NOW)).toBeNull()
     expect(featuredEvent([null, {}, ch('nowin', null, null)], NOW)).toBeNull()
+  })
+})
+
+describe('catalogFor: parent_id copy is for official challenges only', () => {
+  const { catalogFor } = require('~/utils/arenaCatalog')
+  it('a user challenge naming an official parent_id gets type copy, not the official entry', () => {
+    const official = catalogFor({ id: 'def_weekly_step_league@x', parent_id: 'def_weekly_step_league', type: 'league_fixture', origin_tier: 'official', created_by: 'actifit' })
+    const user = catalogFor({ id: 'ch_eve_1', parent_id: 'def_weekly_step_league', type: 'distance_race', origin_tier: 'friendly', created_by: 'eve' })
+    expect(user.tagline).not.toBe(official.tagline)
+    expect(user.prizes).not.toBe(official.prizes)
+  })
+  it('prototype keys fall back to the default copy', () => {
+    expect(() => catalogFor({ id: '__proto__', parent_id: 'constructor', type: 'toString', origin_tier: 'official', created_by: 'actifit' })).not.toThrow()
+    expect(typeof catalogFor({ id: '__proto__', type: 'toString' }).tagline).toBe('string')
   })
 })

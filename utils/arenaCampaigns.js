@@ -1,4 +1,4 @@
-import { seriesIdOf } from '~/utils/arenaCatalog'
+import { seriesIdOf, isOfficialChallenge, ownEntry } from '~/utils/arenaCatalog'
 
 /**
  * Campaign blocks for Arena challenges that ads and posts send new visitors to.
@@ -22,8 +22,10 @@ const CAMPAIGNS = {
   }
 }
 
+// Official challenges only: a user challenge naming def_hold_strong as its
+// parent_id must not carry the official ad block.
 export function campaignFor (ch) {
-  return CAMPAIGNS[seriesIdOf(ch)] || null
+  return (isOfficialChallenge(ch) && ownEntry(CAMPAIGNS, seriesIdOf(ch))) || null
 }
 
 // "4–31 January" for a window whose end is exclusive (1 Feb 00:00 UTC).

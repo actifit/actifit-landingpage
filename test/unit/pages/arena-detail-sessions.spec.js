@@ -6,7 +6,7 @@ const C = DetailPage.computed
 const M = DetailPage.methods
 const t = (k, p) => k + (p ? JSON.stringify(p) : '')
 const HOLD = {
-  id: 'def_hold_strong', state: 'open', routine_id: 'hold_strong_v1', origin_tier: 'official',
+  id: 'def_hold_strong', state: 'open', routine_id: 'hold_strong_v1', origin_tier: 'official', created_by: 'actifit',
   scoring: { metric: 'routine_sessions', rule: 'threshold', threshold: 10 },
   schedule: { days: ['mon', 'wed', 'fri'], sessions: 12 },
   rewards: { afit: 0, badges: ['hold_strong'] },

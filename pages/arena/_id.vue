@@ -400,7 +400,10 @@
       if (isSeriesChallenge(ch) && (isSeriesLink || isRoundOver(ch))) {
         const rounds = await store.dispatch('fetchArenaSeriesRounds', seriesIdOf(ch))
         const cur = currentRound(rounds)
-        if (cur && cur.id !== ch.id) {
+        // the rounds carry the series owner, so a challenge from anyone else (one
+        // naming the series as its parent_id) keeps its own page
+        const sameOwner = cur && cur.created_by === ch.created_by && cur.origin_tier === ch.origin_tier
+        if (sameOwner && cur.id !== ch.id) {
           if (isSeriesLink && typeof redirect === 'function') {
             redirect(302, '/arena/' + cur.id, (route && route.query) || {})
             return { notFound: false, currentRoundId: null }

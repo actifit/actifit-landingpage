@@ -6,7 +6,8 @@ import { campaignFor, campaignDates } from '~/utils/arenaCampaigns'
 import en from '~/lang/en_US.js'
 
 // The Hold Strong landing: a campaign block for logged-out visitors on the challenge page.
-const HOLD = { id: 'def_hold_strong', parent_id: null, state: 'open', window: { start: '2027-01-04T00:00:00.000Z', end: '2027-02-01T00:00:00.000Z', tz: 'UTC' } }
+const OFFICIAL = { origin_tier: 'official', created_by: 'actifit' }
+const HOLD = { id: 'def_hold_strong', parent_id: null, state: 'open', ...OFFICIAL, window: { start: '2027-01-04T00:00:00.000Z', end: '2027-02-01T00:00:00.000Z', tz: 'UTC' } }
 const SIGNUP = '/signup?promo=hs_meta_jan&redirect=%2Farena%2Fdef_hold_strong'
 
 const make = (props = {}) => mount(ArenaCampaign, {
@@ -18,7 +19,7 @@ const make = (props = {}) => mount(ArenaCampaign, {
 describe('utils/arenaCampaigns', () => {
   it('finds the campaign for the challenge and for any later round of it', () => {
     expect(campaignFor(HOLD).copy).toBe('HS')
-    expect(campaignFor({ id: 'def_hold_strong@2028-01-03', parent_id: 'def_hold_strong' }).copy).toBe('HS')
+    expect(campaignFor({ id: 'def_hold_strong@2028-01-03', parent_id: 'def_hold_strong', ...OFFICIAL }).copy).toBe('HS')
     expect(campaignFor({ id: 'def_daily_focus@2026-12-20' })).toBeNull()
     expect(campaignFor(null)).toBeNull()
   })
@@ -102,5 +103,16 @@ describe('VoteProposalModal: kept off the way in', () => {
     expect(hidden('/arena')).toBe(false)
     expect(hidden('/')).toBe(false)
     expect(hidden('/arena/def_hold_strong', 'alice')).toBe(false)
+  })
+})
+
+describe('campaignFor trusts official challenges only', () => {
+  it('a user challenge naming def_hold_strong gets no campaign block', () => {
+    expect(campaignFor({ id: 'ch_eve_1', parent_id: 'def_hold_strong', origin_tier: 'official', created_by: 'eve' })).toBeNull()
+    expect(campaignFor({ id: 'ch_eve_2', parent_id: 'def_hold_strong', origin_tier: 'community', created_by: 'actifit' })).toBeNull()
+  })
+  it('prototype keys find nothing', () => {
+    expect(campaignFor({ id: '__proto__', ...OFFICIAL })).toBeNull()
+    expect(campaignFor({ id: 'constructor', ...OFFICIAL })).toBeNull()
   })
 })
