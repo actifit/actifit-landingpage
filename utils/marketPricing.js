@@ -30,6 +30,10 @@ function getRates(afitPrice) {
 }
 
 export function getProductPurchaseCurrencies(product) {
+  // a reward-only gadget is never sold, so no currency buys it
+  if (product && product.reward_only === true) {
+    return []
+  }
   const entry = getPriceEntry(product)
   if (!entry) {
     return []

@@ -56,6 +56,7 @@ describe('market catalog filtering', () => {
     expect(eventSaleState(old, now)).toBe('ended')
     expect(eventSaleState({ specialevent: true }, now)).toBe('ended') // no sale_end: not sold
     expect(eventSaleState(skis, Date.parse('2027-03-01T00:00:00Z'))).toBe('ended') // end is exclusive
+    expect(eventSaleState({ ...skis, reward_only: true }, now)).toBe('ended') // reward-only: never on sale
   })
 
   it('puts events on sale first, merges spellings of one event, and keys are DOM-safe', () => {

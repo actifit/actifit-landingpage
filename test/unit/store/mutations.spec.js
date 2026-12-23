@@ -99,6 +99,12 @@ describe('store/mutations', () => {
       expect(state.cartEntries).toEqual([{ _id: 1 }])
     })
 
+    it('addCartEntry refuses a reward-only gadget', () => {
+      const state = { cartEntries: [], purchaseSuccess: false }
+      expect(mutations.addCartEntry(state, { _id: 1, reward_only: true })).toBe(false)
+      expect(state.cartEntries).toEqual([])
+    })
+
     it('addCartEntry keeps one copy of a gadget per cart', () => {
       const state = { cartEntries: [{ _id: 'a' }], purchaseSuccess: false }
       expect(mutations.addCartEntry(state, { _id: 'a' })).toBe(false)

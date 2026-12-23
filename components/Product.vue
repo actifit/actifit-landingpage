@@ -193,7 +193,7 @@
         <div class="card-body product-details-stack" v-if="this.product.type == 'ingame'">
           <div class="card-section product-summary-section">
             <div class="info-grid">
-              <div class="info-tile">
+              <div class="info-tile" v-if="!isRewardOnly">
                 <span class="info-tile-label">{{ $t('Available') }}</span>
                 <span class="info-tile-value">{{ this.product.count }} {{ $t('units') }}</span>
               </div>

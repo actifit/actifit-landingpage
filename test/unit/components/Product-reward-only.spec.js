@@ -52,7 +52,7 @@ describe('Product reward-only gadgets, mounted', () => {
     }),
     propsData: { product: p, pros: [], userrank: 0, gadgetStats: [], afitPrice: 0, realProducts: [], isSaved: false },
     mocks: { $t: (k) => 'T:' + k },
-    stubs: { 'client-only': { template: '<div><slot /></div>' } }
+    stubs: { 'client-only': { template: '<div><slot /></div>' }, notifications: true }
   })
 
   it('shows the reward-only note and line instead of a buy button', () => {
@@ -60,6 +60,8 @@ describe('Product reward-only gadgets, mounted', () => {
     expect(w.find('.reward-only-buy').exists()).toBe(true)
     expect(w.text()).toContain('T:gadget_reward_only_note')
     expect(w.find('.buy-cta').exists()).toBe(false)
+    expect(w.findAll('.purchase-currency-badge').length).toBe(0)
+    expect(w.text()).not.toContain('T:Available')
   })
 
   it('keeps the buy button for an ordinary gadget', () => {
@@ -67,6 +69,8 @@ describe('Product reward-only gadgets, mounted', () => {
     expect(w.find('.reward-only-buy').exists()).toBe(false)
     expect(w.text()).not.toContain('T:gadget_reward_only_note')
     expect(w.find('.buy-cta').exists()).toBe(true)
+    expect(w.findAll('.purchase-currency-badge').length).toBeGreaterThan(0)
+    expect(w.text()).toContain('T:Available')
   })
 
   it('words a boost condition next to the boost, never the raw value', () => {
