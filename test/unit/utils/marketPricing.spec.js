@@ -31,6 +31,7 @@ describe('market pricing', () => {
     expect(getProductPurchaseCurrencies(gadget)).toEqual(['AFIT', 'HIVE'])
     expect(getProductPurchaseCurrencies(ebook)).toEqual(['AFIT'])
     expect(getProductPurchaseCurrencies(splitProduct)).toEqual(['AFIT', 'HIVE'])
+    expect(getProductPurchaseCurrencies({ ...gadget, reward_only: true })).toEqual([]) // never sold
   })
 
   it('converts USD split-payment products like Product.vue', () => {
