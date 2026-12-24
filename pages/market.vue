@@ -248,6 +248,9 @@
 													{{ activeGadgetCount(product) }} {{ $t('Active') }}
 												</span>
 											</span>
+											<span class="sidebar-row-price" v-else-if="product.reward_only === true" :title="$t('gadget_reward_only_note')">
+												<span class="sidebar-row-price-afit">&mdash;</span>
+											</span>
 											<span class="sidebar-row-price" v-else>
 												<template v-if="purchaseCurrencies(product).includes('AFIT') && rowAfitPrice(product) !== null">
 													<span class="sidebar-row-price-afit">{{ numberFormat(rowAfitPrice(product), 2) }}</span>

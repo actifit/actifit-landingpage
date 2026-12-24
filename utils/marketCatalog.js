@@ -12,6 +12,8 @@ export function getGadgetLevelClass(level) {
  * Answers 'on_sale', 'upcoming' or 'ended'.
  */
 export function eventSaleState(product, now = Date.now()) {
+  // a reward-only gadget is never on sale: no "until" tag, no on-sale banner
+  if (product && product.reward_only === true) return 'ended'
   const start = product && product.sale_start ? Date.parse(product.sale_start) : NaN
   const end = product && product.sale_end ? Date.parse(product.sale_end) : NaN
   // an unreadable start is refused by the server ('inactive'), so it is not on sale here either
@@ -71,7 +73,9 @@ export function filterMarketProducts(products, currentFilter, currentStatus, gad
         getGadgetOwnership(gadgetStats, product._id).total <= 0) {
       return false
     }
-    if (currentCurrency && !getProductPurchaseCurrencies(product).includes(currentCurrency)) {
+    // a reward-only gadget has no purchase currency, but its owner still finds their copy
+    if (currentCurrency && !getProductPurchaseCurrencies(product).includes(currentCurrency) &&
+        !(product.reward_only === true && getGadgetOwnership(gadgetStats, product._id).total > 0)) {
       return false
     }
     if (normalizedSearch) {
@@ -137,6 +141,10 @@ export function getProductMarketState(product, context = {}) {
 
 export function isProductBuyable(product, context = {}) {
   if (!product) {
+    return false
+  }
+  // given as a reward (Sleigh Bell, Spotlight Star), never sold
+  if (product.reward_only === true) {
     return false
   }
 
