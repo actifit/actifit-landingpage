@@ -17,6 +17,7 @@
         <div class="d-flex align-items-center flex-grow-1">
           <div class="user-avatar large-avatar"
             :style="safeAvatarStyle">
+             <SnowGlobeFrame :username="displayUser" size="large" />
              <span v-if="editOn && !account_banned" class="avatar-edit-button">
                 <a href="#" class="btn btn-danger" data-toggle="modal"
                   data-target="#profileImageModal" @click="showProfileImageModal">
@@ -577,6 +578,7 @@ import Vue from 'vue'
 import MeasureChartModal from '~/components/MeasureChartModal'
 import ActivityChartModal from '~/components/ActivityChartModal'
 import ProfileImageModal from '~/components/ProfileImageModal'
+import SnowGlobeFrame from '~/components/SnowGlobeFrame.vue'
 import badActors from '~/utils/BadActorList';
 import { AFIT_TIPS_AVAILABLE, validateAfitTip, requestAfitTip, sessionActionErrorText } from '~/utils/sessionActions'
 import { BadgePlugin } from 'bootstrap-vue'
@@ -760,6 +762,7 @@ export default {
   },
   components: {
     BadgeFamilies,
+    SnowGlobeFrame,
     NavbarBrand,
     Footer,
     MeasureChartModal,
@@ -2337,6 +2340,7 @@ html.dark-mode .profile-action-btn {
   position: absolute;
   bottom: 5px;
   right: 5px;
+  z-index: 2; /* above the Snow Globe frame */
   background-color: rgba(0, 0, 0, 0.5);
   border-radius: 50%;
   display: flex;
