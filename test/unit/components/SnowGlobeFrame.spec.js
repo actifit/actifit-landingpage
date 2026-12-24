@@ -53,10 +53,15 @@ describe('components/SnowGlobeFrame', () => {
     await flush()
     expect(w.find('.snow-globe-frame').exists()).toBe(false)
   })
-  it('the small size has no badge', async () => {
-    const w = make('owner', 'small')
+  it.each(['small', 'medium'])('the %s size (inside a link or heading) is decoration only', async (size) => {
+    const w = make('owner', size)
     await flush()
-    expect(w.find('.snow-globe-frame--small').exists()).toBe(true)
+    const frame = w.find('.snow-globe-frame--' + size)
+    expect(frame.exists()).toBe(true)
+    expect(frame.attributes('aria-hidden')).toBe('true')
+    expect(frame.attributes('role')).toBeUndefined()
+    expect(frame.attributes('aria-label')).toBeUndefined()
+    expect(frame.attributes('title')).toBeUndefined()
     expect(w.find('.snow-globe-badge').exists()).toBe(false)
   })
   it('many avatars of one user send one request', async () => {
@@ -70,6 +75,37 @@ describe('components/SnowGlobeFrame', () => {
     expect(w.find('.snow-globe-frame').exists()).toBe(true)
     await w.setProps({ username: 'nobody' })
     await flush()
+    expect(w.find('.snow-globe-frame').exists()).toBe(false)
+  })
+})
+
+describe('components/SnowGlobeFrame username races', () => {
+  // a fetch whose answers are released by hand, per user
+  let pending
+  beforeEach(() => {
+    pending = {}
+    global.fetch = jest.fn((url) => new Promise(resolve => {
+      const user = url.split('/').pop()
+      pending[user] = () => resolve({ ok: true, json: async () => answers[user] || [] })
+    }))
+  })
+  it('a late answer for the old user never draws on the new one', async () => {
+    const w = make('owner')
+    await flush()
+    await w.setProps({ username: 'nobody' })
+    pending.nobody()
+    await flush()
+    pending.owner()
+    await flush()
+    expect(w.find('.snow-globe-frame').exists()).toBe(false)
+  })
+  it('the old frame goes as soon as the user changes, before the new answer', async () => {
+    const w = make('owner')
+    await flush()
+    pending.owner()
+    await flush()
+    expect(w.find('.snow-globe-frame').exists()).toBe(true)
+    await w.setProps({ username: 'nobody' })
     expect(w.find('.snow-globe-frame').exists()).toBe(false)
   })
 })

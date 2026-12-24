@@ -28,19 +28,56 @@ describe('utils/cosmetics fetchActiveCosmetics', () => {
     const throwsSync = jest.fn(() => { throw new Error('sync') })
     await expect(fetchActiveCosmetics('d', { baseUrl: BASE, fetchImpl: throwsSync })).resolves.toEqual([])
   })
-  it('asks once per user per page load, also for failures and other spellings', async () => {
+  it('asks once per user while an answer is fresh, also for other spellings', async () => {
     const fetchImpl = ok([])
     await Promise.all([
       fetchActiveCosmetics('bob', { baseUrl: BASE, fetchImpl }),
       fetchActiveCosmetics('Bob', { baseUrl: BASE, fetchImpl }),
       fetchActiveCosmetics('@bob', { baseUrl: BASE, fetchImpl })
     ])
-    await fetchActiveCosmetics('bob', { baseUrl: BASE, fetchImpl })
+    await fetchActiveCosmetics('@@bob', { baseUrl: BASE, fetchImpl })
     expect(fetchImpl).toHaveBeenCalledTimes(1)
+  })
+  it('shares one request while it is in flight, even when it then fails', async () => {
     const boom = jest.fn(async () => { throw new Error('offline') })
-    await fetchActiveCosmetics('carol', { baseUrl: BASE, fetchImpl: boom })
-    await fetchActiveCosmetics('carol', { baseUrl: BASE, fetchImpl: boom })
+    await Promise.all([
+      fetchActiveCosmetics('carol', { baseUrl: BASE, fetchImpl: boom }),
+      fetchActiveCosmetics('carol', { baseUrl: BASE, fetchImpl: boom })
+    ])
     expect(boom).toHaveBeenCalledTimes(1)
+  })
+  it('drops a failure at once, so the next call asks again', async () => {
+    const list = [{ id: 'snow_globe', kind: 'frame', until: future() }]
+    const boom = jest.fn(async () => { throw new Error('offline') })
+    await expect(fetchActiveCosmetics('dan', { baseUrl: BASE, fetchImpl: boom })).resolves.toEqual([])
+    const http500 = jest.fn(async () => ({ ok: false, status: 500, json: async () => list }))
+    await expect(fetchActiveCosmetics('dan', { baseUrl: BASE, fetchImpl: http500 })).resolves.toEqual([])
+    const notArray = ok({ error: 'x' })
+    await expect(fetchActiveCosmetics('dan', { baseUrl: BASE, fetchImpl: notArray })).resolves.toEqual([])
+    const good = ok(list)
+    await expect(fetchActiveCosmetics('dan', { baseUrl: BASE, fetchImpl: good })).resolves.toEqual(list)
+    expect([boom, http500, notArray, good].map(f => f.mock.calls.length)).toEqual([1, 1, 1, 1])
+  })
+  it('ignores the body of a non-2xx answer', async () => {
+    const list = [{ id: 'snow_globe', kind: 'frame', until: future() }]
+    const http503 = jest.fn(async () => ({ ok: false, status: 503, json: async () => list }))
+    await expect(fetchActiveCosmetics('erin', { baseUrl: BASE, fetchImpl: http503 })).resolves.toEqual([])
+  })
+  it('asks again once a good answer is 5 minutes old', async () => {
+    const t0 = Date.now()
+    const spy = jest.spyOn(Date, 'now').mockReturnValue(t0)
+    try {
+      const fetchImpl = ok([])
+      await fetchActiveCosmetics('fay', { baseUrl: BASE, fetchImpl })
+      spy.mockReturnValue(t0 + 5 * 60 * 1000 - 1)
+      await fetchActiveCosmetics('fay', { baseUrl: BASE, fetchImpl })
+      expect(fetchImpl).toHaveBeenCalledTimes(1)
+      spy.mockReturnValue(t0 + 5 * 60 * 1000)
+      await fetchActiveCosmetics('fay', { baseUrl: BASE, fetchImpl })
+      expect(fetchImpl).toHaveBeenCalledTimes(2)
+    } finally {
+      spy.mockRestore()
+    }
   })
   it('asks nothing for an empty or missing name, and encodes the name', async () => {
     const fetchImpl = ok([])
@@ -59,6 +96,9 @@ describe('utils/cosmetics hasActiveFrame', () => {
     expect(hasActiveFrame([{ id: 'snow_globe', kind: 'frame', until: past() }])).toBe(false)
     expect(hasActiveFrame([{ id: 'snow_globe', kind: 'frame' }])).toBe(false)
     expect(hasActiveFrame([{ id: 'snow_globe', kind: 'frame', until: 'not a date' }])).toBe(false)
+    // only an ISO string counts: numbers and arrays are not coerced into dates
+    expect(hasActiveFrame([{ id: 'snow_globe', kind: 'frame', until: 99999 }])).toBe(false)
+    expect(hasActiveFrame([{ id: 'snow_globe', kind: 'frame', until: [future()] }])).toBe(false)
     expect(hasActiveFrame([{ id: 'snow_globe', kind: 'badge', until: future() }])).toBe(false)
     expect(hasActiveFrame([{ id: 'reindeer', kind: 'frame', until: future() }])).toBe(false)
     expect(hasActiveFrame([null, 'x', { id: 'snow_globe', kind: 'frame', until: future() }])).toBe(true)

@@ -1,6 +1,6 @@
 <template>
   <span v-if="active" class="snow-globe-frame" :class="'snow-globe-frame--' + size"
-    role="img" :aria-label="label" :title="label">
+    v-bind="a11y">
     <span class="snow-globe-flake snow-globe-flake--a" aria-hidden="true">&#10052;</span>
     <span v-if="size !== 'small'" class="snow-globe-flake snow-globe-flake--b" aria-hidden="true">&#10052;</span>
     <span v-if="size === 'large'" class="snow-globe-badge" aria-hidden="true">&#10052;</span>
@@ -32,6 +32,14 @@ export default {
   computed: {
     label () {
       return this.$t('snow_globe_frame_label')
+    },
+    // Only the profile frame (large) is named. The medium and small ones sit inside the
+    // author link or heading, where a name would be read as part of it and a title
+    // tooltip would cover the hover card, so there they are decoration only.
+    a11y () {
+      return this.size === 'large'
+        ? { role: 'img', 'aria-label': this.label, title: this.label }
+        : { 'aria-hidden': 'true' }
     }
   },
   watch: {
