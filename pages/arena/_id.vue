@@ -486,9 +486,11 @@
       holdStrong () {
         return isHoldStrong(this.ch)
       },
-      // the campaign block is the way in for newcomers: logged out, challenge still open
+      // the campaign block is the way in for newcomers: logged out, challenge still open.
+      // Not under the Hold Strong hero, which already has the title and the free signup
+      // (and sends the same arena_campaign_cta event, so the funnel is unchanged)
       showCampaign () {
-        return !!(this.campaign && !this.isLoggedIn && this.joinable)
+        return !!(this.campaign && !this.isLoggedIn && this.joinable && !this.holdStrong)
       },
       // the id an invite links to: the series for a recurring challenge, so the link
       // still works after this round ends (a bare series id opens its current round
