@@ -1737,4 +1737,5 @@ module.exports = {
   gadget_max_active: "У тебе вже максимум активних гаджетів. Зачекай, поки один закінчиться.",
   gift_shared: "_FRIEND_ теж отримав свою копію.",
   snow_globe_frame_label: "Рамка «Сніжна куля» (свята 2026)",
+  cart_remove_blocked: "Прибрати ці товари з кошика",
 }

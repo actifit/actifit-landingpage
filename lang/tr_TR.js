@@ -1737,4 +1737,5 @@ module.exports = {
   gadget_max_active: "Aynı anda aktif olabilecek en fazla gadget'a sahipsin. Birinin bitmesini bekle.",
   gift_shared: "_FRIEND_ de kendi kopyasını aldı.",
   snow_globe_frame_label: "Kar Küresi çerçevesi (tatil 2026)",
+  cart_remove_blocked: "Bu ürünleri sepetten çıkar",
 }

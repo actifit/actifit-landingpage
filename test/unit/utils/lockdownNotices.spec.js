@@ -290,7 +290,16 @@ describe('market: the cart checks every gadget before any HIVE is sent', () => {
   ])('refuses (HIVE is paid up front) when %s', async (_, impl) => {
     global.fetch = jest.fn(impl)
     const c = ctx([skis])
-    expect(await CartModal.methods.cartBuyCheck.call(c)).toBe(false)
+    expect(await CartModal.methods.cartBuyCheck.call(c, true)).toBe(false)
     expect(c.errorProceed).toBe('Skis &lt;b&gt;: gadget_buy_check_failed')
+    // nothing to take out of the cart: the check could not run, the item may be fine
+    expect(c.blockedItems).toEqual([])
+  })
+
+  it('an AFIT cart (not strict) goes on when the check cannot run: the server checks before any AFIT is taken', async () => {
+    global.fetch = jest.fn(async () => { throw new Error('offline') })
+    const c = ctx([skis])
+    expect(await CartModal.methods.cartBuyCheck.call(c, false)).toBe(true)
+    expect(c.errorProceed).toBe('')
   })
 })

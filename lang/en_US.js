@@ -1756,5 +1756,6 @@ recent_post:'Recent Posts',
   gadget_max_active: "You already have the most gadgets active at once. Wait for one to finish.",
   gift_shared: "_FRIEND_ got their own copy too.",
   snow_globe_frame_label: "Snow Globe frame (holiday 2026)",
+  cart_remove_blocked: "Remove these items from the cart",
 }
 

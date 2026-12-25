@@ -1740,4 +1740,5 @@ module.exports = {
   gadget_max_active: "आपके पास एक साथ अधिकतम सक्रिय गैजेट हैं। किसी एक के खत्म होने तक प्रतीक्षा करें।",
   gift_shared: "_FRIEND_ को भी अपनी कॉपी मिल गई।",
   snow_globe_frame_label: "स्नो ग्लोब फ़्रेम (हॉलिडे 2026)",
+  cart_remove_blocked: "इन आइटम को कार्ट से हटाएँ",
 }

@@ -2972,7 +2972,7 @@ export default {
         let res = await fetch(url);
         let outcome = await res.json();
         if (this.$confirmFailed(outcome)) {
-          this.errorProceed = gadgetBuyErrorText(outcome, (k) => this.$t(k), (o) => this.$gateMessage(o));
+          this.errorProceed = gadgetBuyErrorText(outcome, (k) => this.$t(k), (o) => this.$gateMessage(o), [this.product]);
           console.error(outcome);
         } else { //update user token count
           this.$store.dispatch('fetchUserTokens') //update product status

@@ -1738,4 +1738,5 @@ module.exports = {
   gadget_max_active: "同時に有効にできるガジェットの上限に達しています。どれかが終わるまでお待ちください。",
   gift_shared: "_FRIEND_ にもコピーが届きました。",
   snow_globe_frame_label: "スノードーム フレーム(ホリデー 2026)",
+  cart_remove_blocked: "これらのアイテムをカートから削除",
 }
