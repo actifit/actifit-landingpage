@@ -216,6 +216,8 @@
                 <div class="alert alert-danger py-2" v-if="captcha_invalid">{{ captcha_invalid }}</div>
                 <div class="alert alert-danger py-2" v-if="error_proceeding">{{ error_msg }}</div>
 
+                <p class="signup-muted small mb-2" v-if="!ageRestricted">{{ $t('signup_age_notice') }}</p>
+
                 <!-- refused as under 18: nothing to retry -->
                 <div class="text-center" v-if="!ageRestricted">
                   <button v-on:click="getQuote" :disabled="quoting" class="btn btn-brand btn-lg w-100" v-if="!promo_code_chkbx && !quote">
