@@ -1750,5 +1750,6 @@ module.exports = {
   gadget_already_active: "هذه الأداة نشطة بالفعل.",
   gadget_max_active: "لديك الحد الأقصى من الأدوات النشطة في وقت واحد. انتظر حتى تنتهي إحداها.",
   gift_shared: "حصل _FRIEND_ أيضًا على نسخته الخاصة.",
+  snow_globe_frame_label: "إطار كرة الثلج (عطلة 2026)",
 }
 

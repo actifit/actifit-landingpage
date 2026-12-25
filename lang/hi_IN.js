@@ -1753,4 +1753,5 @@ module.exports = {
   gadget_already_active: "यह गैजेट पहले से सक्रिय है।",
   gadget_max_active: "आपके पास एक साथ अधिकतम सक्रिय गैजेट हैं। किसी एक के खत्म होने तक प्रतीक्षा करें।",
   gift_shared: "_FRIEND_ को भी अपनी कॉपी मिल गई।",
+  snow_globe_frame_label: "स्नो ग्लोब फ़्रेम (हॉलिडे 2026)",
 }

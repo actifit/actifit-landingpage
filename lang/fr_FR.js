@@ -1753,4 +1753,5 @@ module.exports = {
   gadget_already_active: "Ce gadget est déjà actif.",
   gadget_max_active: "Tu as déjà le nombre maximal de gadgets actifs. Attends qu'un gadget se termine.",
   gift_shared: "_FRIEND_ a aussi reçu sa propre copie.",
+  snow_globe_frame_label: "Cadre Boule à neige (fêtes 2026)",
 }

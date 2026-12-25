@@ -1752,4 +1752,5 @@ module.exports = {
   gadget_already_active: "Ten gadżet jest już aktywny.",
   gadget_max_active: "Masz już maksymalną liczbę aktywnych gadżetów. Poczekaj, aż któryś się skończy.",
   gift_shared: "_FRIEND_ też dostał własną kopię.",
+  snow_globe_frame_label: "Ramka Śnieżna kula (święta 2026)",
 }

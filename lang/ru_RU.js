@@ -1750,4 +1750,5 @@ module.exports = {
   gadget_already_active: "Этот гаджет уже активен.",
   gadget_max_active: "У тебя уже максимум активных гаджетов. Подожди, пока один закончится.",
   gift_shared: "_FRIEND_ тоже получил свою копию.",
+  snow_globe_frame_label: "Рамка «Снежный шар» (праздники 2026)",
 }

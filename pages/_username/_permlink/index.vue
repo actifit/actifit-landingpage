@@ -28,7 +28,7 @@
                 <h1>{{ report.title }}</h1>
                 <div class="main-user-info pl-4" ref="reportTarget">
                   <h5 class="text-brand">
-                    <UserHoverCard :username="report.author" />
+                    <UserHoverCard :username="report.author" show-cosmetics />
                   </h5>
                   <a :href="buildLink" class="p-1"><span class="date-head spec-btns" :title="date">{{ $getTimeDifference(report.created) }}</span> <i class="fas fa-link spec-btns"></i></a>
                   <i :title="$t('copy_link')" class="fas fa-copy spec-btns" v-on:click="copyContent"></i>
