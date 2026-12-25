@@ -216,7 +216,8 @@
                 <div class="alert alert-danger py-2" v-if="captcha_invalid">{{ captcha_invalid }}</div>
                 <div class="alert alert-danger py-2" v-if="error_proceeding">{{ error_msg }}</div>
 
-                <div class="text-center">
+                <!-- refused as under 18: nothing to retry -->
+                <div class="text-center" v-if="!ageRestricted">
                   <button v-on:click="getQuote" :disabled="quoting" class="btn btn-brand btn-lg w-100" v-if="!promo_code_chkbx && !quote">
                     {{ $t('swk_continue') }}
                   </button>
@@ -390,6 +391,7 @@ import { VueReCaptcha } from 'vue-recaptcha-v3'
 import { mapGetters } from 'vuex'
 import Vue from 'vue'
 import { SIGNUP_AVAILABLE } from '~/utils/sessionActions'
+import { AGE_RESTRICTED } from '~/utils/ageRestriction'
 import { arenaReturnPath, rememberedReferrer, forgetReferrer, cleanPromo } from '~/utils/arenaInvite'
 import { Signature, hash } from '@hiveio/hive-js/lib/auth/ecc'
 import signedChallengeLogin from '~/mixins/signedChallengeLogin'
@@ -456,6 +458,8 @@ export default {
       privateMemoKey: '',
       error_proceeding: '',
       error_msg: '',
+      //the API refused this signup as under 18 (utils/ageRestriction.js): the form stops here
+      ageRestricted: false,
       //reCAPTCHA could not load (blocked by the browser, an extension or the network)
       recaptchaUnavailable: false,
       email: '',
@@ -695,7 +699,9 @@ export default {
         rate_limited: 'swk_rate_limited',
         payment_insufficient: 'swk_underpaid',
         payment_pending: 'swk_not_seen_yet',
+        [AGE_RESTRICTED]: 'age_restricted_notice',
       }[reason] || 'swk_try_again';
+      if (reason === AGE_RESTRICTED) this.ageRestricted = true;
       this.error_proceeding = true;
       this.error_msg = this.$t(msg);
       return false;
@@ -807,7 +813,7 @@ export default {
       //a promo signup that fails for good paid nothing: unlock the form so the user can change it
       //a free signup that stops here (refused, or a limit an hour or a day away) paid nothing either
       if (out.reason === 'promo_invalid' || this.promo_code_chkbx) { this.quote = null; this.paymentSent = false; }
-      else if (!out.retryable) this.resultReturned = true;
+      else if (!out.retryable && !this.ageRestricted) this.resultReturned = true;
     },
     //A new reCAPTCHA v3 token for the server to check, or '' (the server then refuses a promo signup).
     async freshCaptchaToken() {

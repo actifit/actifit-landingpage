@@ -1736,4 +1736,5 @@ module.exports = {
   gadget_already_active: "Этот гаджет уже активен.",
   gadget_max_active: "У тебя уже максимум активных гаджетов. Подожди, пока один закончится.",
   gift_shared: "_FRIEND_ тоже получил свою копию.",
+  age_restricted_notice: "Actifit предназначен для пользователей от 18 лет.",
 }

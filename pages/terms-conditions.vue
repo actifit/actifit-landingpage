@@ -24,7 +24,7 @@ Any new features or tools which are added to the current Service shall also be s
 
 <h4>SECTION 1 - ONLINE ACTIFIT TERMS</h4>
 
-By agreeing to these Terms of Service, you represent that you are at least the age of majority in your state or province of residence, or that you are the age of majority in your state or province of residence and you have given us your consent to allow any of your minor dependents to use this site.
+You must be 18 years of age or older to create or use an Actifit account. By agreeing to these Terms of Service, you confirm that you are at least 18 years old. Accounts found to belong to someone under 18 are blocked.
 
 You may not use our products for any illegal or unauthorized purpose nor may you, in the use of the Service, violate any laws in your jurisdiction (including but not limited to copyright laws).
 

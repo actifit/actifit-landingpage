@@ -1737,4 +1737,5 @@ module.exports = {
   gadget_already_active: "此道具已处于激活状态。",
   gadget_max_active: "你同时激活的道具已达上限，请等待其中一个结束。",
   gift_shared: "_FRIEND_ 也获得了自己的副本。",
+  age_restricted_notice: "Actifit 仅面向 18 岁及以上的用户。",
 }

@@ -32,6 +32,7 @@
  * keep_loggedin_val, and $t.
  */
 import hive from '@hiveio/hive-js'
+import { AGE_RESTRICTED } from '~/utils/ageRestriction'
 
 const REQUEST_TIMEOUT_MS = 20000
 // One quiet retry of /loginChallenge after a dropped connection or a 5xx: each try gets
@@ -168,6 +169,11 @@ export default {
         return null
       }
       const json = await res.json().catch(() => null)
+      // an account the API refuses as under 18 (plugins/age-restriction.js signs it out)
+      if (res.status === 403 && json && json.error === AGE_RESTRICTED) {
+        this.failLogin(this.$t('age_restricted_notice'))
+        return null
+      }
       if (!res.ok || !json || !json.success || !json.nonce || !json.message) {
         this.failLogin(this.$t('login_error'))
         return null
@@ -268,9 +274,9 @@ export default {
       if (res.status === 403) {
         const body = await res.json().catch(() => ({}))
         const msg = (body && typeof body.message === 'string') ? body.message : ''
-        this.failLogin(/^Login request expired/i.test(msg)
-          ? this.$t('login_request_expired')
-          : this.$t('login_error'))
+        if (body && body.error === AGE_RESTRICTED) this.failLogin(this.$t('age_restricted_notice'))
+        else if (/^Login request expired/i.test(msg)) this.failLogin(this.$t('login_request_expired'))
+        else this.failLogin(this.$t('login_error'))
         return null
       }
 

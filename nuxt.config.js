@@ -401,7 +401,9 @@ module.exports = {
     { src: '~/plugins/posting-key-restore.js', mode: 'client' },
     { src: '~/plugins/dark-mode.js' },
     { src: '~/plugins/commonCardMixin.js', mode: 'client' },
-    { src: '~/plugins/phishing-accounts.js', mode: 'client' }
+    { src: '~/plugins/phishing-accounts.js', mode: 'client' },
+    // signs out an account the API refuses as under 18 (utils/ageRestriction.js)
+    { src: '~/plugins/age-restriction.js', mode: 'client' }
   ],
 
   /*

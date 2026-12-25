@@ -1736,4 +1736,5 @@ module.exports = {
   gadget_already_active: "Bu gadget zaten aktif.",
   gadget_max_active: "Aynı anda aktif olabilecek en fazla gadget'a sahipsin. Birinin bitmesini bekle.",
   gift_shared: "_FRIEND_ de kendi kopyasını aldı.",
+  age_restricted_notice: "Actifit 18 yaş ve üzeri kullanıcılar içindir.",
 }
