@@ -1756,6 +1756,5 @@ recent_post:'Recent Posts',
   gadget_max_active: "You already have the most gadgets active at once. Wait for one to finish.",
   gift_shared: "_FRIEND_ got their own copy too.",
   age_restricted_notice: "Actifit is for users 18 and over.",
-  signup_age_notice: "Actifit is for users 18 and over. By signing up you confirm you are 18 or older.",
 }
 

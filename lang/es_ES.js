@@ -1739,5 +1739,4 @@ module.exports = {
   gadget_max_active: "Ya tienes el máximo de gadgets activos a la vez. Espera a que termine uno.",
   gift_shared: "_FRIEND_ también recibió su propia copia.",
   age_restricted_notice: "Actifit es para usuarios de 18 años o más.",
-  signup_age_notice: "Actifit es para usuarios de 18 años o más. Al registrarte confirmas que tienes 18 años o más.",
 }

@@ -1738,5 +1738,4 @@ module.exports = {
   gadget_max_active: "同時に有効にできるガジェットの上限に達しています。どれかが終わるまでお待ちください。",
   gift_shared: "_FRIEND_ にもコピーが届きました。",
   age_restricted_notice: "Actifit は18歳以上の方を対象としています。",
-  signup_age_notice: "Actifit は18歳以上の方を対象としています。登録することで、18歳以上であることを確認したものとみなされます。",
 }

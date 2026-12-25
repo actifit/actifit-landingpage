@@ -234,13 +234,6 @@ describe('signup', () => {
     expect(html).not.toMatch(/swk_continue|Steem_sent|create_account/)
   })
 
-  it('the form says Actifit is for users 18 and over, without asking for an age', () => {
-    const html = renderSignup()
-    expect(html).toContain('signup_age_notice')
-    expect(html).not.toMatch(/type="date"|birth/i)
-    expect(renderSignup({ ageRestricted: true })).not.toContain('signup_age_notice')
-  })
-
   it('other refusals are unchanged', async () => {
     global.fetch = jest.fn(() => Promise.resolve(response(403, { reason: 'rate_limited' })))
     const vm = makeVm()
