@@ -1738,4 +1738,5 @@ module.exports = {
   gift_shared: "_FRIEND_ de kendi kopyasını aldı.",
   snow_globe_frame_label: "Kar Küresi çerçevesi (tatil 2026)",
   cart_remove_blocked: "Bu ürünleri sepetten çıkar",
+  cart_changed_try_again: "Sepetin kontrol edilirken değişti. Lütfen tekrar dene.",
 }

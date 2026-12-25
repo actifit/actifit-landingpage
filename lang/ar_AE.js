@@ -1738,5 +1738,6 @@ module.exports = {
   gift_shared: "حصل _FRIEND_ أيضًا على نسخته الخاصة.",
   snow_globe_frame_label: "إطار كرة الثلج (عطلة 2026)",
   cart_remove_blocked: "إزالة هذه العناصر من السلة",
+  cart_changed_try_again: "تغيّرت سلتك أثناء التحقق منها. يرجى المحاولة مرة أخرى.",
 }
 

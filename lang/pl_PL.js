@@ -1740,4 +1740,5 @@ module.exports = {
   gift_shared: "_FRIEND_ też dostał własną kopię.",
   snow_globe_frame_label: "Ramka Śnieżna kula (święta 2026)",
   cart_remove_blocked: "Usuń te przedmioty z koszyka",
+  cart_changed_try_again: "Twój koszyk zmienił się podczas sprawdzania. Spróbuj ponownie.",
 }

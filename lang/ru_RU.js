@@ -1738,4 +1738,5 @@ module.exports = {
   gift_shared: "_FRIEND_ тоже получил свою копию.",
   snow_globe_frame_label: "Рамка «Снежный шар» (праздники 2026)",
   cart_remove_blocked: "Убрать эти товары из корзины",
+  cart_changed_try_again: "Корзина изменилась во время проверки. Попробуй ещё раз.",
 }

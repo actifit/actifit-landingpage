@@ -1740,4 +1740,5 @@ module.exports = {
   gift_shared: "_FRIEND_ también recibió su propia copia.",
   snow_globe_frame_label: "Marco Bola de nieve (fiestas 2026)",
   cart_remove_blocked: "Quitar estos artículos del carrito",
+  cart_changed_try_again: "Tu carrito cambió mientras se comprobaba. Inténtalo de nuevo.",
 }

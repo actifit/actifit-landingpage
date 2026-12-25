@@ -1740,4 +1740,5 @@ module.exports = {
   gift_shared: "Anche _FRIEND_ ha ricevuto la sua copia.",
   snow_globe_frame_label: "Cornice Palla di neve (festività 2026)",
   cart_remove_blocked: "Rimuovi questi articoli dal carrello",
+  cart_changed_try_again: "Il tuo carrello è cambiato durante il controllo. Riprova.",
 }
