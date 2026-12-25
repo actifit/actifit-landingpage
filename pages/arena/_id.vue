@@ -13,8 +13,10 @@
       </div>
 
       <div v-else class="arena-detail">
+        <!-- Hold Strong: photo hero and the four holds, in place of the generic hero -->
+        <ArenaHoldStrong v-if="holdStrong" :ch="ch" :routine="routine" :is-logged-in="isLoggedIn" :joined="joined" :joinable="joinable" :acting="acting" :join-label="joinLabel" :signup-path="signupPath" :promo-code="promoCode" @join="joinChallenge" @login="openLogin" @start="openPlayer(0)" @level="setLevel" @open="openMove" />
         <!-- Hero -->
-        <div class="arena-hero">
+        <div v-else class="arena-hero">
           <img :src="artUrl(ch)" :alt="ch.title || humanize(ch.type)" class="arena-hero__img" />
           <div class="arena-hero__overlay">
             <div class="arena-hero__badges">
@@ -343,6 +345,8 @@
   import ArenaInvite from '~/components/ArenaInvite'
   import ArenaCampaign from '~/components/ArenaCampaign'
   import { campaignFor } from '~/utils/arenaCampaigns'
+  import ArenaHoldStrong from '~/components/ArenaHoldStrong'
+  import { isHoldStrong } from '~/utils/arenaHoldStrong'
   import { cleanReferrer, cleanPromo, inviteSignupPath, buildInviteUrl, rememberReferrer } from '~/utils/arenaInvite'
 
   export default {
@@ -369,7 +373,8 @@
       ArenaCheckinShare,
       ArenaSpotlightShare,
       ArenaInvite,
-      ArenaCampaign
+      ArenaCampaign,
+      ArenaHoldStrong
     },
     // Fetch server-side so head() emits per-challenge title/description/og:image
     // for crawlers and social shares, and so navigating between challenges always
@@ -477,6 +482,9 @@
       },
       campaign () {
         return campaignFor(this.ch)
+      },
+      holdStrong () {
+        return isHoldStrong(this.ch)
       },
       // the campaign block is the way in for newcomers: logged out, challenge still open
       showCampaign () {
@@ -825,6 +833,11 @@
         if (!this.routine) return // a served routine still loading (or failed)
         this.playerStart = i || 0
         this.playerOpen = true
+      },
+      // a Hold Strong card: the guided player at that move
+      openMove (key) {
+        const i = this.routine ? this.routine.moves.findIndex(m => m.key === key) : -1
+        if (i >= 0) this.openPlayer(i)
       },
       finishPlayer () {
         this.playerOpen = false
