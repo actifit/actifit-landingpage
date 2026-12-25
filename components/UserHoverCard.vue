@@ -43,8 +43,9 @@
          target="_blank" rel="noopener noreferrer"
          @mouseenter="handleMouseEnter"
          @mouseleave="handleMouseLeave">
-        <div class="user-avatar mr-1"
+        <div class="user-avatar mr-1" :class="{ 'cosmetic-host': showCosmetics }"
              :style="'background-image: url('+profImgUrl+'/u/' + username + '/avatar);'">
+          <SnowGlobeFrame v-if="showCosmetics" :username="username" size="small" />
         </div>
         <span class="user-info">
           <small class="d-inline-block align-top">@{{ username }}</small>
@@ -154,9 +155,11 @@
 <script>
 import hive from '@hiveio/hive-js'
 import { fetchJsonShared } from '~/utils/sharedFetch'
+import SnowGlobeFrame from '~/components/SnowGlobeFrame.vue'
 
 export default {
   name: 'UserHoverCard',
+  components: { SnowGlobeFrame },
 
   props: {
     username: {
@@ -169,6 +172,12 @@ export default {
       validator: function(value) {
         return ['full', 'avatar-only', 'no-rank', 'username-only'].indexOf(value) !== -1
       }
+    },
+    // Show holiday cosmetics (the Snow Globe frame) on the avatar. Off by default so
+    // feeds and lists do not ask the API once per card; only the post header turns it on.
+    showCosmetics: {
+      type: Boolean,
+      default: false
     }
   },
 
@@ -542,6 +551,9 @@ export default {
   border-radius: 50%
   display: inline-block
   vertical-align: middle
+
+.cosmetic-host
+  position: relative
 
 .user-avatar-small
   width: 24px
