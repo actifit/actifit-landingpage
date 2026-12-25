@@ -1737,4 +1737,5 @@ module.exports = {
   gadget_max_active: "Aynı anda aktif olabilecek en fazla gadget'a sahipsin. Birinin bitmesini bekle.",
   gift_shared: "_FRIEND_ de kendi kopyasını aldı.",
   age_restricted_notice: "Actifit 18 yaş ve üzeri kullanıcılar içindir.",
+  age_restricted_support: "Yanlışlıkla mı engellendiniz ya da ödemeyi zaten yaptınız mı? Bize <a href='mailto:info@actifit.io'>info@actifit.io</a> adresinden, <a href='https://discord.gg/aHtcA6r' target='_blank' rel='noopener'>Discord</a> veya <a href='https://t.me/actifit' target='_blank' rel='noopener'>Telegram</a> üzerinden ulaşın.",
 }

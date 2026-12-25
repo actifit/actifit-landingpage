@@ -169,11 +169,6 @@ export default {
         return null
       }
       const json = await res.json().catch(() => null)
-      // an account the API refuses as under 18 (plugins/age-restriction.js signs it out)
-      if (res.status === 403 && json && json.error === AGE_RESTRICTED) {
-        this.failLogin(this.$t('age_restricted_notice'))
-        return null
-      }
       if (!res.ok || !json || !json.success || !json.nonce || !json.message) {
         this.failLogin(this.$t('login_error'))
         return null

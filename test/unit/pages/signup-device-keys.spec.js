@@ -382,7 +382,7 @@ describe('review round 1 fixes', () => {
 
   test('after the account exists, the payment details and the paid button are gone', () => {
     const src = fs.readFileSync(path.join(ROOT, 'pages/signup.vue'), 'utf8')
-    expect(src).toContain('<div v-if="quote && quote.amount && !accountCreated">')
+    expect(src).toContain('<div v-if="quote && quote.amount && !accountCreated && !ageRestricted">')
     expect(src).toMatch(/v-else-if="!promo_code_chkbx && !accountCreated"/)
   })
 

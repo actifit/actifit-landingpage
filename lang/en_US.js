@@ -1756,5 +1756,6 @@ recent_post:'Recent Posts',
   gadget_max_active: "You already have the most gadgets active at once. Wait for one to finish.",
   gift_shared: "_FRIEND_ got their own copy too.",
   age_restricted_notice: "Actifit is for users 18 and over.",
+  age_restricted_support: "Blocked by mistake, or already paid? Contact us at <a href='mailto:info@actifit.io'>info@actifit.io</a>, on <a href='https://discord.gg/aHtcA6r' target='_blank' rel='noopener'>Discord</a> or on <a href='https://t.me/actifit' target='_blank' rel='noopener'>Telegram</a>.",
 }
 

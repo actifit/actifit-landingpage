@@ -50,62 +50,80 @@ it('the refusal message exists in every locale', () => {
   for (const f of files) {
     const mod = require(path.join(ROOT, 'lang', f))
     expect([f, typeof (mod.default || mod).age_restricted_notice]).toEqual([f, 'string'])
+    const support = (mod.default || mod).age_restricted_support
+    expect([f, /info@actifit\.io/.test(support) && /discord\.gg/.test(support) && /t\.me\/actifit/.test(support)]).toEqual([f, true])
   }
 })
 
 describe('isSessionRequest', () => {
-  it('login routes and requests carrying the session token', () => {
-    expect(isSessionRequest('/api/proxy/loginChallenge')).toBe(true)
-    expect(isSessionRequest('/api/proxy/loginVerify', {})).toBe(true)
-    expect(isSessionRequest('https://api.actifit.io/loginAuth')).toBe(true)
-    expect(isSessionRequest('https://api.actifit.io/tipAccount/', SESSION)).toBe(true)
-    expect(isSessionRequest('https://api.actifit.io/x', { headers: { 'X-Acti-Token': 'Bearer t' } })).toBe(true)
-    expect(isSessionRequest('https://api.actifit.io/x', { headers: { has: (n) => n === 'x-acti-token' } })).toBe(true)
+  const API = 'https://api.actifit.io/'
+  it('a session token sent to Actifit\'s API or the site\'s /api/proxy/', () => {
+    expect(isSessionRequest(API + 'tipAccount/', SESSION, API)).toBe(true)
+    expect(isSessionRequest(API + 'x', { headers: { 'X-Acti-Token': 'Bearer t' } }, API)).toBe(true)
+    expect(isSessionRequest(API + 'x', { headers: { has: (n) => n === 'x-acti-token' } }, API)).toBe(true)
+    expect(isSessionRequest(API + 'x', { headers: [['X-Acti-Token', 'Bearer t']] }, API)).toBe(true) // [name, value] pairs
+    expect(isSessionRequest({ url: API + 'x', headers: { has: (n) => n === 'x-acti-token' } }, undefined, API)).toBe(true) // a Request
+    expect(isSessionRequest('/api/proxy/userSettings', SESSION, API)).toBe(true)
   })
 
-  it('not public reads or signup', () => {
-    expect(isSessionRequest('https://api.actifit.io/app/signupQuote', { headers: { 'Content-Type': 'x' } })).toBe(false)
-    expect(isSessionRequest('https://api.actifit.io/user/alice')).toBe(false)
+  it('not public reads, signup, login answers (the login form has its own message) or other hosts', () => {
+    expect(isSessionRequest(API + 'app/signupQuote', { headers: { 'Content-Type': 'x' } }, API)).toBe(false)
+    expect(isSessionRequest(API + 'user/alice', undefined, API)).toBe(false)
+    expect(isSessionRequest('/api/proxy/loginVerify', {}, API)).toBe(false)
+    expect(isSessionRequest('https://elsewhere.example/x', SESSION, API)).toBe(false)
+    expect(isSessionRequest('https://api.actifit.io.evil.example/x', SESSION, API)).toBe(false)
+    expect(isSessionRequest('/other/path', SESSION, API)).toBe(false)
+    expect(isSessionRequest(API + 'x', SESSION)).toBe(false) // no API base given: only the proxy counts
   })
 })
 
 describe('guardFetch', () => {
+  const API = 'https://api.actifit.io/'
+  const opts = { apiBase: API }
   it('a 403 age_restricted on a session request signs out once, and passes the response on', async () => {
     const onRestricted = jest.fn()
     const res = response(403, RESTRICTED)
     const fetchFn = jest.fn(() => Promise.resolve(res))
-    const guarded = guardFetch(fetchFn, onRestricted)
-    expect(await guarded('https://api.actifit.io/tipAccount/', SESSION)).toBe(res)
-    await guarded('/api/proxy/loginChallenge', {})
+    const guarded = guardFetch(fetchFn, onRestricted, opts)
+    expect(await guarded(API + 'tipAccount/', SESSION)).toBe(res)
+    await guarded(API + 'userSettings/', SESSION)
     await flush()
     expect(onRestricted).toHaveBeenCalledTimes(1)
-    expect(fetchFn).toHaveBeenCalledWith('https://api.actifit.io/tipAccount/', SESSION)
+    expect(fetchFn).toHaveBeenCalledWith(API + 'tipAccount/', SESSION)
   })
 
-  it('a 403 age_restricted on a login route counts too', async () => {
+  it('a later successful session request (signed in again) re-arms it', async () => {
     const onRestricted = jest.fn()
-    await guardFetch(() => Promise.resolve(response(403, RESTRICTED)), onRestricted)('/api/proxy/loginVerify', {})
+    const queue = [response(403, RESTRICTED), response(200, {}), response(403, RESTRICTED)]
+    const guarded = guardFetch(() => Promise.resolve(queue.shift()), onRestricted, opts)
+    for (let i = 0; i < 3; i++) { await guarded(API + 'x', SESSION); await flush() }
+    expect(onRestricted).toHaveBeenCalledTimes(2)
+  })
+
+  it('a login refusal is left to the login form (no second message)', async () => {
+    const onRestricted = jest.fn()
+    await guardFetch(() => Promise.resolve(response(403, RESTRICTED)), onRestricted, opts)('/api/proxy/loginVerify', {})
     await flush()
-    expect(onRestricted).toHaveBeenCalledTimes(1)
+    expect(onRestricted).not.toHaveBeenCalled()
   })
 
-  it('an unrelated 403, another status, or a public request changes nothing', async () => {
+  it('an unrelated 403, another status, a public request or another host changes nothing', async () => {
     const onRestricted = jest.fn()
-    const run = (res, url, init) => guardFetch(() => Promise.resolve(res), onRestricted)(url, init)
-    const expired = response(403, { error: 'Login request expired' })
-    expect(await run(expired, '/api/proxy/loginVerify', {})).toBe(expired)
-    await run(response(403, { error: 'Invalid token' }), 'https://api.actifit.io/tipAccount/', SESSION)
-    await run(response(401, RESTRICTED), 'https://api.actifit.io/tipAccount/', SESSION)
-    await run(response(403, RESTRICTED), 'https://api.actifit.io/user/alice')
-    await run(response(403, 'plain text'), 'https://api.actifit.io/tipAccount/', SESSION)
+    const run = (res, url, init) => guardFetch(() => Promise.resolve(res), onRestricted, opts)(url, init)
+    const expired = response(403, { error: 'Invalid token' })
+    expect(await run(expired, API + 'tipAccount/', SESSION)).toBe(expired)
+    await run(response(401, RESTRICTED), API + 'tipAccount/', SESSION)
+    await run(response(403, RESTRICTED), API + 'user/alice')
+    await run(response(403, RESTRICTED), 'https://elsewhere.example/x', SESSION)
+    await run(response(403, 'plain text'), API + 'tipAccount/', SESSION)
     await flush()
     expect(onRestricted).not.toHaveBeenCalled()
   })
 
   it('a body that is not JSON is ignored', async () => {
     const onRestricted = jest.fn()
-    const res = { status: 403, clone: () => ({ json: () => Promise.reject(new SyntaxError('x')) }) }
-    expect(await guardFetch(() => Promise.resolve(res), onRestricted)('/api/proxy/loginVerify')).toBe(res)
+    const res = { status: 403, ok: false, clone: () => ({ json: () => Promise.reject(new SyntaxError('x')) }) }
+    expect(await guardFetch(() => Promise.resolve(res), onRestricted, opts)(API + 'x', SESSION)).toBe(res)
     await flush()
     expect(onRestricted).not.toHaveBeenCalled()
   })
@@ -123,13 +141,13 @@ describe('the plugin', () => {
     localStorage.setItem('std_login_name', 'kid')
     const store = { commit: jest.fn(), dispatch: jest.fn() }
     plugin({ app: { i18n: { t: (k) => k } }, store })
-    await window.fetch('https://api.actifit.io/userSettings/', SESSION)
+    await window.fetch('/api/proxy/userSettings/', SESSION)
     await flush()
     expect(store.commit).toHaveBeenCalledWith('setStdLoginUser', false)
     expect(store.dispatch).toHaveBeenCalledWith('steemconnect/logout')
     expect(localStorage.getItem('std_login')).toBeNull()
     expect(localStorage.getItem('std_login_name')).toBeNull()
-    expect(Vue.notify).toHaveBeenCalledWith(expect.objectContaining({ group: 'age-restricted', text: 'age_restricted_notice' }))
+    expect(Vue.notify).toHaveBeenCalledWith(expect.objectContaining({ group: 'age-restricted', text: 'age_restricted_notice<br>age_restricted_support' }))
   })
 })
 
@@ -140,15 +158,6 @@ describe('login', () => {
     return vm
   }
   afterEach(() => { delete global.fetch })
-
-  it('/loginChallenge refused as under 18 says so, not "your key is incorrect"', async () => {
-    global.fetch = jest.fn(() => Promise.resolve(response(403, RESTRICTED)))
-    const vm = makeVm()
-    expect(await vm.requestLoginChallenge('kid')).toBeNull()
-    expect(global.fetch).toHaveBeenCalledTimes(1)
-    expect(vm.error_msg).toBe('age_restricted_notice')
-    expect(vm.login_in_progress).toBe(false)
-  })
 
   it('/loginVerify refused as under 18 says so', async () => {
     global.fetch = jest.fn(() => Promise.resolve(response(403, RESTRICTED)))
@@ -211,7 +220,7 @@ describe('signup', () => {
     expect(vm.quote).toBeNull()
   })
 
-  it('an account request refused as under 18 shows the notice, with no retry and no support box', async () => {
+  it('an account request refused as under 18 shows the notice, with no retry and no generic error box', async () => {
     jest.useFakeTimers()
     const queue = [QUOTED, REFUSED]
     global.fetch = jest.fn(() => Promise.resolve(response(200, queue.shift())))
@@ -232,6 +241,14 @@ describe('signup', () => {
     const html = renderSignup({ ageRestricted: true, error_proceeding: true, error_msg: 'age_restricted_notice' })
     expect(html).toContain('age_restricted_notice')
     expect(html).not.toMatch(/swk_continue|Steem_sent|create_account/)
+    expect(html).toContain('age_restricted_support') // where to write, also after a payment
+    expect(renderSignup()).not.toContain('age_restricted_support')
+  })
+
+  it('a refusal after a quote hides the payment details', () => {
+    const quote = { amount: '8.334', currency: 'HIVE', account: 'actifit.signup', memo: 'signup:x' }
+    expect(renderSignup({ quote })).toContain('swk_send_exactly')
+    expect(renderSignup({ quote, ageRestricted: true, error_proceeding: true, error_msg: 'age_restricted_notice' })).not.toContain('swk_send_exactly')
   })
 
   it('other refusals are unchanged', async () => {

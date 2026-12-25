@@ -162,7 +162,7 @@
                   </div>
 
                   <!-- Shown only once the server has quoted these exact details -->
-                  <div v-if="quote && quote.amount && !accountCreated">
+                  <div v-if="quote && quote.amount && !accountCreated && !ageRestricted">
                     <div class="alert alert-warning small">
                       <p class="mb-2">{{ $t('swk_keys_first') }}</p>
                       <button class="btn btn-brand btn-sm" @click="generateAndDownloadFile">
@@ -215,6 +215,8 @@
 
                 <div class="alert alert-danger py-2" v-if="captcha_invalid">{{ captcha_invalid }}</div>
                 <div class="alert alert-danger py-2" v-if="error_proceeding">{{ error_msg }}</div>
+                <!-- refused as under 18: where to write if that is a mistake (or a payment was sent) -->
+                <p class="small" v-if="ageRestricted" v-html="$t('age_restricted_support')"></p>
 
                 <!-- refused as under 18: nothing to retry -->
                 <div class="text-center" v-if="!ageRestricted">

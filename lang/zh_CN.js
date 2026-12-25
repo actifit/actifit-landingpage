@@ -1738,4 +1738,5 @@ module.exports = {
   gadget_max_active: "你同时激活的道具已达上限，请等待其中一个结束。",
   gift_shared: "_FRIEND_ 也获得了自己的副本。",
   age_restricted_notice: "Actifit 仅面向 18 岁及以上的用户。",
+  age_restricted_support: "被误封，或已经付款？请通过 <a href='mailto:info@actifit.io'>info@actifit.io</a>、<a href='https://discord.gg/aHtcA6r' target='_blank' rel='noopener'>Discord</a> 或 <a href='https://t.me/actifit' target='_blank' rel='noopener'>Telegram</a> 联系我们。",
 }

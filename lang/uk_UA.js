@@ -1737,4 +1737,5 @@ module.exports = {
   gadget_max_active: "У тебе вже максимум активних гаджетів. Зачекай, поки один закінчиться.",
   gift_shared: "_FRIEND_ теж отримав свою копію.",
   age_restricted_notice: "Actifit призначений для користувачів від 18 років.",
+  age_restricted_support: "Заблоковано помилково або вже оплатили? Напишіть нам на <a href='mailto:info@actifit.io'>info@actifit.io</a>, у <a href='https://discord.gg/aHtcA6r' target='_blank' rel='noopener'>Discord</a> або в <a href='https://t.me/actifit' target='_blank' rel='noopener'>Telegram</a>.",
 }
