@@ -1738,4 +1738,5 @@ module.exports = {
   gadget_already_active: "Este gadget ya está activo.",
   gadget_max_active: "Ya tienes el máximo de gadgets activos a la vez. Espera a que termine uno.",
   gift_shared: "_FRIEND_ también recibió su propia copia.",
+  snow_globe_frame_label: "Marco Bola de nieve (fiestas 2026)",
 }

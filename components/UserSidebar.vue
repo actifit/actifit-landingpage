@@ -12,6 +12,7 @@
             <img :src="`https://images.hive.blog/u/${report.author}/avatar/large`" class="sidebar-avatar"
                  :alt="`Profile picture of @${report.author}`"
                  @error="$event.target.src='https://actifit.io/img/user-default.png'">
+            <SnowGlobeFrame :username="report.author" size="medium" />
           </nuxt-link>
           <div class="ml-3">
             <div class="d-flex align-items-center">
@@ -95,9 +96,11 @@
 <script>
 // All imports remain unchanged
 import hive from '@hiveio/hive-js'
+import SnowGlobeFrame from '~/components/SnowGlobeFrame.vue'
 
 export default {
   name: 'UserSidebar',
+  components: { SnowGlobeFrame },
   // All props remain unchanged
   props: {
     report: { type: Object, required: true, },
@@ -273,7 +276,7 @@ export default {
 }
 
 /* All other styles for avatar, text, links, dark-mode, etc., are preserved */
-.user-header > a { display: block; line-height: 0; width: 40%; max-width: 60px; min-width: 30px; }
+.user-header > a { display: block; position: relative; line-height: 0; width: 40%; max-width: 60px; min-width: 30px; }
 .sidebar-avatar { display: block; width: 100%; aspect-ratio: 1 / 1; border-radius: 50%; border: 2px solid #ff112d; object-fit: cover; }
 .user-header .card-title { font-size: 1.25rem; }
 .username-link { color: #d9001b; text-decoration: none; transition: color 0.3s ease; }
