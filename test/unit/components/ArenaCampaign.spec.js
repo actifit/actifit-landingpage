@@ -86,6 +86,11 @@ describe('pages/arena/_id: when the campaign block shows', () => {
     expect(show({ joinable: false })).toBe(false)
     expect(show({ campaign: null })).toBe(false)
   })
+
+  it('not under the Hold Strong hero (it already has the title and the free signup)', () => {
+    expect(show({ holdStrong: true })).toBe(false)
+    expect(show({ holdStrong: false })).toBe(true)
+  })
 })
 
 describe('VoteProposalModal: kept off the way in', () => {
