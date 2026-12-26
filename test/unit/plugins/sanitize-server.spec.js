@@ -1,7 +1,7 @@
 import sanitizePlugin from '@/plugins/sanitize'
 
-// The server render runs on Node 16 (.nvmrc). sanitize-html 2.17.6 pulled in an
-// ESM-only htmlparser2 that Node 16 cannot require, so every server render of a page
+// The server render runs on the Node in .nvmrc. On Node 16, sanitize-html 2.17.6's
+// ESM-only htmlparser2 could not be required, so every server render of a page
 // heading threw and the page answered 500. CI runs on the same Node, so loading the
 // real module here catches that again if the dependency moves.
 describe('plugins/sanitize on the server (sanitize-html path)', () => {

@@ -7,8 +7,8 @@ import Vue from 'vue'
 import '@/plugins/vue-custom'
 import sanitizePlugin from '@/plugins/sanitize'
 
-// sanitize-html 2.17.5 has four open advisories, and every fixed release needs Node 22
-// (htmlparser2 12 is ESM-only), while the server runs Node 16. Each one only applies
+// sanitize-html 2.17.5 has four open advisories. Every fixed release needs Node 22
+// (htmlparser2 12 is ESM-only), so they waited for the Node 22 move. Each one only applies
 // when the sanitizer allows a tag we do not allow:
 //   GHSA-g8qq-57p8-ggw5  SVG <animate attributeName="href" values="#a;javascript:...">
 //   GHSA-jxwj-j7wr-gfrw  <textarea>/<xmp> in allowedTags + a literal "</textarea/>"
