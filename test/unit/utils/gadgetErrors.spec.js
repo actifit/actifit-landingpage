@@ -1,6 +1,6 @@
 // Gadget / product buy failures: actifit-bot's specific reasons map to our own
 // translated text; unknown text falls back to the generic error (utils/gadgetErrors.js).
-import { gadgetBuyErrorText, AFIT_BUSY_ERROR, cartAfterPartialDelivery, gadgetCheckText, fetchBuyCheck } from '~/utils/gadgetErrors'
+import { gadgetBuyErrorText, AFIT_BUSY_ERROR, cartAfterPartialDelivery, gadgetCheckText, fetchBuyCheck, refusedProductId } from '~/utils/gadgetErrors'
 
 const t = (k) => '[' + k + ']'
 const gate = (o) => (o && ['KEY_ROTATION_REQUIRED', 'KEY_ROTATION_HOLD', 'TRY_AGAIN'].includes(o.code) ? o.message : null)
@@ -53,6 +53,63 @@ describe('gadgetBuyErrorText', () => {
 
   it('works without a gate function', () => {
     expect(gadgetBuyErrorText({ code: 'KEY_ROTATION_REQUIRED', message: 'x' }, t)).toBe('[error_performing_operation]')
+  })
+})
+
+// buyGadgets() refuses the whole order on the purchase rules (gadget_rules.js purchaseCheck)
+// before verifying the transaction or taking any AFIT: {error, reason, product_id}
+describe('gadgetBuyErrorText: purchase-rule refusals', () => {
+  const cart = [{ _id: 'p1', name: 'Shoe' }, { _id: 'p2', name: 'Hat' }]
+  const refusal = (reason, productId) => ({ error: 'server text <b>', reason, product_id: productId })
+
+  it.each([
+    ['max_per_user', '[gadget_buy_max_per_user]'],
+    ['requirements', '[cannot_buy_reqts_not_filled]'],
+    ['sold_out', '[cannot_buy_none_available]'],
+    ['not_started', '[gadget_buy_not_started]'],
+    ['ended', '[gadget_buy_unavailable]'],
+    ['no_sale_window', '[gadget_buy_unavailable]'],
+    ['inactive', '[gadget_buy_unavailable]'],
+    ['requirements_unavailable', '[gadget_buy_check_failed]']
+  ])('%s names the refused item and says why', (reason, msg) => {
+    expect(gadgetBuyErrorText(refusal(reason, 'p2'), t, gate, cart)).toBe('Hat: ' + msg)
+  })
+
+  it('escapes the item name (errorProceed is v-html)', () => {
+    const products = [{ _id: 'x1', name: '<img src=x onerror=alert(1)>' }]
+    expect(gadgetBuyErrorText(refusal('max_per_user', 'x1'), t, gate, products))
+      .toBe('&lt;img src=x onerror=alert(1)&gt;: [gadget_buy_max_per_user]')
+  })
+
+  it('without the product (or with no product_id, e.g. the age refusal) still says why', () => {
+    expect(gadgetBuyErrorText(refusal('max_per_user', 'zz'), t, gate, cart)).toBe('[gadget_buy_max_per_user]')
+    expect(gadgetBuyErrorText(refusal('max_per_user', 'p1'), t)).toBe('[gadget_buy_max_per_user]')
+    expect(gadgetBuyErrorText({ error: 'Product is no longer available', reason: 'inactive' }, t, gate, cart)).toBe('[gadget_buy_unavailable]')
+  })
+
+  it('an unknown reason, or an unrelated error, is still the generic error', () => {
+    expect(gadgetBuyErrorText(refusal('toString', 'p1'), t, gate, cart)).toBe('[error_performing_operation]')
+    expect(gadgetBuyErrorText({ error: 'error verifying trx' }, t, gate, cart)).toBe('[error_performing_operation]')
+  })
+
+  it('a partial delivery wins over a reason', () => {
+    expect(gadgetBuyErrorText({ reason: 'sold_out', product_id: 'p1', delivered: ['p2'] }, t, gate, cart))
+      .toBe('[gadget_buy_partial_check_balance]')
+  })
+})
+
+describe('refusedProductId', () => {
+  it('is the refused product for a purchase-rule refusal', () => {
+    expect(refusedProductId({ reason: 'max_per_user', product_id: 'p1' })).toBe('p1')
+    expect(refusedProductId({ reason: 'sold_out', product_id: 7 })).toBe('7')
+  })
+  it('is null when there is nothing to take out of the cart', () => {
+    expect(refusedProductId({ reason: 'requirements_unavailable', product_id: 'p1' })).toBeNull() // could not check
+    expect(refusedProductId({ reason: 'inactive' })).toBeNull()
+    expect(refusedProductId({ reason: 'bogus', product_id: 'p1' })).toBeNull()
+    expect(refusedProductId({ reason: 'sold_out', product_id: 'p1', delivered: ['p2'] })).toBeNull()
+    expect(refusedProductId({ error: 'x' })).toBeNull()
+    expect(refusedProductId(null)).toBeNull()
   })
 })
 

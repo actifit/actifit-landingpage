@@ -2,7 +2,8 @@
  * Why an AFIT gadget / product buy failed, in words the user can act on.
  *
  * actifit-bot's buy routes (/buyGadget*, /buyMultiGadget*, /processBuyOrder) answer
- * {error: <text>} with a specific reason, and the multi-buy answers
+ * {error: <text>} with a specific reason (a purchase-rule refusal adds {reason, product_id},
+ * the reason codes of /productBuyCheck), and the multi-buy answers
  * {error, delivered: [ids]} when only the first items were delivered. The server tries to
  * give back the AFIT of the rest, but that can fail; only `refunded: true` (once the
  * server sends it) lets us tell the user they were not charged for them. The buy flows
@@ -27,26 +28,7 @@ const BUSY = /AFIT transaction for this account is being processed/i
 // gadgetDeliveryError() / gadgetAfitPrice() in buyGadgets(): refused before any AFIT is taken
 const UNAVAILABLE = /^(Product not found|Product is not an in-game gadget|Product cannot be bought|Product price is not valid)/i
 
-/**
- * @param outcome     the route's JSON reply
- * @param t           translate function (key -> text)
- * @param gateMessage optional (outcome) -> key-rotation gate text or null ($gateMessage)
- */
-export function gadgetBuyErrorText (outcome, t, gateMessage) {
-  const o = outcome || {}
-  const gate = typeof gateMessage === 'function' ? gateMessage(o) : null
-  if (gate) return escapeHtml(gate)
-  if (Array.isArray(o.delivered) && o.delivered.length > 0) {
-    return t(o.refunded === true ? 'gadget_buy_partial_delivery' : 'gadget_buy_partial_check_balance')
-  }
-  const err = typeof o.error === 'string' ? o.error : ''
-  if (INSUFFICIENT.test(err)) return t('gadget_buy_insufficient_afit')
-  if (BUSY.test(err)) return t('gadget_buy_busy')
-  if (UNAVAILABLE.test(err)) return t('gadget_buy_unavailable')
-  return t('error_performing_operation')
-}
-
-// actifit-bot /productBuyCheck reasons (gadget_rules.js ERRORS) -> our translation keys
+// actifit-bot /productBuyCheck and buy-route refusal reasons (gadget_rules.js ERRORS) -> our translation keys
 const CHECK_REASONS = {
   inactive: 'gadget_buy_unavailable',
   ended: 'gadget_buy_unavailable',
@@ -59,14 +41,53 @@ const CHECK_REASONS = {
   requirements: 'cannot_buy_reqts_not_filled',
   requirements_unavailable: 'gadget_buy_check_failed'
 }
+const knownReason = (o) => typeof o.reason === 'string' && Object.prototype.hasOwnProperty.call(CHECK_REASONS, o.reason)
+
+/**
+ * @param outcome     the route's JSON reply
+ * @param t           translate function (key -> text)
+ * @param gateMessage optional (outcome) -> key-rotation gate text or null ($gateMessage)
+ * @param products    optional products the order held. A purchase-rule refusal
+ *                    ({reason, product_id}) gets the reason's text, prefixed with the
+ *                    refused product's name (escaped) when it is one of these
+ */
+export function gadgetBuyErrorText (outcome, t, gateMessage, products) {
+  const o = outcome || {}
+  const gate = typeof gateMessage === 'function' ? gateMessage(o) : null
+  if (gate) return escapeHtml(gate)
+  if (Array.isArray(o.delivered) && o.delivered.length > 0) {
+    return t(o.refunded === true ? 'gadget_buy_partial_delivery' : 'gadget_buy_partial_check_balance')
+  }
+  if (knownReason(o)) {
+    const product = (Array.isArray(products) ? products : []).find((p) => p && String(p._id) === String(o.product_id))
+    return (product ? escapeHtml(product.name) + ': ' : '') + gadgetCheckText(o, t)
+  }
+  const err = typeof o.error === 'string' ? o.error : ''
+  if (INSUFFICIENT.test(err)) return t('gadget_buy_insufficient_afit')
+  if (BUSY.test(err)) return t('gadget_buy_busy')
+  if (UNAVAILABLE.test(err)) return t('gadget_buy_unavailable')
+  return t('error_performing_operation')
+}
+
+/**
+ * The product a buy route (or /productBuyCheck) refused on its purchase rules
+ * ({reason, product_id}, nothing delivered), so the cart can offer to take it out; null for
+ * any other failure, and for requirements_unavailable (a check that could not run, not a
+ * reason to drop the item).
+ */
+export function refusedProductId (outcome) {
+  const o = outcome || {}
+  if (Array.isArray(o.delivered) && o.delivered.length > 0) return null
+  if (!knownReason(o) || o.reason === 'requirements_unavailable') return null
+  return o.product_id == null || o.product_id === '' ? null : String(o.product_id)
+}
 
 /**
  * Why /productBuyCheck refused a buy, from its reason code (never the server's text, so
  * it is safe for v-html). An unknown reason gets the generic error.
  */
 export function gadgetCheckText (verdict, t) {
-  const reason = verdict && typeof verdict.reason === 'string' ? verdict.reason : ''
-  return t(Object.prototype.hasOwnProperty.call(CHECK_REASONS, reason) ? CHECK_REASONS[reason] : 'error_performing_operation')
+  return t(verdict && knownReason(verdict) ? CHECK_REASONS[verdict.reason] : 'error_performing_operation')
 }
 
 /**

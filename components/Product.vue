@@ -1716,6 +1716,7 @@ import { getGadgetLevelClass, eventLastDay, eventSaleState } from '~/utils/marke
 import gadgetImageUrl from '~/utils/gadgetImage'
 import { requestReissueDownloadToken, reissueErrorText, ebookDownloadHref, EBOOK_PURCHASE_AVAILABLE, REAL_PRODUCT_PURCHASE_AVAILABLE } from '~/utils/sessionActions'
 import { gadgetBuyErrorText, gadgetCheckText, fetchBuyCheck, gadgetActivateErrorText, giftFriendNeed, cleanFriendName } from '~/utils/gadgetErrors'
+import escapeHtml from '~/utils/escapeHtml'
 
 
 //import VueLazyLoad from 'vue-lazyload'
@@ -1962,13 +1963,14 @@ export default {
       try {
         const verdict = await fetchBuyCheck(process.env.actiAppUrl, this.user.account.name, this.product._id)
         if (verdict.ok === false) {
-          this.errorProceed = gadgetCheckText(verdict, (key) => this.$t(key))
+          // named like the cart's refusals (errorProceed is v-html: the name is escaped)
+          this.errorProceed = escapeHtml(this.product.name) + ': ' + gadgetCheckText(verdict, (key) => this.$t(key))
           return false
         }
       } catch (err) {
         console.log('productBuyCheck failed', err)
         if (strict) {
-          this.errorProceed = this.$t('gadget_buy_check_failed')
+          this.errorProceed = escapeHtml(this.product.name) + ': ' + this.$t('gadget_buy_check_failed')
           return false
         }
       }
@@ -2972,7 +2974,7 @@ export default {
         let res = await fetch(url);
         let outcome = await res.json();
         if (this.$confirmFailed(outcome)) {
-          this.errorProceed = gadgetBuyErrorText(outcome, (k) => this.$t(k), (o) => this.$gateMessage(o));
+          this.errorProceed = gadgetBuyErrorText(outcome, (k) => this.$t(k), (o) => this.$gateMessage(o), [this.product]);
           console.error(outcome);
         } else { //update user token count
           this.$store.dispatch('fetchUserTokens') //update product status

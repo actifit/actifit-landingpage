@@ -1738,4 +1738,6 @@ module.exports = {
   gadget_max_active: "你同时激活的道具已达上限，请等待其中一个结束。",
   gift_shared: "_FRIEND_ 也获得了自己的副本。",
   snow_globe_frame_label: "雪景球头像框(2026 节日)",
+  cart_remove_blocked: "从购物车中移除这些物品",
+  cart_changed_try_again: "检查期间你的购物车发生了变化，请重试。",
 }

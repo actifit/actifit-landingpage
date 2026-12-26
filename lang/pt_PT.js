@@ -1739,4 +1739,6 @@ module.exports = {
   gadget_max_active: "Já tens o máximo de gadgets ativos ao mesmo tempo. Espera que um termine.",
   gift_shared: "_FRIEND_ também recebeu a sua própria cópia.",
   snow_globe_frame_label: "Moldura Globo de neve (festas 2026)",
+  cart_remove_blocked: "Remover estes artigos do carrinho",
+  cart_changed_try_again: "O teu carrinho mudou durante a verificação. Tenta novamente.",
 }

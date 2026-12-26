@@ -1737,4 +1737,6 @@ module.exports = {
   gadget_max_active: "Du hast bereits die maximale Anzahl aktiver Gadgets. Warte, bis eines abläuft.",
   gift_shared: "_FRIEND_ hat ebenfalls eine eigene Kopie erhalten.",
   snow_globe_frame_label: "Schneekugel-Rahmen (Feiertage 2026)",
+  cart_remove_blocked: "Diese Artikel aus dem Warenkorb entfernen",
+  cart_changed_try_again: "Dein Warenkorb hat sich während der Prüfung geändert. Bitte versuche es erneut.",
 }

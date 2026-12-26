@@ -212,7 +212,7 @@ describe('market: Product.vue purchases', () => {
     await Product.methods.buyNow.call(c)
     expect(global.confirm).not.toHaveBeenCalled()
     expect(c.processTrxFunc).not.toHaveBeenCalled()
-    expect(c.errorProceed).toBe('gadget_buy_max_per_user')
+    expect(c.errorProceed).toBe('X: gadget_buy_max_per_user')
     expect(c.buyInProgress).toBe(false)
   })
 
@@ -220,7 +220,7 @@ describe('market: Product.vue purchases', () => {
     const c = withCheck(ctx('ingame'))
     global.fetch = jest.fn(async () => { throw new Error('offline') })
     expect(await c.serverBuyCheck(true)).toBe(false)
-    expect(c.errorProceed).toBe('gadget_buy_check_failed')
+    expect(c.errorProceed).toBe('X: gadget_buy_check_failed')
   })
 
   it('an AFIT buy: a failed pre-check lets the buy go on (the buy route enforces the same rules)', async () => {
@@ -290,7 +290,16 @@ describe('market: the cart checks every gadget before any HIVE is sent', () => {
   ])('refuses (HIVE is paid up front) when %s', async (_, impl) => {
     global.fetch = jest.fn(impl)
     const c = ctx([skis])
-    expect(await CartModal.methods.cartBuyCheck.call(c)).toBe(false)
+    expect(await CartModal.methods.cartBuyCheck.call(c, true)).toBe(false)
     expect(c.errorProceed).toBe('Skis &lt;b&gt;: gadget_buy_check_failed')
+    // nothing to take out of the cart: the check could not run, the item may be fine
+    expect(c.refusals).toEqual([{ id: 's1', text: 'Skis &lt;b&gt;: gadget_buy_check_failed', removable: false }])
+  })
+
+  it('an AFIT cart (not strict) goes on when the check cannot run: the server checks before any AFIT is taken', async () => {
+    global.fetch = jest.fn(async () => { throw new Error('offline') })
+    const c = ctx([skis])
+    expect(await CartModal.methods.cartBuyCheck.call(c, false)).toBe(true)
+    expect(c.errorProceed).toBe('')
   })
 })

@@ -50,6 +50,9 @@
 			  <div v-if="errorProceed!=''">
                 <span class="text-brand" v-html="this.errorProceed"></span>
               </div>
+			  <div v-if="blockedItems.length > 0" class="pt-2">
+				<button type="button" class="btn btn-brand border" @click.prevent="removeBlocked()">{{ $t('cart_remove_blocked') }}</button>
+			  </div>
 			  <div v-if="!user">
 			    <div class="row pb-3">
 				  <div class="w-50">
@@ -94,9 +97,34 @@
   import hive from '@hiveio/hive-js'
   
   import BuyOptionsModal from '~/components/BuyOptionsModal'
-  import { gadgetBuyErrorText, cartAfterPartialDelivery, gadgetCheckText, fetchBuyCheck, gadgetActivateErrorText, cleanFriendName } from '~/utils/gadgetErrors'
+  import { gadgetBuyErrorText, refusedProductId, cartAfterPartialDelivery, gadgetCheckText, fetchBuyCheck, gadgetActivateErrorText, cleanFriendName } from '~/utils/gadgetErrors'
   import escapeHtml from '~/utils/escapeHtml'
   import gadgetImageUrl from '~/utils/gadgetImage'
+
+  // The order as clicked, so what is checked is what is signed and confirmed; null when
+  // there is nothing to buy. Plain functions (vm = the component), testable on a plain object.
+  const cartOrder = (vm) => {
+    if (!vm.user || vm.cartEntries.length === 0) return null
+    return {
+      entries: vm.cartEntries.slice(),
+      ids: vm.cartEntries.map((e) => e._id).join('-'),
+      total: vm.product_price_afit,
+      account: vm.user.account.name
+    }
+  }
+  // after the check: false (with the reason shown) when the user, the cart or its total changed
+  const orderUnchanged = (vm, order) => {
+    if (!vm.user) {
+      vm.errorProceed = vm.$t('need_login_signup_notice_vote')
+      return false
+    }
+    if (vm.user.account.name !== order.account || vm.product_price_afit !== order.total ||
+      vm.cartEntries.map((e) => e._id).join('-') !== order.ids) {
+      vm.errorProceed = vm.$t('cart_changed_try_again')
+      return false
+    }
+    return true
+  }
 
   export default {
      props: ['afitPrice'],
@@ -117,7 +145,10 @@
 		buyInProgress: false,
 		// A HIVE payment is being signed or confirmed: blocks a second transfer.
 		paymentInFlight: false,
+		// one lock from a Buy click to its final answer, shared by the AFIT and HIVE buys
 		checkingBuy: false,
+		// the last purchase-rule check's refused items: [{id, text, removable}]
+		refusals: [],
 		buyAttempt: false,
 		userActvKey: '',
 		minAfitBuyTicket: process.env.minAfitBuyEarnTicket,
@@ -144,6 +175,11 @@
 	  ...mapGetters(['userTokens']),
 	  ...mapGetters(['bchain']),
 	  ...mapGetters(['purchaseSuccess']),
+	  // refused items that are still in the cart and can be taken out of it
+	  blockedItems () {
+		const inCart = new Set(this.cartEntries.map((e) => String(e._id)))
+		return this.refusals.filter((r) => r.removable && inCart.has(r.id)).map((r) => r.id)
+	  },
 	  product_price_afit() {
 		//update total cart price
 		let total_price = 0;
@@ -182,40 +218,64 @@
 	  
 	},
     methods: {
-      // Each gadget in the cart against /productBuyCheck (sale window, stock, requirements, the
-      // per-person limit), and the copies of one gadget against its max_per_user. Refuses with
-      // our own text (errorProceed is v-html, so the name is escaped). The cart pays in HIVE
-      // before the buy call, so a lookup that fails also refuses (a refused order needs a refund).
-      async cartBuyCheck () {
+      // Each gadget of the order against /productBuyCheck (sale window, stock, requirements, the
+      // per-person limit), and the copies of one gadget against its max_per_user, before anything
+      // is signed or paid: the buy routes refuse the whole order for one refused item. Lists every
+      // refused item, in cart order, with our own text (errorProceed is v-html, so names are
+      // escaped) and keeps them in refusals, so the cart can take them out. strict (HIVE: the
+      // transfer is sent before the buy call, so a refused order needs a refund): a check that
+      // cannot run refuses too. An AFIT buy then goes on: the server checks again before taking AFIT.
+      async cartBuyCheck (strict, entries = this.cartEntries) {
+        const account = this.user.account.name
         const lines = new Map()
-        for (const entry of this.cartEntries) {
+        for (const entry of entries) {
           const id = String(entry._id)
           const line = lines.get(id) || { product: entry, qty: 0 }
           line.qty += 1
           lines.set(id, line)
         }
-        for (const { product, qty } of lines.values()) {
-          if (product.type !== 'ingame') continue
-          const name = escapeHtml(product.name) + ': '
-          if (Number(product.max_per_user) > 0 && qty > Number(product.max_per_user)) {
-            this.errorProceed = name + this.$t('gadget_buy_max_per_user')
-            return false
-          }
-          // the cart pays in HIVE: a check that cannot run refuses (a refused order needs a refund)
-          let verdict
+        const list = Array.from(lines.values()).filter((line) => line.product.type === 'ingame')
+        // the verdict for one gadget, or null when the check could not run
+        const verdictOf = async ({ product, qty }) => {
+          if (Number(product.max_per_user) > 0 && qty > Number(product.max_per_user)) return { ok: false, reason: 'max_per_user' }
           try {
-            verdict = await fetchBuyCheck(process.env.actiAppUrl, this.user.account.name, product._id)
+            return await fetchBuyCheck(process.env.actiAppUrl, account, product._id)
           } catch (err) {
             console.log('productBuyCheck failed', err)
-            this.errorProceed = name + this.$t('gadget_buy_check_failed')
-            return false
-          }
-          if (verdict.ok === false) {
-            this.errorProceed = name + gadgetCheckText(verdict, (key) => this.$t(key))
-            return false
+            return null
           }
         }
-        return true
+        // at most 4 lookups at a time (each gives up after 8s)
+        const verdicts = []
+        let next = 0
+        const worker = async () => {
+          while (next < list.length) {
+            const i = next++
+            verdicts[i] = await verdictOf(list[i])
+          }
+        }
+        await Promise.all(Array.from({ length: Math.min(4, list.length) }, worker))
+        const refusals = []
+        list.forEach(({ product }, i) => {
+          const id = String(product._id)
+          const name = escapeHtml(product.name) + ': '
+          const verdict = verdicts[i]
+          if (verdict === null) {
+            if (strict) refusals.push({ id, text: name + this.$t('gadget_buy_check_failed'), removable: false })
+          } else if (verdict.ok === false) {
+            const removable = refusedProductId(Object.assign({}, verdict, { product_id: id })) !== null
+            refusals.push({ id, text: name + gadgetCheckText(verdict, (key) => this.$t(key)), removable })
+          }
+        })
+        this.refusals = refusals
+        if (refusals.length > 0) this.errorProceed = refusals.map((r) => r.text).join('<br/>')
+        return refusals.length === 0
+      },
+      // take every refused item out of the cart, so the rest can be bought
+      removeBlocked () {
+        for (const id of this.blockedItems) this.$store.commit('removeCartEntry', { _id: id })
+        this.refusals = []
+        this.errorProceed = ''
       },
       gadgetIcon (product) {
         return gadgetImageUrl(product.image, (this.$config || {}).appVersion)
@@ -253,6 +313,12 @@
 	  },
 	  removeProduct (product){
 		this.$store.commit('removeCartEntry', product)
+		// a refused item taken out by hand: its line leaves the message too
+		const id = String(product._id)
+		if (this.refusals.some((r) => r.id === id)) {
+			this.refusals = this.refusals.filter((r) => r.id !== id)
+			this.errorProceed = this.refusals.map((r) => r.text).join('<br/>')
+		}
 	  },
 	  //store SBD price
 	  setSBDPrice (_sbdPrice){
@@ -553,15 +619,26 @@
 	  },
 	  
 	  async buyNow() {
+		if (this.checkingBuy) return;
+		this.checkingBuy = true;
+		try { await this.afitBuy(); } finally { this.checkingBuy = false; this.buyInProgress = false; }
+	  },
+	  async afitBuy() {
 		this.buyAttempt = true;
 		this.buyInProgress = true;
 		this.errorProceed = '';
+		this.refusals = [];
 		
 		//making sure user is logged in 
 		if (!this.user){
 		  this.errorProceed = this.$t('need_login_signup_notice_vote');
 		  return;
 		}
+		const order = cartOrder(this);
+		if (!order) return;
+		// the server's purchase rules, before anything is signed (one refused item refuses the
+		// order), and before the balance: a refused item is not a reason to buy AFIT
+		if (!(await this.cartBuyCheck(false, order.entries)) || !orderUnchanged(this, order)) return;
 		
 		//check if this is a game gadget and if reqts have been met
 		/*if (this.product.type == 'ingame'){
@@ -576,12 +653,10 @@
 			}
 		}*/
 		//first check if user has enough AFIT
-		if (this.user){
-		  if (this.userTokens < this.product_price_afit){
+		if (this.userTokens < order.total){
 			this.errorProceed = this.$t('Not_enough_balance_to_buy') + this.$t('Buy_afit_here') ;
 			//console.log(this.errorProceed );
 			return;
-		  }
 		}
 		//show user confirm for purchasing product/service
 		
@@ -600,13 +675,7 @@
 		}*/
 		
 		//construct product list param
-		let prod_list_str = '';
-		for (let i=0;i<this.cartEntries.length;i++){
-			prod_list_str+=this.cartEntries[i]._id;
-			if (i<this.cartEntries.length-1){
-				prod_list_str+='-';
-			}
-		}
+		let prod_list_str = order.ids;
 		
 		//broadcast trx to blockchain
 		/*let cstm_params = {
@@ -620,7 +689,7 @@
 			//different tx
 		let cstm_params = {
 				required_auths: [],
-				required_posting_auths: [this.user.account.name],
+				required_posting_auths: [order.account],
 				id: 'actifit',
 				json: "{\"transaction\": \"buy-gadget\" , \"gadget\": \""+prod_list_str+"\"}"
 			  };
@@ -645,7 +714,7 @@
 		
 		
 		let url = new URL( process.env.actiAppUrl + 'buyMultiGadget/'
-						+ this.user.account.name + '/'
+						+ order.account + '/'
 						+ prod_list_str + '/'
 						+ bcastRes.ref_block_num + '/'
 						+ bcastRes.id + '/'
@@ -657,7 +726,7 @@
 			
 			let op_json = JSON.stringify(operation)
 			url = new URL( process.env.actiAppUrl + 'buyMultiGadgetKeychain/'
-							+ this.user.account.name + '/'
+							+ order.account + '/'
 							+ prod_list_str + '/'
 							//+ bcastRes.ref_block_num + '/'
 							+ bcastRes.id + '/'
@@ -670,8 +739,10 @@
 			let res = await fetch(url);
 			let outcome = await res.json();
 			if (this.$confirmFailed(outcome)){
-				this.errorProceed = gadgetBuyErrorText(outcome, (k) => this.$t(k), (o) => this.$gateMessage(o));
+				this.errorProceed = gadgetBuyErrorText(outcome, (k) => this.$t(k), (o) => this.$gateMessage(o), order.entries);
 				console.error(outcome);
+				const refused = refusedProductId(outcome);
+				if (refused) this.refusals = [{ id: refused, text: this.errorProceed, removable: true }];
 				if (Array.isArray(outcome && outcome.delivered) && outcome.delivered.length > 0){
 					//the delivered items are paid for: take them out of the cart, or a retry would
 					//buy (and charge) them again
@@ -721,6 +792,7 @@
 		this.buyAttempt = true;
 		//this.buyInProgress = true;
 		this.errorProceed = '';
+		this.refusals = [];
 		
 		/*if (this.product.type == 'ingame'){
 			if (!this.allReqtsFilled){
@@ -738,12 +810,14 @@
 	  async proceedBuyNowHive (){
 		// Keychain session with no Keychain: say so, rather than ask for a typed active key
 		if (this.$keychainMissing && this.$keychainMissing()) return;
-		// checkingBuy covers the server check below, which runs before the payment lock is taken
+		// one lock with the AFIT buy, from here to the final answer
 		if (this.paymentInFlight || this.checkingBuy) return;
+		this.checkingBuy = true;
 		try{
 			this.buyAttempt = true;
 			this.buyInProgress = true;
 			this.errorProceed = '';
+			this.refusals = [];
 			console.log('proceedBuyNowHive');
 			//making sure user is logged in 
 			if (!this.user){
@@ -769,24 +843,16 @@
 			  this.errorProceed = this.$t('all_fields_required');
 			  return;
 			}
+			const order = cartOrder(this);
+			if (!order) { this.buyInProgress = false; return; }
 			// the server's purchase rules, before any HIVE is sent (a refused order needs a refund)
-			let allowed;
-			this.checkingBuy = true;
-			try { allowed = await this.cartBuyCheck(); } finally { this.checkingBuy = false; }
-			if (!allowed) { this.buyInProgress = false; return; }
+			if (!(await this.cartBuyCheck(true, order.entries)) || !orderUnchanged(this, order)) { this.buyInProgress = false; return; }
 			
 			//proceed with payment
 			//let chainLnk = await this.setProperNode ();
 			//transferToVesting(wif, from, to, amount)
-			let payAmount = parseFloat(this.product_price_afit * this.afitPrice.afitHiveLastPrice).toFixed(3);
-			let memo = 'buy-gadget:';
-			//loop through gadgets and construct proper memo
-			for (let i=0;i<this.cartEntries.length;i++){
-				memo+=this.cartEntries[i]._id;
-				if (i<this.cartEntries.length-1){
-					memo+='-';
-				}
-			}
+			let payAmount = parseFloat(order.total * this.afitPrice.afitHiveLastPrice).toFixed(3);
+			let memo = 'buy-gadget:' + order.ids;
 			console.log(memo);
 			let attempt = 1;
 			/*let res = await hive.broadcast.transferAsync(this.userActvKey, this.user.account.name, process.env.actifitMarketBuy, payAmount + ' ' + 'HIVE', memo).then(
@@ -800,7 +866,7 @@
 			let accToken = localStorage.getItem('access_token')
 			
 			let cstm_params = {
-			  "from": this.user.account.name,
+			  "from": order.account,
 			  "to": process.env.actifitMarketBuy,
 			  "amount": payAmount + ' ' + 'HIVE',
 			  "memo": memo
@@ -824,7 +890,7 @@
 				console.log(res);
 				if (res.success){
 					bcastRes = res.trx;
-					await this.confirmCompletion('transfer', payAmount, bcastRes, attempt, op_json);
+					await this.confirmCompletion('transfer', payAmount, bcastRes, attempt, op_json, order);
 				}else{
 					this.errorCompletion(res);
 				}
@@ -840,7 +906,7 @@
 					// op_json routes confirmation to the ON-CHAIN verified route. Without it this
 					// went to buyMultiGadgetHive, which cannot verify a browser-signed transaction:
 					// the HIVE was sent, the purchase refused - and the reply was shown as success.
-					await this.confirmCompletion('transfer', payAmount, outcome.trx.tx, attempt, op_json);
+					await this.confirmCompletion('transfer', payAmount, outcome.trx.tx, attempt, op_json, order);
 				}else{
 					this.errorCompletion(outcome);
 				}
@@ -849,6 +915,7 @@
 			console.log(excp);
 			this.buyInProgress = false;
 		}finally{
+			this.checkingBuy = false;
 			// Only once a payment was attempted: a failed validation keeps what was typed.
 			if (this.paymentInFlight){
 				this.paymentInFlight = false;
@@ -862,7 +929,8 @@
 		//this.buyAttempt = false;
 		this.buyInProgress = false;
 	  },
-	  async confirmCompletion (type, amount, res, attempt, op_json){
+	  // order: the cartOrder() that was paid for (the live cart may have changed since)
+	  async confirmCompletion (type, amount, res, attempt, op_json, order){
 		if (res.ref_block_num || res.id){
 			//console.log (res);
 			
@@ -870,13 +938,7 @@
 			//only support HIVE
 			let cur_bchain = 'HIVE';//(localStorage.getItem('cur_bchain')?localStorage.getItem('cur_bchain'):'HIVE');
 			let url = '';//new URL(process.env.actiAppUrl + 'processBuyOrderHive/?user='+this.user.account.name+'&product_id='+this.product._id);
-			let memo = '';
-			for (let i=0;i<this.cartEntries.length;i++){
-				memo+=this.cartEntries[i]._id;
-				if (i<this.cartEntries.length-1){
-					memo+='-';
-				}
-			}
+			let memo = order.ids;
 			
 			let tgtNode = process.env.actiAppUrl;
 			//if (this.product.type == 'ingame'){
@@ -885,7 +947,7 @@
 			}
 			
 			url = new URL( tgtNode + 'buyMultiGadgetHive/'
-							+ this.user.account.name + '/'
+							+ order.account + '/'
 							+ memo + '/'
 							+ res.ref_block_num + '/'
 							+ res.id + '/'
@@ -894,7 +956,7 @@
 			// Every browser-signed payment passes op_json and is verified ON CHAIN.
 			if (op_json){
 				url = new URL( tgtNode + 'buyMultiGadgetHiveKeychain/'
-							+ this.user.account.name + '/'
+							+ order.account + '/'
 							+ memo + '/'
 							//+ res.ref_block_num + '/'
 							+ res.id + '/'
@@ -913,7 +975,7 @@
 					if (attempt == 1){
 						//try again with another API node
 						console.log('>>>>try again');
-						return await this.confirmCompletion(type, amount, res, attempt + 1, op_json);
+						return await this.confirmCompletion(type, amount, res, attempt + 1, op_json, order);
 					}else{
 						console.error(outcome);
 						this.errorProceed = this.$notifyPaymentNotConfirmed(res.id);
@@ -949,7 +1011,7 @@
 				if (attempt == 1){
 					//try again with another API node
 					console.log('>>>>try again');
-					return await this.confirmCompletion(type, amount, res, attempt + 1, op_json);
+					return await this.confirmCompletion(type, amount, res, attempt + 1, op_json, order);
 				}else{
 					this.errorProceed = this.$notifyPaymentNotConfirmed(res.id);
 					// the payment left: a second Proceed would pay again
