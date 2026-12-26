@@ -1740,4 +1740,6 @@ module.exports = {
   gadget_max_active: "Tu as déjà le nombre maximal de gadgets actifs. Attends qu'un gadget se termine.",
   gift_shared: "_FRIEND_ a aussi reçu sa propre copie.",
   snow_globe_frame_label: "Cadre Boule à neige (fêtes 2026)",
+  cart_remove_blocked: "Retirer ces articles du panier",
+  cart_changed_try_again: "Ton panier a changé pendant la vérification. Réessaie.",
 }
