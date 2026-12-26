@@ -111,6 +111,60 @@ describe('guardFetch', () => {
     expect(onRestricted).toHaveBeenCalledTimes(2)
   })
 
+  // a body that resolves when the test says so, to change the signed-in token meanwhile
+  const deferred = () => {
+    let release
+    const body = new Promise((resolve) => { release = () => resolve(RESTRICTED) })
+    const res = { status: 403, ok: false, clone: () => ({ json: () => body }) }
+    return { res, release }
+  }
+
+  it('still signs out when the login library removed the token before the body was read', async () => {
+    const onRestricted = jest.fn()
+    let current = 't'
+    const d = deferred()
+    await guardFetch(() => Promise.resolve(d.res), onRestricted, { apiBase: API, currentToken: () => current })(API + 'fetchUserData/', SESSION)
+    current = '' // steemconnect clears access_token on its own 403
+    d.release()
+    await flush()
+    expect(onRestricted).toHaveBeenCalledTimes(1)
+  })
+
+  it('does nothing when another account signed in before the body was read', async () => {
+    const onRestricted = jest.fn()
+    let current = 't'
+    const d = deferred()
+    await guardFetch(() => Promise.resolve(d.res), onRestricted, { apiBase: API, currentToken: () => current })(API + 'x', SESSION)
+    current = 'other'
+    d.release()
+    await flush()
+    expect(onRestricted).not.toHaveBeenCalled()
+  })
+
+  it('a refusal for a token that is not the signed-in one is not even read', async () => {
+    const onRestricted = jest.fn()
+    const clone = jest.fn(() => response(403, RESTRICTED))
+    const res = { status: 403, ok: false, clone }
+    await guardFetch(() => Promise.resolve(res), onRestricted, { apiBase: API, currentToken: () => '' })(API + 'x', SESSION)
+    await flush()
+    expect(clone).not.toHaveBeenCalled()
+    expect(onRestricted).not.toHaveBeenCalled()
+  })
+
+  it('reads the token from a Headers object, from [name, value] pairs and in any header case', async () => {
+    const forms = [
+      new Headers({ 'X-Acti-Token': 'Bearer t' }),
+      [['Content-Type', 'application/json'], ['X-ACTI-TOKEN', 'Bearer t']],
+      { 'X-Acti-Token': 't' }
+    ]
+    for (const headers of forms) {
+      const onRestricted = jest.fn()
+      await guardFetch(() => Promise.resolve(response(403, RESTRICTED)), onRestricted, opts())(API + 'x', { headers })
+      await flush()
+      expect(onRestricted).toHaveBeenCalledTimes(1)
+    }
+  })
+
   it('20 parallel refusals of one token give one sign-out; a 200 in between does not re-arm it', async () => {
     const onRestricted = jest.fn()
     const queue = [response(200, { error: 'x' })].concat(Array.from({ length: 20 }, () => response(403, RESTRICTED)))
@@ -190,7 +244,7 @@ describe('the plugin', () => {
     expect(store.dispatch).toHaveBeenCalledWith('steemconnect/logout')
     expect(localStorage.getItem('std_login')).toBeNull()
     expect(localStorage.getItem('std_login_name')).toBeNull()
-    expect(Vue.notify).toHaveBeenCalledWith(expect.objectContaining({ group: 'age-restricted', text: 'age_restricted_notice<br>age_restricted_contact' }))
+    expect(Vue.notify).toHaveBeenCalledWith(expect.objectContaining({ group: 'age-restricted', text: 'age_restricted_notice<br>age_restricted_contact', duration: -1 }))
   })
 })
 
@@ -296,6 +350,7 @@ describe('signup', () => {
     expect(html).not.toContain('actifit.signup')
     expect(html).not.toContain('8.334')
     expect(html).toContain('<code>signup:0123456789abcdef01234567</code>')
+    expect(renderSignup({ quote })).not.toContain('<code>signup:')
   })
 
   it('a refused promo signup no longer asks to keep the page open', () => {
@@ -326,9 +381,11 @@ describe('the raw code never reaches the user', () => {
       delete global.fetch
     }
   })
-  it('the video upload shows no second error', () => {
+  it('the video upload and the video list show no second error', () => {
     const src = fs.readFileSync(path.join(ROOT, 'pages/_username/videos/new.vue'), 'utf8')
     expect(src).toMatch(/if \(err && err\.message === 'age_restricted'\) return;\s*\n\s*this\.\$notify/)
+    // the list (runs on page load) also stops its refresh spinner
+    expect(src).toMatch(/if \(err && err\.message === 'age_restricted'\) \{ this\.isRotating = false; return; \}\s*\n\s*this\.\$notify/)
   })
   it('a login refusal shows where to write, on the login page and in the login modal', () => {
     for (const f of ['pages/login.vue', 'components/LoginModal.vue']) {

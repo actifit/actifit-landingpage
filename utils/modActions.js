@@ -12,6 +12,9 @@
  */
 import { AGE_RESTRICTED } from '~/utils/ageRestriction'
 
+// shown instead of the raw age_restricted code (the account is signed out and told why)
+const AGE_TEXT = 'Actifit is for users 18 and over.'
+
 export const MOD_ENABLED_ACTIONS = ['ban', 'unban', 'verifynewbie', 'freesignup']
 
 // the only links shown to the moderator as free signup links: a hostile API must not be able
@@ -79,6 +82,7 @@ async function postJson (url, token, body) {
   const json = await res.json().catch(() => null)
   // a 429 is either the bot's own limit (it says which) or the per-connection rate limit
   if (res.status === 429) return { error: (json && typeof json.error === 'string' && json.error) || 'Too many moderator actions from this connection. Please wait a few minutes.' }
+  if (json && json.error === AGE_RESTRICTED) return { error: AGE_TEXT }
   return json || { error: 'Please try again shortly.' }
 }
 
@@ -99,8 +103,7 @@ export async function fetchFreeSignups ({ apiUrl, token }) {
     const json = await res.json().catch(() => null)
     if (!json || !Array.isArray(json.links)) {
       const why = json && (json.error || json.message)
-      // under 18: the account is signed out and told why; never show the raw code
-      if (why === AGE_RESTRICTED) return { error: 'Actifit is for users 18 and over.' }
+      if (why === AGE_RESTRICTED) return { error: AGE_TEXT }
       return { error: typeof why === 'string' && why ? why : 'Please try again shortly.' }
     }
     const links = json.links

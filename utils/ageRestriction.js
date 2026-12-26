@@ -79,14 +79,15 @@ const storedToken = () => {
  */
 export function guardFetch (fetchFn, onRestricted, { apiBase, currentToken = storedToken } = {}) {
   let lastRefused = ''
-  const current = (token) => token && token !== lastRefused && token === currentToken()
   return (input, init) =>
     fetchFn(input, init).then((res) => {
       if (res && res.status === 403 && isSessionRequest(input, init, apiBase)) {
         const token = sentToken(input, init)
-        if (current(token)) {
+        if (token && token !== lastRefused && token === currentToken()) {
           res.clone().json().then((body) => {
-            if (body && body.error === AGE_RESTRICTED && current(token)) {
+            // the login library may already have removed this token by now (it does on its own
+            // 403): still ours, unless another account has signed in meanwhile
+            if (body && body.error === AGE_RESTRICTED && token !== lastRefused && ['', token].includes(currentToken())) {
               lastRefused = token
               onRestricted()
             }
