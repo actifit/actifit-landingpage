@@ -267,3 +267,19 @@ describe('pages/arena/_id: where the section shows', () => {
     expect(ctx.openPlayer).toHaveBeenCalledTimes(1)
   })
 })
+
+describe('right-to-left (Arabic)', () => {
+  // the build compiles logical CSS (text-align: start, margin-inline-end) to left/right,
+  // so the component uses physical values with a [dir="rtl"] override
+  const css = fs.readFileSync(path.join(__dirname, '../../../components/ArenaHoldStrong.vue'), 'utf8').split('<style')[1]
+  it('uses no logical alignment or one-sided logical margin', () => {
+    expect(css).not.toMatch(/text-align:\s*(start|end)/)
+    expect(css).not.toMatch(/margin-inline-(start|end)/)
+  })
+  it('right-aligns the hero text and the cards in RTL, and flips the icon and label gaps', () => {
+    expect(css).toMatch(/\[dir="rtl"\] \.hs-hero__text \{ text-align: right; \}/)
+    expect(css).toMatch(/\[dir="rtl"\] \.hs-card \{ text-align: right; \}/)
+    expect(css).toMatch(/\[dir="rtl"\] \.hs-badge\.is-countdown i \{ margin-right: 0; margin-left: 4px; \}/)
+    expect(css).toMatch(/\[dir="rtl"\] \.hs-levels__label \{ margin-right: 0; margin-left: 4px; \}/)
+  })
+})

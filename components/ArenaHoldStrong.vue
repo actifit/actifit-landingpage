@@ -171,8 +171,10 @@
     flex-direction: column;
     justify-content: center;
     padding: 32px 40px 32px 8px;
-    text-align: start;
+    text-align: left;
   }
+  /* physical values with a [dir] override: the build compiles logical ones to left/right */
+  [dir="rtl"] .hs-hero__text { text-align: right; }
   .hs-hero__badges { display: flex; flex-wrap: wrap; gap: 6px; margin: 0 0 10px; }
   .hs-badge {
     display: inline-block;
@@ -186,7 +188,8 @@
     color: #fff;
   }
   .hs-badge.is-countdown { text-transform: none; font-variant-numeric: tabular-nums; }
-  .hs-badge.is-countdown i { margin-inline-end: 4px; }
+  .hs-badge.is-countdown i { margin-right: 4px; }
+  [dir="rtl"] .hs-badge.is-countdown i { margin-right: 0; margin-left: 4px; }
   .hs-hero__ended { margin: 0; font-weight: 700; color: #ffd0d7; }
   .hs-hero__msg { margin: 10px 0 0; font-size: 0.92rem; color: #ffd0d7; }
   .hs-hero__eyebrow {
@@ -263,7 +266,8 @@
   }
   .hs-cards__title { margin: 0; font-size: 1.35rem; font-weight: 800; color: #1f2430; }
   .hs-levels { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
-  .hs-levels__label { font-weight: 700; font-size: 0.9rem; margin-inline-end: 4px; color: #1f2430; }
+  .hs-levels__label { font-weight: 700; font-size: 0.9rem; margin-right: 4px; color: #1f2430; }
+  [dir="rtl"] .hs-levels__label { margin-right: 0; margin-left: 4px; }
   .hs-levels__btn { border: 2px solid #e31337; background: #fff; color: #e31337; border-radius: 999px; padding: 4px 14px; font-weight: 700; font-size: 0.88rem; }
   .hs-levels__btn.is-on { background: #e31337; color: #fff; }
   .hs-cards__list {
@@ -279,7 +283,7 @@
     width: 100%;
     height: 100%;
     padding: 10px 10px 14px;
-    text-align: start;
+    text-align: left;
     font: inherit;
     color: inherit;
     background: #fff;
@@ -317,6 +321,7 @@
   }
   .hs-card__inset.is-bottom-right { bottom: 8px; }
   .hs-card__inset.is-top-right { top: 8px; }
+  [dir="rtl"] .hs-card { text-align: right; }
   .hs-card__name { display: block; margin: 12px 4px 2px; font-size: 1.02rem; color: #1f2430; }
   .hs-card__dose { display: block; margin: 0 4px; color: #6b7280; font-variant-numeric: tabular-nums; }
 
