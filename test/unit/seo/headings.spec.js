@@ -17,7 +17,10 @@ describe('SEO page headings', () => {
   it('renders headings in unauthenticated user-rank and wallet states', () => {
     expect(userRank).toContain("<h1 class=\"mb-4 h3\">{{ $t('User_rank_details') }}</h1>")
     expect(wallet).toContain("<h1 class=\"mb-4 h3\">{{ $t('Wallet') }}</h1>")
-    expect(referrals.match(/<ListHeadingSection :textualDisplay="\$t\('Referrals'\)" \/>/g)).toHaveLength(2)
+    // logged out: the shared heading; signed in, the redesigned pages have their own h1
+    expect(referrals.match(/<ListHeadingSection :textualDisplay="\$t\('Referrals'\)" \/>/g)).toHaveLength(1)
+    expect(referrals).toMatch(/<h1 class="ref-title">/)
+    expect(userRank).toMatch(/<h1 class="rank-title">/)
   })
 
   it('does not nest the shared h1 inside another heading', () => {
