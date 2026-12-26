@@ -20,6 +20,14 @@ blurt.api.setOptions({ url: process.env.blurtApiNode });
 
 // returning promises to be able to wait for data
 
+// The logged-in account (lowercase), or '' when logged out. A reply about "my" tokens, rank or
+// referrals is committed only while it is still the account it was asked for: after an account
+// switch a late reply for the previous one would otherwise show its values to the new one.
+const currentAccount = (state) => {
+  const u = state.steemconnect && state.steemconnect.user
+  return u && u.account && u.account.name ? u.account.name.toLowerCase() : ''
+}
+
 export default {
   initializeDarkMode({ state, commit }) {
     if (process.client) {
@@ -38,9 +46,10 @@ export default {
   },
   fetchUserTokens({ state, commit }, tgtUser) {
     return new Promise((resolve, reject) => {
-      let user = (tgtUser && tgtUser != '') ? tgtUser : state.steemconnect.user.account.name.toLowerCase();
+      const own = !(tgtUser && tgtUser != '')
+      let user = own ? state.steemconnect.user.account.name.toLowerCase() : tgtUser;
       fetch(process.env.actiAppUrl + 'user/' + user).then(res => {
-        res.json().then(json => commit('setUserTokens', json.tokens)).catch(e => reject(e))
+        res.json().then(json => { if (!own || currentAccount(state) === user) commit('setUserTokens', json.tokens) }).catch(e => reject(e))
       }).catch(e => reject(e))
     })
   },
@@ -76,8 +85,9 @@ export default {
   },
   fetchReferrals({ state, commit }) {
     return new Promise((resolve, reject) => {
-      fetch(process.env.actiAppUrl + 'signups/' + state.steemconnect.user.account.name.toLowerCase()).then(res => {
-        res.json().then(json => commit('setReferrals', json || [])).catch(e => reject(e))
+      const user = state.steemconnect.user.account.name.toLowerCase()
+      fetch(process.env.actiAppUrl + 'signups/' + user).then(res => {
+        res.json().then(json => { if (currentAccount(state) === user) commit('setReferrals', json || []) }).catch(e => reject(e))
       }).catch(e => reject(e))
     })
   },
@@ -108,8 +118,9 @@ export default {
 
   fetchUserRank({ state, commit }) {
     return new Promise((resolve, reject) => {
-      fetch(process.env.actiAppUrl + 'getRank/' + state.steemconnect.user.account.name.toLowerCase()).then(res => {
-        res.json().then(json => commit('setUserRank', json)).catch(e => reject(e))
+      const user = state.steemconnect.user.account.name.toLowerCase()
+      fetch(process.env.actiAppUrl + 'getRank/' + user).then(res => {
+        res.json().then(json => { if (currentAccount(state) === user) commit('setUserRank', json) }).catch(e => reject(e))
       }).catch(e => reject(e))
     })
   },

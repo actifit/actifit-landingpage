@@ -105,7 +105,7 @@ describe('referrals: free signup links', () => {
   it('the claim button needs the full server answer; off on either side shows the note; no claim while off', () => {
     expect(src).toContain('<div v-if="freeLinksView.state === \'claimable\'">')
     expect(src).toContain('<div v-if="!freeSignupLinksAvailable || freeLinksView.state === \'unavailable\'" class="alert alert-warning" role="alert">')
-    expect(src).toMatch(/async claimSignupLinks \(\) \{\s*if \(!this\.freeSignupLinksAvailable \|\| this\.claimingLinks\) return/)
+    expect(src).toMatch(/async claimSignupLinks \(\) \{\s*if \(!this\.freeSignupLinksAvailable \|\| this\.claimingLinks \|\| !this\.user\) return/)
   })
 })
 

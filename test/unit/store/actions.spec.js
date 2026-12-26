@@ -98,6 +98,36 @@ describe('store/actions', () => {
       expect(commit).toHaveBeenCalledWith('setUserRank', rank)
     })
 
+    // an account switch while a reply is on its way: it belongs to the previous account
+    it.each([
+      ['fetchUserTokens', 'user/alice', 'setUserTokens', { tokens: 5 }],
+      ['fetchReferrals', 'signups/alice', 'setReferrals', [{ account_name: 'x' }]],
+      ['fetchUserRank', 'getRank/alice', 'setUserRank', { user_rank: 31 }]
+    ])('%s drops a reply that arrives after another account logged in', async (action, url, mutation, body) => {
+      global.fetch.mockReturnValue(jsonResponse(body))
+      const state = makeState()
+      actions[action]({ state, commit })
+      state.steemconnect.user = { account: { name: 'Bob' } }
+      await flush()
+      expect(global.fetch).toHaveBeenCalledWith(API + url)
+      expect(commit).not.toHaveBeenCalled()
+      // and after logout
+      const out = makeState()
+      actions[action]({ state: out, commit })
+      out.steemconnect.user = null
+      await flush()
+      expect(commit).not.toHaveBeenCalledWith(mutation, expect.anything())
+    })
+
+    it('fetchUserTokens for a named user still commits whoever is logged in', async () => {
+      global.fetch.mockReturnValue(jsonResponse({ tokens: 3 }))
+      const state = makeState()
+      actions.fetchUserTokens({ state, commit }, 'bob')
+      state.steemconnect.user = { account: { name: 'Carol' } }
+      await flush()
+      expect(commit).toHaveBeenCalledWith('setUserTokens', 3)
+    })
+
     it('fetchModerators commits the list with no user dependency', async () => {
       clearSharedFetchCache()
       global.fetch.mockReturnValue(jsonResponse([{ name: 'mod1' }]))

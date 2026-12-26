@@ -69,6 +69,12 @@ describe('store/mutations', () => {
       expect(state.userRankObj).toBe(rankObj)
       expect(state.userRank).toBe(7)
     })
+
+    it('resetUserStats puts tokens, rank and referrals back to their initial values', () => {
+      const state = { userTokens: 900, referrals: [{ account_name: 'x' }], userRank: 31, userRankObj: { user_rank: 31 }, userReportCount: 4 }
+      mutations.resetUserStats(state)
+      expect(state).toEqual({ userTokens: 0, referrals: [], userRank: 0, userRankObj: '', userReportCount: 4 })
+    })
   })
 
   describe('communities append/replace', () => {
