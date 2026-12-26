@@ -23,7 +23,7 @@ Layered strategy — see `test/README.md` for full details.
 
 - **Jest** (`jest@27` + `@vue/vue2-jest@27` + `@vue/test-utils@1`) for unit, Vuex
   store, and Vue 2 component tests. Test files: `test/**/*.spec.js`.
-- **Playwright** (`@playwright/test@1.40`) for browser E2E in `e2e/**`, driving the
+- **Playwright** (`@playwright/test@1.62`) for browser E2E in `e2e/**`, driving the
   real dev server on login-free critical paths.
 - `babel.config.js` only fills an `env.test` block, so it is a **no-op for the
   Nuxt production build** (Nuxt never uses envName `test`). Do not add top-level

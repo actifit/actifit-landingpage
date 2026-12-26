@@ -57,8 +57,7 @@ describe('proxy upstream calls', () => {
   })
 
   it('the deadline uses a manual AbortController, not AbortSignal.timeout', () => {
-    // Written for Node 16, where AbortSignal.timeout() (Node 17.3+) threw on every
-    // upstream call. The manual controller works on every Node, so it stays.
+    // One controller per request, fired at the same deadline as axios's timeout.
     const code = src.split('\n').filter((l) => !/^\s*(\/\/|\*)/.test(l)).join('\n')
     expect(code).not.toMatch(/AbortSignal\.timeout/)
     expect(code).toMatch(/new AbortController\(\)/)
