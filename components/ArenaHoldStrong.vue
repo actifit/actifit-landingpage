@@ -6,6 +6,11 @@
         <img :src="photo('hero')" :alt="$t('Arena_HS_Hero_Alt')" width="1920" height="1080" loading="eager" fetchpriority="high" decoding="async" class="hs-hero__img" />
       </div>
       <div class="hs-hero__text">
+        <!-- live state and countdown, as on every other challenge page -->
+        <p class="hs-hero__badges">
+          <span class="hs-badge" :class="'state-' + arenaState(ch)">{{ arenaStateLabel(ch) }}</span>
+          <span v-if="arenaCountdown(ch)" class="hs-badge is-countdown"><i class="far fa-clock" aria-hidden="true"></i> {{ arenaCountdown(ch) }}</span>
+        </p>
         <p v-if="ch.title" class="hs-hero__eyebrow">{{ ch.title }}</p>
         <h1 id="hs-title" class="hs-hero__title">{{ $t('Arena_HS_Hero_Headline') }}</h1>
         <p class="hs-hero__meta">{{ $t('Arena_HS_Hero_Meta', { minutes, days }) }}</p>
@@ -30,7 +35,10 @@
               <a href="#" class="hs-hero__login" @click.prevent="login">{{ $t('Arena_Have_Account') }}</a>
             </template>
           </template>
+          <p v-else class="hs-hero__ended">{{ ch.state === 'cancelled' ? $t('Arena_Round_Cancelled') : $t('Arena_Round_Ended') }}</p>
         </div>
+        <!-- a join that failed or is pending: said here, not only in the sidebar far below on phones -->
+        <p v-if="actionMsg" class="hs-hero__msg" role="status">{{ actionMsg }}</p>
       </div>
     </div>
 
@@ -64,10 +72,12 @@
   import { campaignDates } from '~/utils/arenaCampaigns'
   import { doseText } from '~/utils/arenaRoutine'
   import { gaEvent } from '~/utils/gaEvent'
+  import arenaClock from '~/mixins/arenaClock'
 
   // The photo top section of the Hold Strong page (utils/arenaHoldStrong.js). The
   // page decides when it shows and owns joining; set times come from the routine.
   export default {
+    mixins: [arenaClock],
     props: {
       ch: { type: Object, required: true },
       routine: { type: Object, default: null }, // fromServedRoutine(); null while loading
@@ -77,7 +87,8 @@
       acting: { type: Boolean, default: false },
       joinLabel: { type: String, default: '' },
       signupPath: { type: String, required: true },
-      promoCode: { type: String, default: '' }
+      promoCode: { type: String, default: '' },
+      actionMsg: { type: String, default: '' }
     },
     computed: {
       locale () {
@@ -160,7 +171,24 @@
     flex-direction: column;
     justify-content: center;
     padding: 32px 40px 32px 8px;
+    text-align: start;
   }
+  .hs-hero__badges { display: flex; flex-wrap: wrap; gap: 6px; margin: 0 0 10px; }
+  .hs-badge {
+    display: inline-block;
+    padding: 3px 10px;
+    border-radius: 999px;
+    font-size: 0.75rem;
+    font-weight: 700;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    background: rgba(255, 255, 255, 0.16);
+    color: #fff;
+  }
+  .hs-badge.is-countdown { text-transform: none; font-variant-numeric: tabular-nums; }
+  .hs-badge.is-countdown i { margin-inline-end: 4px; }
+  .hs-hero__ended { margin: 0; font-weight: 700; color: #ffd0d7; }
+  .hs-hero__msg { margin: 10px 0 0; font-size: 0.92rem; color: #ffd0d7; }
   .hs-hero__eyebrow {
     margin: 0 0 8px;
     font-size: 0.8rem;
@@ -269,7 +297,7 @@
   .hs-card__media {
     position: relative;
     display: block;
-    aspect-ratio: 4 / 3;
+    aspect-ratio: 16 / 9;
     border-radius: 10px;
     overflow: hidden;
     background: #f1f1f1;
@@ -277,8 +305,9 @@
   .hs-card__photo { display: block; width: 100%; height: 100%; object-fit: cover; }
   .hs-card__inset {
     position: absolute;
-    inset-inline-end: 8px;
-    width: 26%;
+    /* physical right, also in RTL: the photos are not mirrored, so the corner kept clear is too */
+    right: 8px;
+    width: 22%;
     height: auto;
     aspect-ratio: 1;
     padding: 4px;

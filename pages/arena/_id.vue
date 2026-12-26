@@ -14,7 +14,7 @@
 
       <div v-else class="arena-detail">
         <!-- Hold Strong: photo hero and the four holds, in place of the generic hero -->
-        <ArenaHoldStrong v-if="holdStrong" :ch="ch" :routine="routine" :is-logged-in="isLoggedIn" :joined="joined" :joinable="joinable" :acting="acting" :join-label="joinLabel" :signup-path="signupPath" :promo-code="promoCode" @join="joinChallenge" @login="openLogin" @start="openPlayer(0)" @level="setLevel" @open="openMove" />
+        <ArenaHoldStrong v-if="holdStrong" :ch="ch" :routine="routine" :is-logged-in="isLoggedIn" :joined="joined" :joinable="joinable" :acting="acting" :join-label="joinLabel" :signup-path="signupPath" :promo-code="promoCode" :action-msg="actionMsg" @join="joinChallenge" @login="openLogin" @start="openPlayer(0)" @level="setLevel" @open="openMove" />
         <!-- Hero -->
         <div v-else class="arena-hero">
           <img :src="artUrl(ch)" :alt="ch.title || humanize(ch.type)" class="arena-hero__img" />
@@ -488,7 +488,7 @@
       },
       // the campaign block is the way in for newcomers: logged out, challenge still open.
       // Not under the Hold Strong hero, which already has the title and the free signup
-      // (and sends the same arena_campaign_cta event, so the funnel is unchanged)
+      // (it sends the same arena_campaign_cta event, with cta hero_signup / hero_login)
       showCampaign () {
         return !!(this.campaign && !this.isLoggedIn && this.joinable && !this.holdStrong)
       },
@@ -928,8 +928,9 @@
       // right back on this challenge logged in — matching how the rest of the app
       // gates login (mirrors the referrals/settings pages' Bootstrap-modal pattern).
       openLogin () {
+        // render the modal first (v-if), then show it once it is in the DOM
+        this.showLoginModal = true
         this.$nextTick(() => {
-          this.showLoginModal = true
           if (typeof $ !== 'undefined' && $ && typeof $.fn.modal === 'function') {
             $('#loginModal').modal('show')
           }

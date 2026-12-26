@@ -53,11 +53,11 @@ describe('utils/arenaHoldStrong', () => {
     expect(isHoldStrong(null)).toBe(false)
   })
 
-  it('puts the stick figure top-right on the hollow body hold, bottom-right elsewhere', () => {
+  it('puts the stick figure top-right, clear of hands and feet; bottom-right on the doorway push', () => {
     const corners = Object.fromEntries(HOLD_STRONG_MOVES.map(m => [m.key, insetCorner(m)]))
     expect(corners).toEqual({
-      'push-up-hold': 'bottom-right',
-      'split-squat-hold': 'bottom-right',
+      'push-up-hold': 'top-right',
+      'split-squat-hold': 'top-right',
       'doorway-push': 'bottom-right',
       'hollow-body-hold': 'top-right'
     })
@@ -97,11 +97,21 @@ describe('components/ArenaHoldStrong: cards', () => {
     expect(w.find('.hs-levels').exists()).toBe(false)
   })
 
-  it('renders the inset top-right only on the hollow body card', () => {
+  it('renders each card with its own name, photo, alt text and inset corner', () => {
     const cards = make().findAll('.hs-card').wrappers
     expect(cards).toHaveLength(4)
-    expect(cards.map(c => c.find('.hs-card__inset').classes().includes('is-top-right'))).toEqual([false, false, false, true])
+    expect(cards.map(c => c.find('.hs-card__inset').classes().includes('is-top-right'))).toEqual([true, true, false, true])
     expect(cards.map(c => c.find('.hs-card__inset').attributes('src'))).toEqual(HOLD_STRONG_MOVES.map(m => '/img/arena/moves/' + m.key + '.svg'))
+    expect(cards.map(c => c.find('.hs-card__photo').attributes('src'))).toEqual(HOLD_STRONG_MOVES.map(m => '/img/arena/hold-strong-photos/' + m.key + '.webp'))
+    expect(cards.map(c => c.find('.hs-card__photo').attributes('alt'))).toEqual(HOLD_STRONG_MOVES.map(m => en['Arena_HS_Alt_' + m.id]))
+    expect(cards.map(c => c.find('.hs-card__name').text())).toEqual(HOLD_STRONG_MOVES.map((m, i) => (i + 1) + '. ' + en['Arena_HS_Move_' + m.id]))
+  })
+
+  it('the inset uses a physical right edge, so RTL never moves it onto the hands', () => {
+    const src = fs.readFileSync(path.resolve(__dirname, '../../../components/ArenaHoldStrong.vue'), 'utf8')
+    const css = src.slice(src.indexOf('.hs-card__inset {'), src.indexOf('}', src.indexOf('.hs-card__inset {')))
+    expect(css).toMatch(/\bright: 8px/)
+    expect(css).not.toMatch(/inset-inline-end/)
   })
 
   it('level buttons and cards hand the choice back to the page', async () => {
@@ -164,6 +174,30 @@ describe('components/ArenaHoldStrong: hero', () => {
     const closed = make({ joinable: false })
     expect(closed.find('.hs-cta').exists()).toBe(false)
     expect(closed.find('.hs-hero__login').exists()).toBe(false)
+    expect(closed.find('.hs-hero__ended').text()).toBe(en.Arena_Round_Ended)
+    expect(make({ joinable: false, ch: { ...HOLD, state: 'cancelled' } }).find('.hs-hero__ended').text()).toBe(en.Arena_Round_Cancelled)
+    expect(make().find('.hs-hero__ended').exists()).toBe(false)
+  })
+
+  it('shows the state badge and the countdown, as other challenge pages do', async () => {
+    jest.useFakeTimers('modern')
+    jest.setSystemTime(new Date('2027-01-02T00:00:00Z'))
+    try {
+      const w = make()
+      await w.vm.$nextTick()
+      expect(w.find('.hs-badge.state-upcoming').text()).toBe(en.Arena_State_Upcoming)
+      expect(w.find('.hs-badge.is-countdown').text()).toContain(en.Arena_Starts_In)
+      w.destroy()
+    } finally {
+      jest.useRealTimers()
+    }
+  })
+
+  it('a join message from the page shows under the hero button', () => {
+    expect(make().find('.hs-hero__msg').exists()).toBe(false)
+    const msg = make({ isLoggedIn: true, actionMsg: 'Arena_Action_Failed' }).find('.hs-hero__msg')
+    expect(msg.text()).toBe('Arena_Action_Failed')
+    expect(msg.attributes('role')).toBe('status')
   })
 })
 

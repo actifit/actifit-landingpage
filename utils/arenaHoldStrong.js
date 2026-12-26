@@ -12,10 +12,11 @@ export const PHOTO_DIR = '/img/arena/hold-strong-photos/'
 // `id` names the lang keys (Arena_HS_Move_<id>, Arena_HS_Alt_<id>); `key` is the
 // routine's move key, which also names the photo and the stick figure. `pos` is
 // the photo's object-position in the card crop, keeping the person in frame.
-// The stick-figure inset sits bottom-right, except where it would cover the person.
+// The stick-figure inset sits top-right, clear of the hands and feet in these photos;
+// bottom-right only on the doorway push, whose bottom-right corner is bare wall.
 export const HOLD_STRONG_MOVES = [
-  { key: 'push-up-hold', id: 'PushUp', pos: '60% 50%' },
-  { key: 'split-squat-hold', id: 'SplitSquat', pos: '30% 50%' },
+  { key: 'push-up-hold', id: 'PushUp', pos: '60% 50%', inset: 'top' },
+  { key: 'split-squat-hold', id: 'SplitSquat', pos: '30% 50%', inset: 'top' },
   { key: 'doorway-push', id: 'Doorway', pos: '100% 50%' },
   { key: 'hollow-body-hold', id: 'Hollow', pos: '55% 50%', inset: 'top' }
 ]
