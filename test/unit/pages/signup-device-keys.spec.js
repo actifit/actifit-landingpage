@@ -382,7 +382,7 @@ describe('review round 1 fixes', () => {
 
   test('after the account exists, the payment details and the paid button are gone', () => {
     const src = fs.readFileSync(path.join(ROOT, 'pages/signup.vue'), 'utf8')
-    expect(src).toContain('<div v-if="quote && quote.amount && !accountCreated">')
+    expect(src).toContain('<div v-if="quote && quote.amount && !accountCreated && !ageRestricted">')
     expect(src).toMatch(/v-else-if="!promo_code_chkbx && !accountCreated"/)
   })
 
@@ -445,7 +445,7 @@ describe('review round 2 fixes', () => {
           quoting: false, paymentSent: true, promo_code_chkbx: promo, promo_code_val: 'X', transferType: 'HIVE',
           quote: { fields: {}, memo: QUOTED.memo, amount: promo ? '' : '8.334', currency: 'HIVE', account: 'actifit.signup', afit_reward: 0 },
           username_invalid: '', username_exists: '', recaptchaUnavailable: false, captcha_invalid: '', error_proceeding: false, error_msg: '',
-          email: '', privatePostKey: 'k', currentStep: 3,
+          email: '', privatePostKey: 'k', currentStep: 3, ageRestricted: false,
         }),
         methods: Object.fromEntries(Object.keys(methods).map((m) => [m, () => {}]).concat([['$t', (k) => k]])),
       }).$mount()

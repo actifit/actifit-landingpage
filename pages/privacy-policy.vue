@@ -137,7 +137,7 @@
 
 		<h2>Children's Privacy</h2>
 		<p>Our Service does not address anyone under the age of 18 ("Children").</p>
-		<p>We do not knowingly collect personally identifiable information from anyone under the age of 18. If you are a parent or guardian and you are aware that your Children has provided us with Personal Data, please contact us. If we become aware that we have collected Personal Data from children without verification of parental consent, we take steps to remove that information from our servers.</p>
+		<p>We do not knowingly collect personally identifiable information from anyone under the age of 18. If you are a parent or guardian and you are aware that your child has provided us with Personal Data, please contact us. If we become aware that we have collected Personal Data from anyone under 18, we block the account and take steps to remove that information from our servers.</p>
 
 
 		<h2>Changes To This Privacy Policy</h2>

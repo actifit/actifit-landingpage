@@ -16,6 +16,16 @@ describe('runModAction', () => {
   const fields = { targetAction: 'ban', banuser: 'bob', ban_length: '10', ban_reason: 'spam' }
   const run = (sign, extra = {}) => runModAction(Object.assign({ apiUrl: API, token: 't', moderator: 'alice', fields, sign, canSign: () => true }, extra))
 
+  it('a refusal as under 18 is said in words, at the challenge and at the action', async () => {
+    const AGE = 'Actifit is for users 18 and over.'
+    global.fetch = jest.fn(() => reply({ error: 'age_restricted' }))
+    expect(await run(async () => ({ signature: 's' }))).toBe(AGE)
+    global.fetch = jest.fn()
+      .mockReturnValueOnce(reply({ success: true, nonce: NONCE, message: BAN_MSG }))
+      .mockReturnValueOnce(reply({ error: 'age_restricted' }))
+    expect(await run(async () => ({ signature: 's' }))).toBe(AGE)
+  })
+
   it('asks for a challenge, signs its message, then sends only the nonce and signature', async () => {
     global.fetch = jest.fn()
       .mockReturnValueOnce(reply({ success: true, nonce: NONCE, message: BAN_MSG }))
