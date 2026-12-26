@@ -99,8 +99,8 @@ describe('SafeRemarkable', () => {
   })
 })
 
-// The server runs Node 16 (.nvmrc), like CI. This loads the real sanitize-html and
-// cheerio/slim there, so a dependency that stops loading on Node 16 fails CI, not
+// CI runs the server's Node (.nvmrc). This loads the real sanitize-html and
+// cheerio/slim there, so a dependency that stops loading on that Node fails CI, not
 // every server-rendered page.
 describe('SafeRemarkable on the server (sanitize-html path)', () => {
   beforeAll(() => { process.client = false })

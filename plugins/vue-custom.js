@@ -837,7 +837,7 @@ function sanitizePostHtml (html_content) {
         return doc.body.innerHTML;
     } else {
         // Server-side link processing. cheerio/slim, not cheerio: the full build pulls in
-        // undici 7, which does not load on the server's Node 16 (.nvmrc).
+        // undici 7, which did not load on Node 16 (the server's Node until December 2026).
         const cheerio = require('cheerio/slim');
         const $ = cheerio.load(sanitized_html, null, false);
         // Empty every iframe (browsers never show its content). cheerio writes iframe text

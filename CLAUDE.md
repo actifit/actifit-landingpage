@@ -36,7 +36,7 @@ Layered strategy — see `test/README.md` for full details.
 
 ## Node.js Version
 
-Node.js **v16** is required (pinned in `.nvmrc` as v16.20.2). The project uses `package-lock.json` — ignore any `yarn` commands in the README.
+Node.js **v22** is required (pinned in `.nvmrc` as v22.24.0; `package.json` engines allows `^22.12.0`, the first 22.x that loads ES modules with `require()`). The project uses `package-lock.json` — ignore any `yarn` commands in the README.
 
 ## Architecture
 
