@@ -1766,7 +1766,7 @@ module.exports = {
   ref_boost_afit: "Баланс AFIT _MIN_+",
   ref_boost_afitx: "Баланс AFITX _MIN_+",
   ref_boost_met: "Условие выполнено.",
-  ref_missing_points: "Ещё нужно очков: _AMNT_",
+  ref_missing_points: "Ещё нужно баллов: _AMNT_",
   ref_missing_amount: "Ещё нужно: _AMNT_ _UNIT_",
   ref_progress_of: "_VAL_ из _MIN_",
   ref_open_wallet: "Открыть кошелёк",
@@ -1804,4 +1804,6 @@ module.exports = {
   rank_top_tier: "Достигнут высший уровень",
   rank_loading: "Загружаем ваш ранг…",
   rank_failed: "Сейчас не удалось загрузить ваш ранг. Попробуйте позже.",
+  ref_loading: "Загрузка…",
+  ref_failed: "Сейчас не удалось загрузить данные. Попробуйте позже.",
 }

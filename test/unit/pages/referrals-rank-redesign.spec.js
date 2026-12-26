@@ -20,14 +20,19 @@ const user = { account: { name: 'alice' } }
 const RANK = { user_rank: '0.14', afitx_rank: 0, delegation_score: 0, afit_tokens_score: 0.143581, tot_posts_score: 0, recent_posts_score: 0, full_afit_bal: 129.677, full_afitx_bal: 0 }
 
 // claim: what GET /claimableFreeAccounts answers (through the store action)
-function mountPage (Page, { getters = {}, claim = null, locale = 'en', dispatch = null } = {}) {
+// loaded: the store's replies (tokens, rank, referrals, both AFITX lookups) are already in
+function mountPage (Page, { getters = {}, claim = null, locale = 'en', dispatch = null, loaded = true } = {}) {
   const store = {
     getters: Object.assign({ 'steemconnect/user': user, userTokens: 129.677, referrals: [], userRank: '0.14', userRankObj: RANK }, getters),
     dispatch: dispatch || jest.fn((action) => Promise.resolve(action === 'fetchClaimableSignupLinks' ? claim : null)),
+    commit: jest.fn(),
+    subscribe: jest.fn(() => jest.fn()),
     state: {},
     _modulesNamespaceMap: { 'steemconnect/': {} }
   }
+  const ready = Page === ReferralsPage && loaded ? { stats: { tokens: 'ok', rank: 'ok', refs: 'ok' }, afitxAnswers: 2 } : {}
   return shallowMount(Page, {
+    data: () => ready,
     mocks: { $t: t, $store: store, $notify: jest.fn(), $i18n: { locale } },
     stubs: { NavbarBrand: true, Footer: true, LoginModal: true, Referral: true, ListHeadingSection: true, 'social-sharing': true, network: true }
   })
@@ -380,8 +385,12 @@ describe('referrals page: review fixes', () => {
   it('another account without a reload: nothing of the previous one stays', () => {
     const w = mountPage(ReferralsPage)
     w.setData({ afitx_he_balance: 40, afitx_se_balance: 20, afitx_balance: 60, freeLinks: [{ code: 'X' }], claimInfo: { status: true, needed: 5 }, claimingLinks: true })
-    w.vm.$options.watch.user.call(w.vm)
+    w.vm.$options.watch.user.call(w.vm, { account: { name: 'bob' } }, user)
     expect([w.vm.afitx_balance, w.vm.afitx_he_balance, w.vm.afitx_se_balance, w.vm.freeLinks.length, w.vm.claimingLinks, w.vm.claimInfo]).toEqual([0, 0, 0, 0, false, null])
+    // the previous account's tokens, rank and referrals go too, and read as loading
+    expect(w.vm.$store.commit).toHaveBeenCalledWith('resetUserStats')
+    expect(w.vm.stats).toEqual({ tokens: 'loading', rank: 'loading', refs: 'loading' })
+    expect([w.vm.afitxAnswers, w.vm.totalPercentBonus]).toEqual([0, '—'])
     expect(w.vm.stillShowing('alice')).toBe(true)
     expect(w.vm.stillShowing('bob')).toBe(false)
   })
@@ -443,5 +452,181 @@ describe('a referral row', () => {
     const css = fs.readFileSync(path.join(ROOT, 'components/Referral.vue'), 'utf8').split('<style')[1]
     expect(css).toMatch(/flex-wrap: wrap/)
     expect(css).toMatch(/min-width: 0/)
+  })
+})
+
+describe('review round 3', () => {
+  const ar = require('~/lang/ar_AE.js').default || require('~/lang/ar_AE.js')
+  const lang = (loc) => { const m = require(path.join(ROOT, 'lang', loc + '.js')); return m.default || m }
+  const pageKeys = (o) => Object.keys(o).filter((k) => /^(ref|rank)_/.test(k))
+
+  it('referrals: until the replies are in, "—" and a loading line, never made-up zeros', () => {
+    // values still in the store (the previous answer) count for nothing until this account's are in
+    const w = mountPage(ReferralsPage, { loaded: false, getters: { userTokens: 60000, userRank: '31' } })
+    const html = w.html()
+    expect(w.find('.ref-refs__count').text()).toContain('—')
+    expect(html).toContain(t('ref_loading'))
+    expect(html).not.toContain(t('No_referrals_notice'))
+    expect(html).not.toContain('Points still needed')
+    expect(html).toContain('— of 30')
+    expect(w.vm.totalPercentBonus).toBe('—')
+    expect(w.vm.boosts.map((b) => [b.state, b.met, b.value])).toEqual([['loading', false, 0], ['loading', false, 0], ['loading', false, 0]])
+  })
+
+  it('referrals: a failed call says so (for that account only)', async () => {
+    const dispatch = jest.fn((a) => (a === 'fetchReferrals' || a === 'fetchUserRank' ? Promise.reject(new Error('x')) : Promise.resolve(null)))
+    const w = mountPage(ReferralsPage, { loaded: false, dispatch })
+    await flush()
+    expect([w.vm.stats.refs, w.vm.stats.rank, w.vm.stats.tokens]).toEqual(['failed', 'failed', 'loading'])
+    expect(w.html()).toContain(t('ref_failed'))
+    // a failure that belongs to the previous account is not shown
+    const late = mountPage(ReferralsPage, { loaded: false, dispatch })
+    late.vm.stillShowing = () => false
+    await flush()
+    expect(late.vm.stats.refs).toBe('loading')
+  })
+
+  it('referrals: a reply is in once the store commits it; a rank without user_rank is a failure', async () => {
+    const w = mountPage(ReferralsPage, { loaded: false })
+    const [cb] = w.vm.$store.subscribe.mock.calls[0]
+    cb({ type: 'setUserTokens', payload: 10 })
+    cb({ type: 'setReferrals', payload: [] })
+    cb({ type: 'setUserRank', payload: { error: 'x' } })
+    expect(w.vm.stats).toEqual({ tokens: 'ok', rank: 'failed', refs: 'ok' })
+    cb({ type: 'setUserRank', payload: { user_rank: '31' } })
+    expect(w.vm.stats.rank).toBe('ok')
+    await flush() // both AFITX lookups answered
+    expect(w.vm.afitxAnswers).toBe(2)
+    w.destroy()
+    expect(w.vm.$store.subscribe.mock.results[0].value).toHaveBeenCalled()
+  })
+
+  it('referrals: a failed AFITX lookup reads as failed, not as 0 AFITX', async () => {
+    mockFindOne.mockImplementationOnce(() => Promise.reject(new Error('down')))
+    const w = mountPage(ReferralsPage, { loaded: false })
+    await flush()
+    expect(w.vm.boosts[2].state).toBe('failed')
+  })
+
+  it('the same account refreshed (a new user object) keeps a claim in progress', () => {
+    const w = mountPage(ReferralsPage)
+    w.setData({ claimingLinks: true, claimInfo: { status: true } })
+    w.vm.$options.watch.user.call(w.vm, { account: { name: 'alice' } }, user)
+    expect([w.vm.claimingLinks, w.vm.claimInfo]).toEqual([true, { status: true }])
+    expect(w.vm.$store.commit).not.toHaveBeenCalled()
+  })
+
+  it('a claim answered after an account switch shows nothing and leaves the new account alone', async () => {
+    let answer
+    const dispatch = jest.fn((a) => (a === 'claimSignupLinks' ? new Promise((resolve) => { answer = resolve }) : Promise.resolve(null)))
+    const w = mountPage(ReferralsPage, { dispatch })
+    const claimed = w.vm.claimSignupLinks()
+    w.vm.$options.watch.user.call(w.vm, { account: { name: 'bob' } }, user)
+    answer({ status: 'success' })
+    await claimed
+    expect(w.vm.$notify).not.toHaveBeenCalled()
+    // the mount's and the new account's status calls only: the stale claim does not refresh it
+    expect(dispatch.mock.calls.filter(([a]) => a === 'fetchClaimableSignupLinks').length).toBe(2)
+  })
+
+  it('an older claim-status answer never replaces a newer one', async () => {
+    const answers = []
+    const dispatch = jest.fn((a) => (a === 'fetchClaimableSignupLinks' ? new Promise((resolve) => answers.push(resolve)) : Promise.resolve(null)))
+    const w = mountPage(ReferralsPage, { dispatch })
+    const second = w.vm.loadClaimInfo()
+    answers[1]({ status: false, reason: 'cooldown' })
+    await second
+    answers[0]({ status: true })
+    await flush()
+    expect(w.vm.claimInfo).toEqual({ status: false, reason: 'cooldown' })
+  })
+
+  it('after logout the claim status and links are not loaded (no error)', async () => {
+    const w = mountPage(ReferralsPage, { getters: { 'steemconnect/user': null } })
+    await expect(w.vm.loadClaimInfo()).resolves.toBeUndefined()
+    await expect(w.vm.loadSignupLinks()).resolves.toBeUndefined()
+    await expect(w.vm.claimSignupLinks()).resolves.toBeUndefined()
+  })
+
+  it('a late failed links request of the previous account neither warns nor empties the codes', async () => {
+    localStorage.setItem('access_token', 'tok')
+    const savedUrl = process.env.actiAppUrl
+    process.env.actiAppUrl = 'https://api.test/'
+    const saved = global.fetch
+    global.fetch = jest.fn(() => Promise.resolve({ ok: false }))
+    try {
+      const w = mountPage(ReferralsPage)
+      w.setData({ freeLinks: [{ code: 'B1' }] })
+      w.vm.stillShowing = () => false
+      await w.vm.loadSignupLinks()
+      expect(global.fetch).toHaveBeenCalled()
+      expect(w.vm.$notify).not.toHaveBeenCalled()
+      global.fetch = jest.fn(() => Promise.reject(new Error('net')))
+      await w.vm.loadSignupLinks()
+      expect(w.vm.freeLinks).toEqual([{ code: 'B1' }])
+    } finally {
+      global.fetch = saved
+      process.env.actiAppUrl = savedUrl
+      localStorage.removeItem('access_token')
+    }
+  })
+
+  it('rank page: a new account clears the previous rank; the same one refreshed does not', () => {
+    const w = mountPage(RankPage)
+    w.vm.$options.watch.user.call(w.vm, { account: { name: 'alice' } }, user)
+    expect(w.vm.$store.commit).not.toHaveBeenCalled()
+    w.vm.$options.watch.user.call(w.vm, { account: { name: 'bob' } }, user)
+    expect(w.vm.$store.commit).toHaveBeenCalledWith('resetUserStats')
+  })
+
+  it('rank page: a counted amount rounds down, never up to a tier not reached', () => {
+    const w = mountPage(RankPage, { getters: { userRankObj: Object.assign({}, RANK, { full_afit_bal: 999.9996 }) } })
+    expect(w.text()).toContain('Counted for your rank: 999.999 AFIT')
+    expect(w.text()).not.toContain('Counted for your rank: 1,000 AFIT')
+  })
+
+  it('rank page, dark mode: a part that adds points keeps its red; the AFITX colour stays visible', () => {
+    const css = fs.readFileSync(path.join(ROOT, 'pages/userrank.vue'), 'utf8').split('<style')[1]
+    const grey = css.indexOf('.dark-mode .rank-contrib b {')
+    const on = css.indexOf('.dark-mode .rank-contrib.is-on b {')
+    expect(grey).toBeGreaterThan(-1)
+    expect(on).toBeGreaterThan(grey)
+    expect(css).toMatch(/\.dark-mode \.is-afitx \{ --part: #(?!7a0012)[0-9a-f]{6}; \}/)
+  })
+
+  it('Arabic: numbers with signs get a mark on both sides; one word for rank', () => {
+    for (const k of ['ref_boost_rank', 'ref_boost_afit', 'ref_boost_afitx']) expect([k, ar[k].includes('\u200e_MIN_+\u200e')]).toEqual([k, true])
+    expect(ar.ref_boost_hint).toContain('\u200e+5%\u200e')
+    for (const k of ['rank_reached_tier', 'rank_next_tier']) expect([k, ar[k].includes('\u200e_TIER_\u200e')]).toEqual([k, true])
+    for (const k of pageKeys(ar)) expect([k, /رتب/.test(ar[k])]).toEqual([k, false])
+  })
+
+  it('one term per language: es informes, ja アクティビティ, ru баллы', () => {
+    const es = lang('es_ES'); const ja = lang('ja_JP'); const ru = lang('ru_RU')
+    for (const k of pageKeys(es)) expect([k, /Reportes/.test(es[k])]).toEqual([k, false])
+    for (const k of pageKeys(ja)) expect([k, /活動レポート/.test(ja[k])]).toEqual([k, false])
+    for (const k of pageKeys(ru)) expect([k, /очк/.test(ru[k])]).toEqual([k, false])
+  })
+
+  it('every language has the loading and failed lines', () => {
+    for (const loc of LOCALES) {
+      const m = require(path.join(ROOT, 'lang', loc)); const o = m.default || m
+      expect([loc, !!o.ref_loading, !!o.ref_failed]).toEqual([loc, true, true])
+    }
+  })
+
+  it('numbers in pt, pl and hi follow the language (pt: the missing AFIT too)', () => {
+    const { formatNumber } = require('~/utils/numberFormat')
+    expect(formatNumber(1234567.5, 'pt')).toBe('1.234.567,5')
+    expect(formatNumber(1234567.5, 'pl')).toMatch(/^1\s234\s567,5$/)
+    expect(formatNumber(1234567.5, 'hi')).toBe('12,34,567.5')
+    const w = mountPage(ReferralsPage, { locale: 'pt', getters: { userTokens: 12500 } })
+    expect(w.text()).toContain('Still needed: 37.500 AFIT')
+    expect(w.text()).toContain('12.500 of 50.000')
+  })
+
+  it('the free-link note says there is NO referral reward, in German too', () => {
+    expect(lang('de_DE').ref_free_no_reward).toMatch(/\bkeine\b/)
+    expect(t('ref_free_no_reward')).toMatch(/does not earn/)
   })
 })

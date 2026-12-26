@@ -1804,4 +1804,6 @@ module.exports = {
   rank_top_tier: "En üst kademeye ulaşıldı",
   rank_loading: "Sıranız yükleniyor…",
   rank_failed: "Sıranız şu anda yüklenemedi. Lütfen daha sonra tekrar deneyin.",
+  ref_loading: "Yükleniyor…",
+  ref_failed: "Şu anda yüklenemedi. Lütfen daha sonra tekrar deneyin.",
 }

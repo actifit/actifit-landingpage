@@ -67,8 +67,9 @@
             </li>
           </ol>
           <div class="rank-comp__foot">
-            <!-- the amount the bot counted: BSC x2 and LP tokens x3 included -->
-            <span v-if="p.value !== null">{{ $t('rank_counted').replace('_AMOUNT_', fmt(p.value, 3) + ' ' + unit(p.key)) }}</span>
+            <!-- the amount the bot counted: BSC x2 and LP tokens x3 included; rounded down, so it never
+                 reads as a tier not reached (999.9996 is not 1,000) -->
+            <span v-if="p.value !== null">{{ $t('rank_counted').replace('_AMOUNT_', fmtDown(p.value) + ' ' + unit(p.key)) }}</span>
             <span v-else-if="p.reached > 0">{{ $t('rank_reached_tier').replace('_TIER_', tierText(p.key, p.tiers[p.reached - 1].from)) }}</span>
             <span v-else>{{ $t('rank_not_reached') }}</span>
             <span class="rank-comp__nxt" v-if="p.next">{{ $t('rank_next_tier').replace('_TIER_', tierText(p.key, p.next.from)) }}</span>
@@ -112,7 +113,7 @@
 
   import { mapGetters } from 'vuex'
   import { rankView, rankLoaded, shortNumber, RECENT_DAYS } from '~/utils/userRank'
-  import { formatNumber } from '~/utils/numberFormat'
+  import { formatNumber, roundDown } from '~/utils/numberFormat'
   
   export default {
 	head () {
@@ -182,7 +183,12 @@
 	  this.$store.dispatch('steemconnect/login')
 	},
 	watch: {
-	  user : 'fetchUserInfo',
+	  // another account (no reload): the previous one's rank goes until the new one is in
+	  user (now, before) {
+		const name = (u) => (u && u.account && u.account.name) || ''
+		if (name(now) !== name(before)) this.$store.commit('resetUserStats')
+		this.fetchUserInfo()
+	  },
 	  // a reply after a failed call means the rank is in
 	  userRankObj () { if (this.loaded) this.rankFailed = false }
 	},
@@ -206,6 +212,9 @@
 	  },
 	  fmt (n, digits = 2) {
 		return formatNumber(n, this.locale, digits)
+	  },
+	  fmtDown (n) {
+		return this.fmt(roundDown(n, 3), 3)
 	  },
 	  partName (key) {
 		return this.$t('rank_' + key + '_name')
@@ -292,6 +301,11 @@
   /* after the line above (same specificity): a part that adds points keeps its colour */
   .dark-mode .rank-dot[class*="is-"] { background: var(--part); }
   .dark-mode .rank-contrib b { color: #a0a6b0; }
+  /* after the line above (it would grey them too): a part that adds points stays red */
+  .dark-mode .rank-contrib.is-on b { color: var(--rank-red-dark); }
+  /* the darkest part colour is near-invisible on the dark card (1.3:1); a rose that stays apart
+     from the other reds (4:1 on #2a2a2a) */
+  .dark-mode .is-afitx { --part: #e05a8a; }
   .dark-mode .rank-tier__sub, .dark-mode .rank-ladtop { color: #a0a6b0; }
 
   @media (max-width: 900px) {

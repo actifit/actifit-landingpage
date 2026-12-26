@@ -25,6 +25,14 @@ export default {
   setDarkMode (state, darkMode){
 	state.darkMode = darkMode
   },
+  // another account logged in: the previous one's tokens, rank and referrals go back to the
+  // initial values (store/index.js) until the new account's replies are in
+  resetUserStats (state) {
+    state.userTokens = 0
+    state.referrals = []
+    state.userRank = 0
+    state.userRankObj = ''
+  },
   setUserRank (state, userRank) {
     state.userRankObj = userRank
 	state.userRank = userRank.user_rank

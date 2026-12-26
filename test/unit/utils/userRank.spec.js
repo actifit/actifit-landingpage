@@ -110,6 +110,13 @@ it('short tier labels', () => {
   expect([1080, 1500].map((n) => shortNumber(n, 'de'))).toEqual(['1.080', '1.500'])
 })
 
+it('roundUp / roundDown are not thrown off by float noise', () => {
+  expect(roundUp(0.1 + 0.2, 1)).toBe(0.3) // 0.30000000000000004 is not 0.4
+  expect(roundDown(4.35, 2)).toBe(4.35) // 4.35 * 100 = 434.99999999999994 is not 4.34
+  expect(roundUp(1.0001, 3)).toBe(1.001)
+  expect(roundDown(999.9996, 3)).toBe(999.999)
+})
+
 describe('rankLoaded', () => {
   it('only a numeric user_rank counts as loaded', () => {
     expect([rankLoaded(''), rankLoaded(null), rankLoaded({}), rankLoaded({ error: 'x' }), rankLoaded({ user_rank: 'abc' })]).toEqual([false, false, false, false, false])

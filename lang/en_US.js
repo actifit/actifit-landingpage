@@ -1823,5 +1823,7 @@ recent_post:'Recent Posts',
   rank_top_tier: "Top tier reached",
   rank_loading: "Loading your rank…",
   rank_failed: "Your rank couldn't be loaded right now. Please try again later.",
+  ref_loading: "Loading…",
+  ref_failed: "This couldn't be loaded right now. Please try again later.",
 }
 

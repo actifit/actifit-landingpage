@@ -1805,4 +1805,6 @@ module.exports = {
   rank_top_tier: "已达到最高档",
   rank_loading: "正在加载您的等级…",
   rank_failed: "暂时无法加载您的等级，请稍后再试。",
+  ref_loading: "正在加载…",
+  ref_failed: "暂时无法加载，请稍后再试。",
 }

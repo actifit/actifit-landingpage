@@ -11,9 +11,11 @@
       <section class="ref-card ref-refs">
         <div class="ref-refs__head">
           <h2 class="ref-h3">{{ $t('ref_list_title') }}</h2>
-          <div class="ref-refs__count">{{ around('ref_signups', '_N_')[0] }}<b><bdi dir="ltr">{{ fmt(refList.length, 0) }}</bdi></b>{{ around('ref_signups', '_N_')[1] }}</div>
+          <div class="ref-refs__count">{{ around('ref_signups', '_N_')[0] }}<b><bdi dir="ltr">{{ stats.refs === 'ok' ? fmt(refList.length, 0) : '—' }}</bdi></b>{{ around('ref_signups', '_N_')[1] }}</div>
         </div>
-        <div v-if="refList.length === 0" class="ref-empty">
+        <!-- until the list is in (or when the call failed), never "No referrals yet" -->
+        <p v-if="stats.refs !== 'ok'" class="ref-hint ref-pending" role="status">{{ $t(stats.refs === 'failed' ? 'ref_failed' : 'ref_loading') }}</p>
+        <div v-else-if="refList.length === 0" class="ref-empty">
           <div class="ref-empty__ic" aria-hidden="true"><i class="fas fa-user-friends"></i></div>
           <div>
             <b>{{ $t('No_referrals_notice') }}</b>
@@ -91,12 +93,13 @@
               <p class="ref-brow__exp">
                 <template v-if="b.text">{{ b.text }} </template>
                 <span v-if="b.met" class="ref-brow__met"><i class="fas fa-check" aria-hidden="true"></i> {{ $t('ref_boost_met') }}</span>
+                <span v-else-if="b.state !== 'ok'" class="ref-pending">{{ $t(b.state === 'failed' ? 'ref_failed' : 'ref_loading') }}</span>
                 <span v-else>{{ b.unit ? $t('ref_missing_amount').replace('_AMNT_', fmt(b.missing, 3)).replace('_UNIT_', b.unit) : $t('ref_missing_points').replace('_AMNT_', fmt(b.missing, 3)) }}</span>
               </p>
             </div>
             <div class="ref-brow__prog">
               <div class="ref-bar" role="progressbar" :aria-valuenow="Math.round(b.pct)" aria-valuemin="0" aria-valuemax="100"><span :style="{ width: b.pct + '%' }"></span></div>
-              <div class="ref-brow__need">{{ $t('ref_progress_of').replace('_VAL_', fmt(b.value, 3)).replace('_MIN_', fmt(b.min, 0)) }}</div>
+              <div class="ref-brow__need">{{ $t('ref_progress_of').replace('_VAL_', b.state === 'ok' ? fmt(b.value, 3) : '—').replace('_MIN_', fmt(b.min, 0)) }}</div>
             </div>
           </div>
           <div class="ref-boosts__btns">
@@ -182,6 +185,7 @@
   import { claimView } from '~/utils/earnedSignupLinks'
   import { withUtm } from '~/utils/utm'
   import { formatNumber, roundUp, roundDown } from '~/utils/numberFormat'
+  import { rankLoaded } from '~/utils/userRank'
 
   const ssc = new SSC(process.env.steemEngineRpc);
 
@@ -228,6 +232,13 @@
     claimInfo: null,
     claimingLinks: false,
     freeLinks: [],
+    // 'loading' | 'ok' | 'failed' for the store's tokens, rank and referrals of this account
+    stats: { tokens: 'loading', rank: 'loading', refs: 'loading' },
+    afitxAnswers: 0, // Steem-Engine and Hive-Engine answers in for this account (2 = loaded)
+    afitxFailed: false,
+    // request ids: an answer for an older request (or another account) is dropped
+    claimReq: 0,
+    infoReq: 0,
 	  }
 	},
     computed: {
@@ -251,7 +262,7 @@
       ...mapGetters(['userTokens', 'referrals', 'userRank']),
       // /signups answers a list; anything else (an error body) shows as none
       refList () {
-        return Array.isArray(this.referrals) ? this.referrals : []
+        return this.stats.refs === 'ok' && Array.isArray(this.referrals) ? this.referrals : []
       },
       locale () {
         return (this.$i18n && this.$i18n.locale) || 'en'
@@ -270,15 +281,17 @@
       // from the rank and balances recorded with each friend's signup)
       boosts () {
         // shown amounts round toward "not there yet": the value down, the missing part up
-        const row = (key, name, value, min, unit, text) => {
+        // a value not in yet (or failed) shows as such, never as a made-up 0
+        const row = (key, name, value, min, unit, text, state) => {
           const n = parseFloat(value)
-          const v = isFinite(n) ? n : 0
-          return { key, name, value: roundDown(v), min, unit, text, met: v >= min, missing: v >= min ? 0 : roundUp(min - v), pct: Math.min(100, Math.max(0, v / min * 100)) }
+          const v = state === 'ok' && isFinite(n) ? n : 0
+          return { key, name, state, value: roundDown(v), min, unit, text, met: v >= min, missing: v >= min ? 0 : roundUp(min - v), pct: Math.min(100, Math.max(0, v / min * 100)) }
         }
+        const afitx = this.afitxAnswers >= 2 ? 'ok' : (this.afitxFailed ? 'failed' : 'loading')
         return [
-          row('rank', this.$t('ref_boost_rank').replace('_MIN_', this.fmt(this.userRankMin, 0)), this.userRank, this.userRankMin, '', this.$t('ref_boost_rank_text')),
-          row('afit', this.$t('ref_boost_afit').replace('_MIN_', this.fmt(this.userTokensMin, 0)), this.userTokens, this.userTokensMin, 'AFIT', ''),
-          row('afitx', this.$t('ref_boost_afitx').replace('_MIN_', this.fmt(this.afitxMin, 0)), this.afitx_balance, this.afitxMin, 'AFITX', '')
+          row('rank', this.$t('ref_boost_rank').replace('_MIN_', this.fmt(this.userRankMin, 0)), this.userRank, this.userRankMin, '', this.$t('ref_boost_rank_text'), this.stats.rank),
+          row('afit', this.$t('ref_boost_afit').replace('_MIN_', this.fmt(this.userTokensMin, 0)), this.userTokens, this.userTokensMin, 'AFIT', '', this.stats.tokens),
+          row('afitx', this.$t('ref_boost_afitx').replace('_MIN_', this.fmt(this.afitxMin, 0)), this.afitx_balance, this.afitxMin, 'AFITX', '', afitx)
         ]
       },
       // progress toward the next claim, when the server sends it
@@ -289,19 +302,38 @@
         return Math.min(100, Math.max(0, (Number(p.count) || 0) / p.needed * 100))
       },
 	  totalPercentBonus () {
+		if (this.boosts.some((b) => b.state !== 'ok')) return '—'
 		return this.fmt(this.basePct + this.boosts.filter((b) => b.met).length * this.boostPct, 0) + '%';
 	  }
     },
     async mounted () {
 	  this.screenWidth = screen.width;
+	  // a reply is in once the store commits it (the actions settle only when they fail);
+	  // the store drops replies for another account, so a commit is this account's
+	  this.unsubscribe = this.$store.subscribe((m) => {
+		const key = { setUserTokens: 'tokens', setReferrals: 'refs', setUserRank: 'rank' }[m.type]
+		if (key) this.stats[key] = key !== 'rank' || rankLoaded(m.payload) ? 'ok' : 'failed'
+	  })
 	  this.fetchUserInfo();
     },
+	beforeDestroy () {
+	  if (this.unsubscribe) this.unsubscribe()
+	},
 	created () {
 	  this.$store.dispatch('steemconnect/login')
 	},
 	watch: {
-	  // another account (no reload): nothing of the previous one may stay on the page
-	  user () {
+	  // another account (no reload): nothing of the previous one may stay on the page. The same
+	  // account refreshed (a new user object) keeps everything, a claim in progress included.
+	  user (now, before) {
+		const name = (u) => (u && u.account && u.account.name) || ''
+		if (name(now) === name(before)) return
+		this.$store.commit('resetUserStats')
+		this.stats = { tokens: 'loading', rank: 'loading', refs: 'loading' }
+		this.claimReq++
+		this.infoReq++
+		this.afitxAnswers = 0
+		this.afitxFailed = false
 		this.afitx_he_balance = 0
 		this.afitx_se_balance = 0
 		this.afitx_balance = 0
@@ -348,9 +380,10 @@
 		},
 	  async fetchUserInfo () {
 		if (typeof this.user != 'undefined' && this.user != null){
-		  this.$store.dispatch('fetchUserTokens')
-		  this.$store.dispatch('fetchReferrals')
-		  this.$store.dispatch('fetchUserRank')
+		  const account = this.user.account.name
+		  this.track('tokens', this.$store.dispatch('fetchUserTokens'), account)
+		  this.track('refs', this.$store.dispatch('fetchReferrals'), account)
+		  this.track('rank', this.$store.dispatch('fetchUserRank'), account)
 
       if (this.freeSignupLinksAvailable) this.loadClaimInfo()
 		  let baseUrl = window.location.origin;
@@ -369,8 +402,9 @@
 						  parnt.afitx_se_balance = bal.balance;
 						  parnt.afitx_balance = parseFloat(parnt.afitx_he_balance)+parseFloat(parnt.afitx_se_balance)
 					  }
+					parnt.afitxAnswers++
 				}
-			)
+			).catch(() => { if (parnt.stillShowing(account)) parnt.afitxFailed = true })
 	  },
 	  fetchAFITXHE() {
 		  let parnt = this
@@ -382,8 +416,9 @@
 						  parnt.afitx_he_balance = bal.balance;
 						  parnt.afitx_balance = parseFloat(parnt.afitx_he_balance)+parseFloat(parnt.afitx_se_balance)
 					  }
+					parnt.afitxAnswers++
 				}
-			)
+			).catch(() => { if (parnt.stillShowing(account)) parnt.afitxFailed = true })
 	  },
     fmtDate (d) {
       const t = new Date(d)
@@ -393,27 +428,40 @@
     stillShowing (account) {
       return !!this.user && this.user.account.name === account
     },
+    // a failed store call for this account shows as failed (not as a 0)
+    track (key, p, account) {
+      if (p && typeof p.catch === 'function') {
+        p.catch(() => { if (this.stillShowing(account) && this.stats[key] === 'loading') this.stats[key] = 'failed' })
+      }
+    },
     async loadClaimInfo () {
+      if (!this.user) return
       const account = this.user.account.name
+      const req = ++this.infoReq
       let info = null
       try {
         info = await this.$store.dispatch('fetchClaimableSignupLinks')
       } catch (e) {
         // unavailable: stays null
       }
-      if (!this.stillShowing(account)) return
+      if (req !== this.infoReq || !this.stillShowing(account)) return
       this.claimInfo = info
       if (this.freeLinksView.state !== 'unavailable') this.loadSignupLinks()
     },
     async claimSignupLinks () {
-      if (!this.freeSignupLinksAvailable || this.claimingLinks) return
+      if (!this.freeSignupLinksAvailable || this.claimingLinks || !this.user) return
       this.claimingLinks = true
+      const account = this.user.account.name
+      const req = ++this.claimReq
+      // false once another account is shown (or after logout): this claim's result is not shown
+      const current = () => req === this.claimReq && this.stillShowing(account)
       let outcome = null
       try {
         outcome = await this.$store.dispatch('claimSignupLinks')
       } catch (e) {
         outcome = null
       }
+      if (!current()) return
       if (outcome && outcome.status === 'success') {
         this.$notify({ group: 'success', text: this.$t('Claim_links_success'), position: 'top center' })
       } else if (!(outcome && outcome.reason)) {
@@ -422,16 +470,17 @@
       // a refusal (reason) is shown by the refreshed status line; the button stays off until
       // that status is in, so a second click cannot send a second claim
       await this.loadClaimInfo()
-      this.claimingLinks = false
+      if (current()) this.claimingLinks = false
     },
     async loadSignupLinks(){
+      if (!this.user) return
+      const account = this.user.account.name
       try {
 
         let accToken = localStorage.getItem('access_token')
         if (!accToken) return // no session: the status line already asks to log in again
-        const account = this.user.account.name
 
-        let url = new URL(process.env.actiAppUrl + 'myFreeSignupLinks/?user=' + this.user.account.name.toLowerCase());
+        let url = new URL(process.env.actiAppUrl + 'myFreeSignupLinks/?user=' + account.toLowerCase());
 
 				let reqHeads = new Headers({
 				  'Content-Type': 'application/json',
@@ -444,6 +493,7 @@
 				});
 
         if (!res.ok) {
+          if (!this.stillShowing(account)) return
           this.$notify({
             group: 'error',
             text: this.$t('error'),
@@ -460,7 +510,7 @@
 				}
       } catch (error) {
         console.error("Error fetching user signup links:", error);
-        this.freeLinks = [];
+        if (this.stillShowing(account)) this.freeLinks = [];
       }
     }
 	},

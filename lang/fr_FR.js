@@ -1807,4 +1807,6 @@ module.exports = {
   rank_top_tier: "Palier maximal atteint",
   rank_loading: "Chargement de votre rang…",
   rank_failed: "Votre rang n'a pas pu être chargé pour le moment. Veuillez réessayer plus tard.",
+  ref_loading: "Chargement…",
+  ref_failed: "Impossible de charger ces données pour le moment. Veuillez réessayer plus tard.",
 }

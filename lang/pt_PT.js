@@ -1806,4 +1806,6 @@ module.exports = {
   rank_top_tier: "Patamar máximo alcançado",
   rank_loading: "A carregar a sua classificação…",
   rank_failed: "Não foi possível carregar a sua classificação agora. Tente novamente mais tarde.",
+  ref_loading: "A carregar…",
+  ref_failed: "Não foi possível carregar agora. Tente novamente mais tarde.",
 }

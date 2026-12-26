@@ -1795,7 +1795,7 @@ module.exports = {
   rank_posts_name: "Publicaciones recompensadas",
   rank_posts_text: "Tus informes de actividad que fueron recompensados.",
   rank_recent_name: "Publicaciones recompensadas recientes",
-  rank_recent_text: "Reportes de actividad recompensados en los últimos _DAYS_ días. Los 2 días más recientes se cuentan más tarde.",
+  rank_recent_text: "Informes de actividad recompensados en los últimos _DAYS_ días. Los 2 días más recientes se cuentan más tarde.",
   rank_afitx_name: "AFITX en posesión",
   rank_afitx_text: "AFITX en tu monedero: 0,1 puntos por AFITX, hasta 150. El AFITX en BSC cuenta doble y los tokens LP AFITX-BNB cuentan triple.",
   rank_unit_posts: "Publicaciones",
@@ -1806,4 +1806,6 @@ module.exports = {
   rank_top_tier: "Nivel máximo alcanzado",
   rank_loading: "Cargando tu rango…",
   rank_failed: "No se pudo cargar tu rango en este momento. Inténtalo de nuevo más tarde.",
+  ref_loading: "Cargando…",
+  ref_failed: "No se pudo cargar en este momento. Inténtalo de nuevo más tarde.",
 }

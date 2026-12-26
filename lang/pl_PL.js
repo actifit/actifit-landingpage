@@ -1806,4 +1806,6 @@ module.exports = {
   rank_top_tier: "Osiągnięto najwyższy poziom",
   rank_loading: "Wczytywanie Twojej rangi…",
   rank_failed: "Nie udało się teraz wczytać Twojej rangi. Spróbuj ponownie później.",
+  ref_loading: "Wczytywanie…",
+  ref_failed: "Nie udało się teraz tego wczytać. Spróbuj ponownie później.",
 }
