@@ -10,6 +10,8 @@
          every page, including ones that render no error toasts of their own. -->
     <client-only>
       <notifications group="keychain-missing" position="top center" classes="vue-notification error" />
+      <!-- "Actifit is for users 18 and over" (plugins/age-restriction.js) -->
+      <notifications group="age-restricted" position="top center" classes="vue-notification error" />
     </client-only>
     <nuxt/>
   </div>

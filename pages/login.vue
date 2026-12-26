@@ -62,6 +62,8 @@
 				<div class="text-brand text-center" v-if="error_proceeding">
 				  {{ this.error_msg}}
 				</div>
+				<!-- refused as under 18: where to write if that is a mistake -->
+				<p v-if="error_proceeding && error_msg === $t('age_restricted_notice')" class="small text-center" v-html="$t('age_restricted_contact')"></p>
 			</div>
 		</div>
 	</div>
