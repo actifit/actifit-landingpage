@@ -183,7 +183,16 @@ function readRequestBody(req, maxBytes = 1024 * 1024) {
 }
 
 module.exports = async function (req, res, next) {
-  const parsedUrl = url.parse(req.url, true);
+  // url.parse() throws on some malformed URLs; in this async handler that would leave the
+  // request unanswered, so answer it as a bad request
+  let parsedUrl;
+  try {
+    parsedUrl = url.parse(req.url, true);
+  } catch (e) {
+    res.statusCode = 400;
+    res.setHeader('Content-Type', 'application/json');
+    return res.end(JSON.stringify({ error: 'Bad request' }));
+  }
   const path = parsedUrl.pathname;
 
   // Set default response headers
