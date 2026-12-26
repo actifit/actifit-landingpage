@@ -404,7 +404,9 @@
 					  }
 					parnt.afitxAnswers++
 				}
-			).catch(() => { if (parnt.stillShowing(account)) parnt.afitxFailed = true })
+			// the older Steem-Engine API may be gone (its host no longer resolves): its AFITX
+			// counts as 0, so it never hides the share; only the main lookup can fail the row
+			).catch(() => { if (parnt.stillShowing(account)) parnt.afitxAnswers++ })
 	  },
 	  fetchAFITXHE() {
 		  let parnt = this

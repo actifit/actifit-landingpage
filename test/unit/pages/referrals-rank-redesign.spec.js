@@ -502,11 +502,21 @@ describe('review round 3', () => {
     expect(w.vm.$store.subscribe.mock.results[0].value).toHaveBeenCalled()
   })
 
-  it('referrals: a failed AFITX lookup reads as failed, not as 0 AFITX', async () => {
-    mockFindOne.mockImplementationOnce(() => Promise.reject(new Error('down')))
+  it('referrals: a failed main AFITX lookup reads as failed, not as 0 AFITX', async () => {
+    // calls: Steem-Engine first, then the main Hive-Engine lookup
+    mockFindOne.mockImplementationOnce(() => Promise.resolve(null)).mockImplementationOnce(() => Promise.reject(new Error('down')))
     const w = mountPage(ReferralsPage, { loaded: false })
     await flush()
     expect(w.vm.boosts[2].state).toBe('failed')
+  })
+
+  it('referrals: the older Steem-Engine lookup failing counts as 0 and still shows the share', async () => {
+    mockFindOne.mockImplementationOnce(() => Promise.reject(new Error('ENOTFOUND')))
+    const w = mountPage(ReferralsPage, { loaded: false })
+    await flush()
+    expect(w.vm.afitxAnswers).toBe(2)
+    expect(w.vm.afitxFailed).toBe(false)
+    expect(w.vm.boosts[2].state).toBe('ok')
   })
 
   it('the same account refreshed (a new user object) keeps a claim in progress', () => {
