@@ -155,6 +155,8 @@ const createStore = () => {
     } else if (mutation.type === 'steemconnect/logout') {
       store.commit('setChatPostingKey', null)
       store.commit('setBlurtPostingKey', null)
+      // the next account must not see this one's tokens, rank or referrals
+      store.commit('resetUserStats')
     }
     if (process.client && (mutation.type === 'setChatPostingKey' || mutation.type === 'steemconnect/login')) {
       syncPostingKey(store, state, mutation.type)

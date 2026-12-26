@@ -206,8 +206,10 @@
 		  this.$store.dispatch('fetchUserTokens')
 		  this.rankFailed = false
 		  // the action only settles when it fails (a reply is committed to the store)
+		  const account = this.user.account.name
 		  const p = this.$store.dispatch('fetchUserRank')
-		  if (p && typeof p.catch === 'function') p.catch(() => { this.rankFailed = true })
+		  // a failure for an account that is no longer signed in says nothing about this one
+		  if (p && typeof p.catch === 'function') p.catch(() => { if (this.user && this.user.account.name === account) this.rankFailed = true })
 		}
 	  },
 	  fmt (n, digits = 2) {

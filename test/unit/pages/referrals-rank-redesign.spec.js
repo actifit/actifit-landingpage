@@ -1,6 +1,7 @@
 // Referrals and user rank pages, redesigned (Trello Web 1 #227 / #228): display only.
 import fs from 'fs'
 import path from 'path'
+import Vue from 'vue'
 import { shallowMount } from '@vue/test-utils'
 
 // both AFITX lookups (the two token sidechains) go through this
@@ -577,6 +578,26 @@ describe('review round 3', () => {
     expect(w.vm.$store.commit).not.toHaveBeenCalled()
     w.vm.$options.watch.user.call(w.vm, { account: { name: 'bob' } }, user)
     expect(w.vm.$store.commit).toHaveBeenCalledWith('resetUserStats')
+  })
+
+  it('rank page: a failed rank call for an account that is no longer signed in shows no failure', async () => {
+    let fail
+    const dispatch = jest.fn((a) => a === 'fetchUserRank' ? new Promise((resolve, reject) => { fail = reject }) : Promise.resolve(null))
+    const holder = Vue.observable({ u: user })
+    const w = shallowMount(RankPage, {
+      computed: { user () { return holder.u } },
+      mocks: { $t: t, $store: { getters: { 'steemconnect/user': user, userTokens: 0, userRank: 0, userRankObj: '' }, dispatch, commit: jest.fn(), subscribe: jest.fn(() => jest.fn()), state: {}, _modulesNamespaceMap: { 'steemconnect/': {} } }, $notify: jest.fn(), $i18n: { locale: 'en' } },
+      stubs: { NavbarBrand: true, Footer: true, LoginModal: true }
+    })
+    holder.u = { account: { name: 'someoneelse' } }
+    fail(new Error('x'))
+    await flush()
+    expect(w.vm.rankFailed).toBe(false)
+  })
+
+  it('logging out clears the tokens, rank and referrals (store/index.js)', () => {
+    const src = fs.readFileSync(path.join(ROOT, 'store/index.js'), 'utf8')
+    expect(src).toMatch(/mutation\.type === 'steemconnect\/logout'\) \{[^}]*store\.commit\('resetUserStats'\)/)
   })
 
   it('rank page: a counted amount rounds down, never up to a tier not reached', () => {
