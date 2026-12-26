@@ -502,9 +502,12 @@ describe('Phase 1: free signups from an ad', () => {
   test('a free signup retries for a minute at most, then says so and unlocks the form', async () => {
     global.fetch = answers({ enabled: true, reason: 'quoted', memo: 'signup:aaaaaaaaaaaaaaaaaaaaaaaa' }, { accountCreated: false, reason: 'captcha_unavailable', retryable: true, retry_after: 10 })
     const vm = makeVm({ promo_code_chkbx: true, promo_code_val: 'hs_meta_jan' })
-    const now = Date.now()
+    const before = Date.now()
     await vm.checkFunds()
-    expect(vm.paymentWaitUntil).toBeLessThanOrEqual(now + 61 * 1000)
+    // the minute starts after the quote, however long that took: bound it by the clock on
+    // both sides, never by a fixed allowance for how slow the machine is
+    expect(vm.paymentWaitUntil).toBeGreaterThanOrEqual(before + 60 * 1000)
+    expect(vm.paymentWaitUntil).toBeLessThanOrEqual(Date.now() + 60 * 1000)
     clearTimeout(vm.pollTimer)
     vm.paymentWaitUntil = Date.now() // the minute is over
     await vm.submitSignup()
