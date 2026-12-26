@@ -4,15 +4,25 @@
 
     <main class="rank-page container pt-5 mt-5 pb-5" v-if="user">
       <div class="rank-eyebrow">{{ $t('rank_eyebrow') }}</div>
-      <h1 class="rank-title">{{ titleParts[0] }}<span class="rank-title__num">{{ fmt(view.total) }}</span>{{ titleParts[1] }}</h1>
+      <h1 class="rank-title">{{ titleParts[0] }}<bdi dir="ltr" class="rank-title__num">{{ loaded ? fmt(view.total) : '—' }}</bdi>{{ titleParts[1] }}</h1>
       <p class="rank-lead">{{ $t('rank_lead') }}</p>
 
+      <!-- until a real answer is in (or when the call failed), no made-up zeros -->
+      <section v-if="!loaded" class="rank-card rank-score rank-pending" role="status">
+        <div>
+          <div class="rank-k">{{ $t('rank_your_rank') }}</div>
+          <div class="rank-bignum">—</div>
+        </div>
+        <p class="rank-hint">{{ $t(failed ? 'rank_failed' : 'rank_loading') }}</p>
+      </section>
+
+      <template v-else>
       <!-- total and share per part -->
       <section class="rank-card rank-score">
         <div>
           <div class="rank-k">{{ $t('rank_your_rank') }}</div>
-          <div class="rank-bignum">{{ fmt(view.total) }}</div>
-          <div class="rank-hint">{{ $t('rank_earning').replace('_N_', view.earning) }}</div>
+          <div class="rank-bignum"><bdi dir="ltr">{{ fmt(view.total) }}</bdi></div>
+          <div class="rank-hint">{{ $t('rank_earning').replace('_N_', fmt(view.earning, 0)) }}</div>
           <div class="rank-hint">{{ $t('rank_max_note') }}</div>
         </div>
         <div>
@@ -24,7 +34,7 @@
             <li v-for="p in view.parts" :key="p.key">
               <span class="rank-dot" :class="p.score > 0 ? 'is-' + p.key : ''"></span>
               <span class="rank-legend__nm">{{ partName(p.key) }}</span>
-              <b>{{ p.score > 0 ? '+' + fmt(p.score) : '0' }}</b>
+              <b><bdi dir="ltr">{{ p.score > 0 ? '+' + fmt(p.score) : fmt(0) }}</bdi></b>
             </li>
           </ul>
         </div>
@@ -45,19 +55,20 @@
             </div>
             <div class="rank-contrib" :class="{ 'is-on': p.score > 0 }">
               <span class="rank-contrib__cl">{{ $t('rank_adds') }}</span>
-              <b>{{ p.score > 0 ? '+' + fmt(p.score) : '0' }}</b>
+              <b><bdi dir="ltr">{{ p.score > 0 ? '+' + fmt(p.score) : fmt(0) }}</bdi></b>
             </div>
           </div>
           <div class="rank-ladtop"><span>{{ $t('rank_tiers') }}</span><span>{{ unit(p.key) }} · {{ $t('rank_points_at') }}</span></div>
           <ol class="rank-ladder" :class="{ 'is-short': p.tiers.length <= 5 }">
             <li v-for="(t, i) in p.tiers" :key="t.from" class="rank-tier" :class="{ 'is-on': i < p.reached, 'is-next': i === p.reached }">
               <span class="rank-tier__seg"></span>
-              <span class="rank-tier__lbl">{{ tierLabel(p.key, t.from) }}</span>
-              <span class="rank-tier__sub">+{{ fmt(t.points) }}</span>
+              <bdi dir="ltr" class="rank-tier__lbl">{{ tierLabel(p.key, t.from) }}</bdi>
+              <bdi dir="ltr" class="rank-tier__sub">+{{ fmt(t.points) }}</bdi>
             </li>
           </ol>
           <div class="rank-comp__foot">
-            <span v-if="p.value !== null">{{ $t('rank_you_hold').replace('_AMOUNT_', fmt(p.value, 3) + ' ' + unit(p.key)) }}</span>
+            <!-- the amount the bot counted: BSC x2 and LP tokens x3 included -->
+            <span v-if="p.value !== null">{{ $t('rank_counted').replace('_AMOUNT_', fmt(p.value, 3) + ' ' + unit(p.key)) }}</span>
             <span v-else-if="p.reached > 0">{{ $t('rank_reached_tier').replace('_TIER_', tierText(p.key, p.tiers[p.reached - 1].from)) }}</span>
             <span v-else>{{ $t('rank_not_reached') }}</span>
             <span class="rank-comp__nxt" v-if="p.next">{{ $t('rank_next_tier').replace('_TIER_', tierText(p.key, p.next.from)) }}</span>
@@ -65,6 +76,7 @@
           </div>
         </div>
       </section>
+      </template>
     </main>
 
     <div :class="smallScreenClasses" class="container mt-5 pb-5 pt-5" v-else>
@@ -99,7 +111,8 @@
   
 
   import { mapGetters } from 'vuex'
-  import { rankView, shortNumber, RECENT_DAYS } from '~/utils/userRank'
+  import { rankView, rankLoaded, shortNumber, RECENT_DAYS } from '~/utils/userRank'
+  import { formatNumber } from '~/utils/numberFormat'
   
   export default {
 	head () {
@@ -127,13 +140,25 @@
 		showModal: false,
 		screenWidth: 1200,
 		recentDays: RECENT_DAYS,
+		rankFailed: false,
 	  }
 	},
     computed: {
       ...mapGetters('steemconnect', ['user']),
       ...mapGetters(['userTokens', 'userRankObj', 'userRank']),
+	  loaded () {
+		return rankLoaded(this.userRankObj)
+	  },
+	  // the call failed, or answered something without a rank (an error body)
+	  failed () {
+		const r = this.userRankObj
+		return this.rankFailed || (!!r && typeof r === 'object' && !this.loaded)
+	  },
 	  view () {
 		return rankView(this.userRankObj)
+	  },
+	  locale () {
+		return (this.$i18n && this.$i18n.locale) || 'en'
 	  },
 	  // 'Your user rank is _RANK_.' around the number, in each language's own order
 	  titleParts () {
@@ -157,7 +182,9 @@
 	  this.$store.dispatch('steemconnect/login')
 	},
 	watch: {
-	  user : 'fetchUserInfo'
+	  user : 'fetchUserInfo',
+	  // a reply after a failed call means the rank is in
+	  userRankObj () { if (this.loaded) this.rankFailed = false }
 	},
 	methods: {
 		showModalFunc() {
@@ -171,24 +198,29 @@
 	  fetchUserInfo () {
 		if (typeof this.user != 'undefined' && this.user != null){
 		  this.$store.dispatch('fetchUserTokens')
-		  this.$store.dispatch('fetchUserRank')
-		  
+		  this.rankFailed = false
+		  // the action only settles when it fails (a reply is committed to the store)
+		  const p = this.$store.dispatch('fetchUserRank')
+		  if (p && typeof p.catch === 'function') p.catch(() => { this.rankFailed = true })
 		}
 	  },
 	  fmt (n, digits = 2) {
-		return new Intl.NumberFormat('en-US', { maximumFractionDigits: digits }).format(Number(n) || 0)
+		return formatNumber(n, this.locale, digits)
 	  },
 	  partName (key) {
 		return this.$t('rank_' + key + '_name')
 	  },
+	  // a unit label; posts are counted in a heading ("Posts"), never as "1 posts"
 	  unit (key) {
 		return { delegation: 'HP', afit: 'AFIT', afitx: 'AFITX', posts: this.$t('rank_unit_posts'), recent: this.$t('rank_unit_posts') }[key]
 	  },
 	  tierLabel (key, from) {
-		return key === 'recent' && from === 9 ? '9+' : shortNumber(from)
+		return key === 'recent' && from === 9 ? '9+' : shortNumber(from, this.locale)
 	  },
+	  // the tier in a sentence: '10 HP', '1,000 AFIT'; a post count stands alone (the card says what it counts)
 	  tierText (key, from) {
-		return this.fmt(from, 0) + (key === 'recent' && from === 9 ? '+' : '') + ' ' + this.unit(key)
+		const n = this.fmt(from, 0) + (key === 'recent' && from === 9 ? '+' : '')
+		return key === 'posts' || key === 'recent' ? n : n + ' ' + this.unit(key)
 	  }
 	},
   }
@@ -206,6 +238,7 @@
   .rank-k { font-size: 12px; font-weight: 700; letter-spacing: .12em; text-transform: uppercase; color: var(--rank-muted); }
   .rank-bignum { font-size: 64px; font-weight: 900; letter-spacing: -.035em; line-height: 1.05; margin: 4px 0 2px; font-variant-numeric: tabular-nums; }
   .rank-hint { font-size: 13.5px; color: var(--rank-muted); }
+  .rank-pending .rank-hint { margin: 0; }
   .rank-sharelbl { margin-bottom: 8px; }
   .rank-stack { display: flex; height: 10px; border-radius: 999px; background: var(--rank-soft); overflow: hidden; }
   .rank-stack span { display: block; height: 100%; }
@@ -237,9 +270,9 @@
   .rank-contrib { flex: 0 0 auto; text-align: right; }
   [dir="rtl"] .rank-contrib { text-align: left; }
   .rank-contrib__cl { display: block; font-size: 11px; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; color: var(--rank-muted); margin-bottom: 2px; }
-  .rank-contrib b { font-size: 26px; font-weight: 900; font-variant-numeric: tabular-nums; color: #8f96a1; }
+  .rank-contrib b { font-size: 26px; font-weight: 900; font-variant-numeric: tabular-nums; color: #646b78; }
   .rank-contrib.is-on b { color: var(--rank-red); }
-  .rank-ladtop { display: flex; justify-content: space-between; gap: 12px; margin-top: 20px; font-size: 11px; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; color: #7a808c; }
+  .rank-ladtop { display: flex; justify-content: space-between; gap: 12px; margin-top: 20px; font-size: 11px; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; color: var(--rank-muted); }
   .rank-ladder { list-style: none; padding: 0; display: flex; gap: 6px; margin: 8px 0 0; }
   .rank-tier { flex: 1; min-width: 0; }
   .rank-tier__seg { display: block; height: 10px; border-radius: 999px; background: var(--rank-soft); }
@@ -248,7 +281,7 @@
   .rank-tier__lbl { display: block; margin-top: 8px; font-size: 11.5px; color: var(--rank-muted); text-align: center; white-space: nowrap; }
   .rank-tier.is-on .rank-tier__lbl { color: var(--rank-ink); font-weight: 700; }
   .rank-tier.is-next .rank-tier__lbl { color: var(--rank-red-dark); font-weight: 700; }
-  .rank-tier__sub { display: block; font-size: 10.5px; color: #6f7683; text-align: center; margin-top: 1px; font-variant-numeric: tabular-nums; }
+  .rank-tier__sub { display: block; font-size: 10.5px; color: var(--rank-muted); text-align: center; margin-top: 1px; font-variant-numeric: tabular-nums; }
   .rank-comp__foot { display: flex; justify-content: space-between; gap: 14px; margin-top: 14px; padding-top: 12px; border-top: 1px solid var(--rank-soft); font-size: 13px; color: var(--rank-muted); }
   .rank-comp__nxt { text-align: right; color: var(--rank-ink); font-weight: 600; }
   [dir="rtl"] .rank-comp__nxt { text-align: left; }
@@ -256,6 +289,9 @@
   /* Dark mode: the site toggles .dark-mode on <html> (plugins/dark-mode.js) */
   .dark-mode .rank-page { --rank-ink: #f3f4f6; --rank-muted: #c3c8d0; --rank-line: #3a3a3a; --rank-card: #2a2a2a; --rank-soft: #3a3a3a; --rank-tint: #4a2128; --rank-red-dark: #ff8a99; }
   .dark-mode .rank-dot { background: #4a4a4a; }
+  /* after the line above (same specificity): a part that adds points keeps its colour */
+  .dark-mode .rank-dot[class*="is-"] { background: var(--part); }
+  .dark-mode .rank-contrib b { color: #a0a6b0; }
   .dark-mode .rank-tier__sub, .dark-mode .rank-ladtop { color: #a0a6b0; }
 
   @media (max-width: 900px) {

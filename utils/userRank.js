@@ -7,6 +7,8 @@
  * it does not answer the delegated HP or post counts, so those tiers are found from the score.
  */
 
+import { formatNumber } from '~/utils/numberFormat'
+
 export const WEIGHTS = { delegation: 30, afit: 30, posts: 20, recent: 20 }
 export const AFITX_PER_TOKEN = 0.1
 export const AFITX_MAX = 150
@@ -84,6 +86,11 @@ const num = (v) => {
   return isFinite(n) ? n : 0
 }
 
+/** True once a /getRank answer with a numeric user_rank is in (not while loading, not an error body). */
+export function rankLoaded (r) {
+  return !!r && typeof r === 'object' && r.user_rank !== undefined && r.user_rank !== null && isFinite(parseFloat(r.user_rank))
+}
+
 /**
  * The page's view of a /getRank answer: one entry per part, in the order shown, with the
  * score it adds, the tiers reached and the next tier ({ from, points } or null).
@@ -107,9 +114,9 @@ export function rankView (r) {
   return { total, parts, earning: parts.filter((p) => p.score > 0).length }
 }
 
-/** Short tier label: 10, 500, 1k, 1.5k, 1M; a value that would round (1,080) stays whole. */
-export function shortNumber (n) {
-  if (n >= 1000000 && n % 100000 === 0) return n / 1000000 + 'M'
-  if (n >= 1000 && n % 100 === 0) return n / 1000 + 'k'
-  return new Intl.NumberFormat('en-US').format(n)
+/** Short tier label: 10, 500, 1k, 1M; a value that would round (1,080) stays whole, in `locale`. */
+export function shortNumber (n, locale) {
+  if (n >= 1000000 && n % 1000000 === 0) return n / 1000000 + 'M'
+  if (n >= 1000 && n % 1000 === 0) return n / 1000 + 'k'
+  return formatNumber(n, locale, 0)
 }

@@ -3,7 +3,9 @@ import fs from 'fs'
 import path from 'path'
 import { shallowMount } from '@vue/test-utils'
 
-jest.mock('sscjs', () => jest.fn().mockImplementation(() => ({ findOne: () => Promise.resolve(null) })))
+// both AFITX lookups (the two token sidechains) go through this
+const mockFindOne = jest.fn(() => Promise.resolve(null))
+jest.mock('sscjs', () => jest.fn().mockImplementation(() => ({ findOne: (...a) => mockFindOne(...a) })))
 
 const ReferralsPage = require('~/pages/referrals.vue').default
 const RankPage = require('~/pages/userrank.vue').default
@@ -18,15 +20,15 @@ const user = { account: { name: 'alice' } }
 const RANK = { user_rank: '0.14', afitx_rank: 0, delegation_score: 0, afit_tokens_score: 0.143581, tot_posts_score: 0, recent_posts_score: 0, full_afit_bal: 129.677, full_afitx_bal: 0 }
 
 // claim: what GET /claimableFreeAccounts answers (through the store action)
-function mountPage (Page, { getters = {}, claim = null } = {}) {
+function mountPage (Page, { getters = {}, claim = null, locale = 'en', dispatch = null } = {}) {
   const store = {
     getters: Object.assign({ 'steemconnect/user': user, userTokens: 129.677, referrals: [], userRank: '0.14', userRankObj: RANK }, getters),
-    dispatch: jest.fn((action) => Promise.resolve(action === 'fetchClaimableSignupLinks' ? claim : null)),
+    dispatch: dispatch || jest.fn((action) => Promise.resolve(action === 'fetchClaimableSignupLinks' ? claim : null)),
     state: {},
     _modulesNamespaceMap: { 'steemconnect/': {} }
   }
   return shallowMount(Page, {
-    mocks: { $t: t, $store: store, $notify: jest.fn() },
+    mocks: { $t: t, $store: store, $notify: jest.fn(), $i18n: { locale } },
     stubs: { NavbarBrand: true, Footer: true, LoginModal: true, Referral: true, ListHeadingSection: true, 'social-sharing': true, network: true }
   })
 }
@@ -54,7 +56,7 @@ describe('referrals page', () => {
     expect(w.vm.totalPercentBonus).toBe('25%')
     const html = w.html()
     expect(html).toContain(t('ref_boost_met'))
-    expect(html).toContain('You need 37,500 AFIT to meet this requirement')
+    expect(html).toContain('Still needed: 37,500 AFIT')
     expect(html).toContain('12,500 of 50,000')
   })
 
@@ -115,8 +117,8 @@ describe('user rank page', () => {
   it('total, share per part, then one card per part with tiers', () => {
     const w = mountPage(RankPage)
     const html = w.html()
-    expect(html).toContain('Your user rank is <span class="rank-title__num">0.14</span>.')
-    expect(html).toContain('1 of 5 parts adding to your rank')
+    expect(html).toContain('Your user rank is <bdi dir="ltr" class="rank-title__num">0.14</bdi>.')
+    expect(html).toContain('Parts adding to your rank: 1 of 5')
     expect(w.findAll('.rank-comp')).toHaveLength(5)
     expect(w.findAll('.rank-legend li')).toHaveLength(5)
     expect(w.findAll('.rank-stack span')).toHaveLength(1)
@@ -133,7 +135,7 @@ describe('user rank page', () => {
     expect(subs('afitx')).toEqual(['+0.1', '+1', '+10', '+50', '+150'])
     expect(card('afit').findAll('.rank-tier.is-on')).toHaveLength(1)
     expect(card('afit').find('.rank-tier.is-next').text()).toContain('1k')
-    expect(card('afit').text()).toContain('You hold 129.677 AFIT')
+    expect(card('afit').text()).toContain('Counted for your rank: 129.677 AFIT')
     expect(card('afit').text()).toContain('Next tier: 1,000 AFIT')
     expect(card('delegation').text()).toContain(t('rank_not_reached'))
     expect(card('delegation').text()).toContain('Next tier: 10 HP')
@@ -144,7 +146,8 @@ describe('user rank page', () => {
   it('a top tier and a reached tier read as such', () => {
     const w = mountPage(RankPage, { getters: { userRankObj: { user_rank: '40', delegation_score: 30, tot_posts_score: 6, recent_posts_score: 4, afit_tokens_score: 0, afitx_rank: 0, full_afit_bal: 0, full_afitx_bal: 0 } } })
     expect(w.find('.rank-comp--delegation').text()).toContain(t('rank_top_tier'))
-    expect(w.find('.rank-comp--posts').text()).toContain('Reached: 60 posts')
+    expect(w.find('.rank-comp--posts').text()).toContain('Reached: 60')
+    expect(w.find('.rank-comp--posts').text()).not.toMatch(/\d posts/)
     expect(w.find('.rank-comp--recent').find('.rank-tier.is-next').text()).toContain('3')
   })
 
@@ -202,5 +205,243 @@ describe('content rules', () => {
       const src = fs.readFileSync(path.join(ROOT, f), 'utf8')
       expect([f, /fonts\.googleapis|Panoply|actifit_logo\.png/.test(src)]).toEqual([f, false])
     }
+  })
+})
+
+// Review round 2 (HiveData, PR #717): no made-up zeros, weighted amounts named as such, numbers
+// in the page's language, right-to-left signs, label-first counts, the page's own constants.
+describe('user rank page: review fixes', () => {
+  it('while loading: no rank, parts or amounts, only a placeholder', () => {
+    const w = mountPage(RankPage, { getters: { userRankObj: '' } })
+    const html = w.html()
+    expect(w.find('.rank-title__num').text()).toBe('—')
+    expect(html).toContain(t('rank_loading'))
+    expect(html).not.toContain('rank-comp')
+    expect(html).not.toContain('Parts adding to your rank')
+    expect(html).not.toContain('Counted for your rank')
+  })
+
+  it('a failed call, or an answer without a rank, says it could not be loaded', async () => {
+    const failing = mountPage(RankPage, { getters: { userRankObj: '' }, dispatch: jest.fn((a) => a === 'fetchUserRank' ? Promise.reject(new Error('x')) : Promise.resolve(null)) })
+    await flush()
+    expect(failing.html()).toContain(t('rank_failed'))
+    const errorBody = mountPage(RankPage, { getters: { userRankObj: { error: 'down' } } })
+    expect(errorBody.html()).toContain(t('rank_failed'))
+    expect(errorBody.html()).not.toContain('rank-comp')
+  })
+
+  it('names the AFIT and AFITX amounts as counted for the rank (BSC x2, LP x3), not held', () => {
+    const w = mountPage(RankPage, { getters: { userRankObj: Object.assign({}, RANK, { full_afitx_bal: 12.5, afitx_rank: 1.25 }) } })
+    expect(w.find('.rank-comp--afit').text()).toContain('Counted for your rank: 129.677 AFIT')
+    expect(w.find('.rank-comp--afitx').text()).toContain('Counted for your rank: 12.5 AFITX')
+    expect(w.html()).not.toMatch(/You hold/)
+  })
+
+  it('numbers follow the page language', () => {
+    const w = mountPage(RankPage, { locale: 'de' })
+    expect(w.find('.rank-title__num').text()).toBe('0,14')
+    expect(w.find('.rank-comp--afit').text()).toContain('129,677 AFIT')
+    expect(w.find('.rank-comp--afit').text()).toContain('1.000 AFIT')
+    expect(w.find('.rank-comp--delegation').findAll('.rank-tier__sub').at(0).text()).toBe('+1,5')
+  })
+
+  it('signs and numbers sit in left-to-right islands; recent posts top tier reads 9+', () => {
+    const w = mountPage(RankPage)
+    expect(w.find('bdi.rank-title__num').attributes('dir')).toBe('ltr')
+    expect(w.find('.rank-legend b bdi').attributes('dir')).toBe('ltr')
+    const recent = w.find('.rank-comp--recent')
+    expect(recent.findAll('bdi.rank-tier__lbl').wrappers.map((x) => x.text())).toEqual(['1', '3', '5', '7', '9+'])
+    expect(recent.findAll('bdi.rank-tier__sub').at(4).text()).toBe('+20')
+  })
+
+  it('post counts are never "1 posts": the card names what it counts', () => {
+    const w = mountPage(RankPage)
+    expect(w.find('.rank-comp--recent').text()).toContain('Next tier: 1')
+    expect(w.find('.rank-comp--recent').text()).not.toMatch(/\d+\s+posts/i)
+    const top = mountPage(RankPage, { getters: { userRankObj: Object.assign({}, RANK, { recent_posts_score: 16 }) } })
+    expect(top.find('.rank-comp--recent').text()).toContain('Next tier: 9+')
+  })
+
+  it('posts and recent posts read their own scores', () => {
+    const w = mountPage(RankPage, { getters: { userRankObj: Object.assign({}, RANK, { tot_posts_score: 6, recent_posts_score: 4 }) } })
+    expect(w.find('.rank-comp--posts').findAll('.rank-tier.is-on')).toHaveLength(3)
+    expect(w.find('.rank-comp--recent').findAll('.rank-tier.is-on')).toHaveLength(1)
+  })
+
+  it('the share bar splits by score and leaves out a negative part', () => {
+    const w = mountPage(RankPage, { getters: { userRankObj: Object.assign({}, RANK, { afit_tokens_score: 3, delegation_score: 1, tot_posts_score: -2 }) } })
+    const widths = w.findAll('.rank-stack span').wrappers.map((x) => x.attributes('style'))
+    expect(widths).toEqual(['width: 75%;', 'width: 25%;'])
+  })
+
+  it('the AFITX text states the bot rule: 0.1 per AFITX, up to 150', () => {
+    const { AFITX_PER_TOKEN, AFITX_MAX } = require('~/utils/userRank')
+    expect([AFITX_PER_TOKEN, AFITX_MAX]).toEqual([0.1, 150])
+    expect(t('rank_afitx_text')).toContain('0.1 points per AFITX, up to 150')
+    expect(t('rank_max_note')).toContain('150')
+  })
+
+  it('recent posts say the latest 2 days are counted later', () => {
+    expect(mountPage(RankPage).find('.rank-comp--recent').text()).toContain('The latest 2 days are counted later.')
+  })
+
+  it('dark mode keeps each part colour on its legend dot; text colours meet contrast', () => {
+    const css = fs.readFileSync(path.join(ROOT, 'pages/userrank.vue'), 'utf8').split('<style')[1]
+    const dark = css.indexOf('.dark-mode .rank-dot {')
+    const keep = css.indexOf('.dark-mode .rank-dot[class*="is-"] { background: var(--part); }')
+    expect(dark).toBeGreaterThan(0)
+    expect(keep).toBeGreaterThan(dark)
+    expect(css).not.toMatch(/#8f96a1|#7a808c|#6f7683/i)
+  })
+})
+
+describe('referrals page: review fixes', () => {
+  it('the page constants: 20% base, +5% per boost, up to 35%', () => {
+    const w = mountPage(ReferralsPage)
+    expect([w.vm.basePct, w.vm.boostPct]).toEqual([20, 5])
+    expect(w.find('.ref-tile__big bdi').text()).toBe('20%')
+    expect(w.findAll('.ref-brow__pct').wrappers.map((x) => x.text())).toEqual(['+5%', '+5%', '+5%'])
+    expect(w.vm.totalPercentBonus).toBe('20%')
+    expect(t('ref_tile2_max')).toContain('35%')
+    expect(t('ref_boost_hint')).toContain('+5%, up to 35%')
+  })
+
+  it('the signup bonus says what the referrer gets', () => {
+    expect(t('ref_tile1_text')).toBe('Of the AFIT your friend earns at signup: usually 20 AFIT for you.')
+  })
+
+  it('counts referrals label first; a non-list answer shows none', () => {
+    const two = mountPage(ReferralsPage, { getters: { referrals: [{ account_name: 'b' }, { account_name: 'c' }] } })
+    expect(two.find('.ref-refs__count').text()).toBe('Sign-ups: 2')
+    expect(two.findAll('referral-stub')).toHaveLength(2)
+    const bad = mountPage(ReferralsPage, { getters: { referrals: { error: 'x' } } })
+    expect(bad.find('.ref-refs__count').text()).toBe('Sign-ups: 0')
+    expect(bad.findAll('referral-stub')).toHaveLength(0)
+    expect(bad.html()).toContain(t('ref_empty_text'))
+  })
+
+  it('progress bars: width from the value, kept between 0 and 100', () => {
+    const w = mountPage(ReferralsPage, { getters: { userRank: '45', userTokens: 12500 } })
+    const widths = w.findAll('.ref-brow .ref-bar span').wrappers.map((x) => x.attributes('style'))
+    expect(widths).toEqual(['width: 100%;', 'width: 25%;', 'width: 0%;'])
+    const neg = mountPage(ReferralsPage, { getters: { userRank: '-3' } })
+    expect(neg.vm.boosts[0].pct).toBe(0)
+  })
+
+  it('an unmet requirement never shows 0 missing; the value never rounds up to the threshold', () => {
+    const w = mountPage(ReferralsPage, { getters: { userTokens: 49999.9999 } })
+    const afit = w.vm.boosts[1]
+    expect(afit.met).toBe(false)
+    expect(afit.missing).toBe(0.001)
+    expect(w.html()).toContain('Still needed: 0.001 AFIT')
+    expect(w.html()).toContain('49,999.999 of 50,000')
+  })
+
+  it('the rank row says points needed, label first; an infinite value counts as 0', () => {
+    const w = mountPage(ReferralsPage, { getters: { userRank: '29' } })
+    expect(w.html()).toContain('Points still needed: 1')
+    const inf = mountPage(ReferralsPage, { getters: { userRank: 'Infinity' } })
+    expect(inf.vm.boosts[0].value).toBe(0)
+    expect(inf.html()).not.toContain('∞')
+  })
+
+  it('AFITX is the sum of both token sidechains', async () => {
+    mockFindOne.mockImplementation(() => Promise.resolve({ balance: '30' }))
+    try {
+      const w = mountPage(ReferralsPage)
+      await flush()
+      expect(w.vm.afitx_balance).toBe(60)
+      expect(w.vm.boosts[2].met).toBe(true)
+    } finally {
+      mockFindOne.mockImplementation(() => Promise.resolve(null))
+    }
+  })
+
+  it('numbers follow the page language', () => {
+    const w = mountPage(ReferralsPage, { locale: 'de', getters: { userTokens: 12500.5 } })
+    expect(w.html()).toContain('Still needed: 37.499,5 AFIT')
+    expect(w.html()).toContain('12.500,5 of 50.000')
+  })
+
+  it('a free link earns no referral reward, and the page says so', () => {
+    expect(mountPage(ReferralsPage).html()).toContain(t('ref_free_no_reward'))
+  })
+
+  it('the free-links progress bar shows only beside its own words, labelled by them', async () => {
+    const cooldown = mountPage(ReferralsPage, { claim: { status: false, reason: 'cooldown', rewarded: 3, needed: 5, next_claim_at: '2027-01-20T00:00:00Z' } })
+    await flush()
+    expect(cooldown.vm.freeLinksProgress).toBe(null)
+    expect(cooldown.find('.ref-free__bar').exists()).toBe(false)
+    const progress = mountPage(ReferralsPage, { claim: { status: false, reason: 'not_enough_reports', rewarded: 2, needed: 5 } })
+    await flush()
+    expect(progress.find('.ref-free__bar').attributes('aria-label')).toBe('Rewarded reports since your last claim (last 60 days): 2 of 5.')
+  })
+
+  it('another account without a reload: nothing of the previous one stays', () => {
+    const w = mountPage(ReferralsPage)
+    w.setData({ afitx_he_balance: 40, afitx_se_balance: 20, afitx_balance: 60, freeLinks: [{ code: 'X' }], claimInfo: { status: true, needed: 5 }, claimingLinks: true })
+    w.vm.$options.watch.user.call(w.vm)
+    expect([w.vm.afitx_balance, w.vm.afitx_he_balance, w.vm.afitx_se_balance, w.vm.freeLinks.length, w.vm.claimingLinks, w.vm.claimInfo]).toEqual([0, 0, 0, 0, false, null])
+    expect(w.vm.stillShowing('alice')).toBe(true)
+    expect(w.vm.stillShowing('bob')).toBe(false)
+  })
+
+  it('the claim button stays off until the refreshed status is in', async () => {
+    let release
+    const status = new Promise((resolve) => { release = resolve })
+    const dispatch = jest.fn((a) => {
+      if (a === 'claimSignupLinks') return Promise.resolve({ status: 'success' })
+      if (a === 'fetchClaimableSignupLinks') return status
+      return Promise.resolve(null)
+    })
+    const w = mountPage(ReferralsPage, { dispatch })
+    const claimed = w.vm.claimSignupLinks()
+    await flush()
+    expect(w.vm.claimingLinks).toBe(true)
+    release({ status: false, reason: 'unused_codes', rewarded: 0, needed: 5 })
+    await claimed
+    expect(w.vm.claimingLinks).toBe(false)
+  })
+
+  it('links read left to right in Arabic; the + after a number and @actifit keep their place', () => {
+    const src = fs.readFileSync(path.join(ROOT, 'pages/referrals.vue'), 'utf8')
+    expect((src.match(/<input type="text" dir="ltr"/g) || []).length).toBe(2)
+    const ar = require('~/lang/ar_AE.js').default || require('~/lang/ar_AE.js')
+    for (const k of ['ref_boost_rank', 'ref_boost_afit', 'ref_boost_afitx']) expect([k, ar[k].endsWith('_MIN_+\u200e')]).toEqual([k, true])
+    expect(ar.rank_delegation_text).toContain('\u200e@actifit')
+  })
+
+  it('label-first counts in every language (no "1 sign-ups")', () => {
+    for (const loc of LOCALES) {
+      const m = require(path.join(ROOT, 'lang', loc))
+      const o = m.default || m
+      expect([loc, /^_N_/.test(o.ref_signups)]).toEqual([loc, false])
+      expect([loc, /_N_|_AMNT_/.test(o.rank_unit_posts)]).toEqual([loc, false])
+    }
+  })
+})
+
+describe('a referral row', () => {
+  const Referral = require('~/components/Referral.vue').default
+  const row = (referral, locale = 'en') => shallowMount(Referral, { propsData: { referral }, mocks: { $t: t, $i18n: { locale } } })
+
+  it('rounds the reward to 3 decimals, in the page language; the name reads left to right', () => {
+    const w = row({ account_name: 'bob', referrer_afit_reward: 33.333400000000005, date: '2026-12-01T10:05:00Z' })
+    expect(w.text()).toContain('33.333')
+    expect(w.text()).not.toContain('33.3334')
+    expect(w.find('bdi').text()).toBe('@bob')
+    expect(row({ account_name: 'bob', referrer_afit_reward: 1234.5 }, 'de').text()).toContain('1.234,5')
+  })
+
+  it('a missing reward or date shows 0 and nothing, not NaN', () => {
+    const w = row({ account_name: 'bob' })
+    expect(w.text()).not.toMatch(/NaN/)
+    expect(w.text()).toContain(' 0 ')
+  })
+
+  it('name and reward wrap on a phone instead of colliding', () => {
+    const css = fs.readFileSync(path.join(ROOT, 'components/Referral.vue'), 'utf8').split('<style')[1]
+    expect(css).toMatch(/flex-wrap: wrap/)
+    expect(css).toMatch(/min-width: 0/)
   })
 })

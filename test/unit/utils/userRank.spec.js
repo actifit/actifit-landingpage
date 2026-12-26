@@ -1,6 +1,7 @@
 // User rank tiers shown on /userrank must match actifit-bot app.js calcRank with the production
 // weights (delegation 30, AFIT 30, rewarded posts 20, recent posts 20, AFITX 0.1 each up to 150).
-import { TIERS, WEIGHTS, AFITX_MAX, BASE_MAX, afitPoints, tiersFromScore, tiersFromValue, rankView, shortNumber } from '~/utils/userRank'
+import { TIERS, WEIGHTS, AFITX_MAX, BASE_MAX, afitPoints, tiersFromScore, tiersFromValue, rankView, rankLoaded, shortNumber } from '~/utils/userRank'
+import { formatNumber, localeTag, roundUp, roundDown } from '~/utils/numberFormat'
 
 const pts = (tiers) => tiers.map((t) => [t.from, t.points])
 
@@ -84,6 +85,19 @@ describe('rankView', () => {
     expect([by.afit.reached, by.afit.next.from]).toEqual([3, 10000])
   })
 
+  it('each part reads its own score: posts and recent are not swapped', () => {
+    const by = Object.fromEntries(rankView({ user_rank: '6', tot_posts_score: 2, recent_posts_score: 4 }).parts.map((p) => [p.key, p]))
+    expect([by.posts.score, by.recent.score]).toEqual([2, 4])
+    expect([by.posts.share, by.recent.share]).toEqual([1 / 3, 2 / 3])
+  })
+
+  it('a negative score adds nothing to the bar (no negative share)', () => {
+    const v = rankView({ user_rank: '10', delegation_score: -5, afit_tokens_score: 10 })
+    const by = Object.fromEntries(v.parts.map((p) => [p.key, p]))
+    expect([by.delegation.share, by.afit.share]).toEqual([0, 1])
+    expect(v.earning).toBe(1)
+  })
+
   it('no answer yet (the store starts with an empty string)', () => {
     const v = rankView('')
     expect([v.total, v.earning]).toEqual([0, 0])
@@ -92,5 +106,30 @@ describe('rankView', () => {
 })
 
 it('short tier labels', () => {
-  expect([10, 500, 1000, 1500, 1080, 100000, 1000000, 5000000].map(shortNumber)).toEqual(['10', '500', '1k', '1.5k', '1,080', '100k', '1M', '5M'])
+  expect([10, 500, 1000, 1500, 1080, 100000, 1000000, 5000000].map((n) => shortNumber(n, 'en'))).toEqual(['10', '500', '1k', '1,500', '1,080', '100k', '1M', '5M'])
+  expect([1080, 1500].map((n) => shortNumber(n, 'de'))).toEqual(['1.080', '1.500'])
+})
+
+describe('rankLoaded', () => {
+  it('only a numeric user_rank counts as loaded', () => {
+    expect([rankLoaded(''), rankLoaded(null), rankLoaded({}), rankLoaded({ error: 'x' }), rankLoaded({ user_rank: 'abc' })]).toEqual([false, false, false, false, false])
+    expect([rankLoaded({ user_rank: '0.00' }), rankLoaded({ user_rank: 12.5 })]).toEqual([true, true])
+  })
+})
+
+describe('numberFormat', () => {
+  it('formats in the page language; Arabic keeps Latin digits', () => {
+    expect(formatNumber(129.677, 'de', 3)).toBe('129,677')
+    expect(formatNumber(1234.5, 'en')).toBe('1,234.5')
+    expect(formatNumber(12.5, 'ar')).toMatch(/^12.5$/)
+    expect(localeTag('ar')).toBe('ar-u-nu-latn')
+    expect([formatNumber(Infinity, 'en'), formatNumber('x', 'en')]).toEqual(['0', '0'])
+  })
+  it('rounds missing amounts up and values down, ignoring float noise', () => {
+    expect(roundUp(0.0001)).toBe(0.001)
+    expect(roundUp(37500)).toBe(37500)
+    expect(roundDown(49999.9999)).toBe(49999.999)
+    expect(roundDown(49870.323000000004)).toBe(49870.323)
+    expect([roundUp(Infinity), roundDown(NaN)]).toEqual([0, 0])
+  })
 })

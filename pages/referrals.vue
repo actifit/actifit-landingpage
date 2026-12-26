@@ -11,23 +11,23 @@
       <section class="ref-card ref-refs">
         <div class="ref-refs__head">
           <h2 class="ref-h3">{{ $t('ref_list_title') }}</h2>
-          <div class="ref-refs__count"><b>{{ referrals.length }}</b>{{ $t('ref_signups') }}</div>
+          <div class="ref-refs__count">{{ around('ref_signups', '_N_')[0] }}<b><bdi dir="ltr">{{ fmt(refList.length, 0) }}</bdi></b>{{ around('ref_signups', '_N_')[1] }}</div>
         </div>
-        <div v-if="referrals.length === 0" class="ref-empty">
+        <div v-if="refList.length === 0" class="ref-empty">
           <div class="ref-empty__ic" aria-hidden="true"><i class="fas fa-user-friends"></i></div>
           <div>
             <b>{{ $t('No_referrals_notice') }}</b>
             <p>{{ $t('ref_empty_text') }}</p>
           </div>
         </div>
-        <Referral v-for="(referral, index) in referrals" :key="index" :referral="referral" />
+        <Referral v-for="(referral, index) in refList" :key="index" :referral="referral" />
       </section>
 
       <!-- referral link -->
       <section class="ref-card ref-linkcard">
         <label class="ref-label" for="referral-link">{{ $t('ref_link_label') }}</label>
         <div class="ref-linkrow">
-          <input type="text" class="ref-input" name="refLink" ref="refLink" id="referral-link" :value="refCopyUrl" readonly/>
+          <input type="text" dir="ltr" class="ref-input" name="refLink" ref="refLink" id="referral-link" :value="refCopyUrl" readonly/>
           <button v-on:click="copyContent" data-targetEl="refLink" class="btn btn-brand ref-btn">{{ $t('Copy_Link') }}</button>
         </div>
         <div class="ref-share">
@@ -71,12 +71,12 @@
         <div class="ref-tiles">
           <div class="ref-tile">
             <div class="ref-tile__k">{{ $t('ref_tile1_k') }}</div>
-            <div class="ref-tile__big">20%</div>
+            <div class="ref-tile__big"><bdi dir="ltr">{{ fmt(basePct, 0) }}%</bdi></div>
             <p>{{ $t('ref_tile1_text') }}</p>
           </div>
           <div class="ref-tile">
             <div class="ref-tile__k">{{ $t('ref_tile2_k') }}</div>
-            <div class="ref-tile__big">{{ totalPercentBonus }} <small>{{ $t('ref_tile2_max') }}</small></div>
+            <div class="ref-tile__big"><bdi dir="ltr">{{ totalPercentBonus }}</bdi> <small>{{ $t('ref_tile2_max') }}</small></div>
             <p>{{ $t('ref_tile2_text') }}</p>
           </div>
         </div>
@@ -85,18 +85,18 @@
           <h3 class="ref-h3">{{ $t('ref_boost_title') }}</h3>
           <p class="ref-hint">{{ $t('ref_boost_hint') }}</p>
           <div v-for="b in boosts" :key="b.key" class="ref-brow" :class="{ 'is-met': b.met }">
-            <div class="ref-brow__pct">+5%</div>
+            <div class="ref-brow__pct"><bdi dir="ltr">+{{ fmt(boostPct, 0) }}%</bdi></div>
             <div>
               <div class="ref-brow__nm">{{ b.name }}</div>
               <p class="ref-brow__exp">
                 <template v-if="b.text">{{ b.text }} </template>
                 <span v-if="b.met" class="ref-brow__met"><i class="fas fa-check" aria-hidden="true"></i> {{ $t('ref_boost_met') }}</span>
-                <span v-else>{{ $t('missing_reqt_value').replace('_AMNT_', fmt(b.missing)).replace('_UNIT_', b.unit) }}</span>
+                <span v-else>{{ b.unit ? $t('ref_missing_amount').replace('_AMNT_', fmt(b.missing, 3)).replace('_UNIT_', b.unit) : $t('ref_missing_points').replace('_AMNT_', fmt(b.missing, 3)) }}</span>
               </p>
             </div>
             <div class="ref-brow__prog">
               <div class="ref-bar" role="progressbar" :aria-valuenow="Math.round(b.pct)" aria-valuemin="0" aria-valuemax="100"><span :style="{ width: b.pct + '%' }"></span></div>
-              <div class="ref-brow__need">{{ $t('ref_progress_of').replace('_VAL_', fmt(b.value)).replace('_MIN_', fmt(b.min)) }}</div>
+              <div class="ref-brow__need">{{ $t('ref_progress_of').replace('_VAL_', fmt(b.value, 3)).replace('_MIN_', fmt(b.min, 0)) }}</div>
             </div>
           </div>
           <div class="ref-boosts__btns">
@@ -113,9 +113,11 @@
           <div>
             <h3 class="ref-h3">{{ $t('Referral_Free_Signup_Links') }}</h3>
             <p class="ref-free__def">{{ $t('ref_free_def') }}</p>
+            <p>{{ $t('ref_free_no_reward') }}</p>
             <p>{{ $t('referral_free_signup_links_notice') }}</p>
             <template v-if="freeSignupLinksAvailable && freeLinksView.state !== 'unavailable'">
-              <div v-if="freeLinksProgress !== null" class="ref-bar ref-free__bar" role="progressbar" :aria-valuenow="Math.round(freeLinksProgress)" aria-valuemin="0" aria-valuemax="100"><span :style="{ width: freeLinksProgress + '%' }"></span></div>
+              <!-- only beside its own words (rewarded reports so far of those needed) -->
+              <div v-if="freeLinksProgress !== null" class="ref-bar ref-free__bar" role="progressbar" :aria-label="freeLinksMessage" :aria-valuenow="Math.round(freeLinksProgress)" aria-valuemin="0" aria-valuemax="100"><span :style="{ width: freeLinksProgress + '%' }"></span></div>
               <p v-if="freeLinksMessage" class="free-links-status">{{ freeLinksMessage }}</p>
             </template>
           </div>
@@ -128,7 +130,7 @@
               <div v-for="(link, index) in freeLinks" :key="link.code" :link="link" class="ref-freelink">
                 <label class="ref-label" :for="'freeRefLnk_'+index">{{ $t('Free_referral_link').replace('_COUNT_', index+1) }}</label>
                 <div class="ref-linkrow">
-                  <input type="text" class="ref-input" :name="'freeRefLnk'+index" :ref="'freeRefLnk'+index" :id="'freeRefLnk_'+index" :value="freeLinkUrl(link.code)" readonly/>
+                  <input type="text" dir="ltr" class="ref-input" :name="'freeRefLnk'+index" :ref="'freeRefLnk'+index" :id="'freeRefLnk_'+index" :value="freeLinkUrl(link.code)" readonly/>
                   <button v-on:click="copyContent" :data-targetEl="'freeRefLnk'+index" class="btn btn-brand ref-btn">{{ $t('Copy_Link') }}</button>
                 </div>
                 <small v-if="link.expires_at" class="d-block">{{ $t('free_links_expires').replace('_DATE_', fmtDate(link.expires_at)) }}</small>
@@ -179,6 +181,7 @@
   import { FREE_SIGNUP_LINKS_AVAILABLE } from '~/utils/sessionActions'
   import { claimView } from '~/utils/earnedSignupLinks'
   import { withUtm } from '~/utils/utm'
+  import { formatNumber, roundUp, roundDown } from '~/utils/numberFormat'
 
   const ssc = new SSC(process.env.steemEngineRpc);
 
@@ -215,6 +218,9 @@
 		userTokensMin: 50000,
 		userRankMin: 30,
 		afitxMin: 50,
+		// the bot's referral share: 20% base, +5% per boost met (three boosts, so up to 35%)
+		basePct: 20,
+		boostPct: 5,
 		socialSharingTitle: process.env.socialSharingTitle,
 		socialSharingDesc: process.env.socialSharingDesc,
 		socialSharingQuote: process.env.socialSharingQuote,
@@ -243,6 +249,13 @@
       },
       ...mapGetters('steemconnect', ['user']),
       ...mapGetters(['userTokens', 'referrals', 'userRank']),
+      // /signups answers a list; anything else (an error body) shows as none
+      refList () {
+        return Array.isArray(this.referrals) ? this.referrals : []
+      },
+      locale () {
+        return (this.$i18n && this.$i18n.locale) || 'en'
+      },
 	  displayUserRank () {
 		return this.userRank
 	  },
@@ -256,24 +269,27 @@
       // the three +5% boosts, as the page shows them (rules unchanged: the bot applies them
       // from the rank and balances recorded with each friend's signup)
       boosts () {
+        // shown amounts round toward "not there yet": the value down, the missing part up
         const row = (key, name, value, min, unit, text) => {
-          const v = parseFloat(value) || 0
-          return { key, name, value: v, min, unit, text, met: v >= min, missing: Math.max(min - v, 0), pct: Math.min(100, Math.max(0, v / min * 100)) }
+          const n = parseFloat(value)
+          const v = isFinite(n) ? n : 0
+          return { key, name, value: roundDown(v), min, unit, text, met: v >= min, missing: v >= min ? 0 : roundUp(min - v), pct: Math.min(100, Math.max(0, v / min * 100)) }
         }
         return [
-          row('rank', this.$t('ref_boost_rank').replace('_MIN_', this.userRankMin), this.userRank, this.userRankMin, this.$t('ref_unit_points'), this.$t('ref_boost_rank_text')),
-          row('afit', this.$t('ref_boost_afit').replace('_MIN_', this.fmt(this.userTokensMin)), this.userTokens, this.userTokensMin, 'AFIT', ''),
-          row('afitx', this.$t('ref_boost_afitx').replace('_MIN_', this.afitxMin), this.afitx_balance, this.afitxMin, 'AFITX', '')
+          row('rank', this.$t('ref_boost_rank').replace('_MIN_', this.fmt(this.userRankMin, 0)), this.userRank, this.userRankMin, '', this.$t('ref_boost_rank_text')),
+          row('afit', this.$t('ref_boost_afit').replace('_MIN_', this.fmt(this.userTokensMin, 0)), this.userTokens, this.userTokensMin, 'AFIT', ''),
+          row('afitx', this.$t('ref_boost_afitx').replace('_MIN_', this.fmt(this.afitxMin, 0)), this.afitx_balance, this.afitxMin, 'AFITX', '')
         ]
       },
       // progress toward the next claim, when the server sends it
       freeLinksProgress () {
+        if (this.freeLinksView.key !== 'free_links_progress') return null
         const p = this.freeLinksView.params || {}
         if (typeof p.needed !== 'number' || !(p.needed > 0)) return null
         return Math.min(100, Math.max(0, (Number(p.count) || 0) / p.needed * 100))
       },
 	  totalPercentBonus () {
-		return 20 + (this.userRank>=this.userRankMin?5:0) + (this.userTokens>=this.userTokensMin?5:0) + (this.afitx_balance>=this.afitxMin?5:0) + '%';
+		return this.fmt(this.basePct + this.boosts.filter((b) => b.met).length * this.boostPct, 0) + '%';
 	  }
     },
     async mounted () {
@@ -284,11 +300,26 @@
 	  this.$store.dispatch('steemconnect/login')
 	},
 	watch: {
-	  user : 'fetchUserInfo'
+	  // another account (no reload): nothing of the previous one may stay on the page
+	  user () {
+		this.afitx_he_balance = 0
+		this.afitx_se_balance = 0
+		this.afitx_balance = 0
+		this.claimInfo = null
+		this.freeLinks = []
+		this.claimingLinks = false
+		this.fetchUserInfo()
+	  }
 	},
 	methods: {
-      fmt (n) {
-        return new Intl.NumberFormat('en-US', { maximumFractionDigits: 3 }).format(Number(n) || 0)
+      fmt (n, digits = 3) {
+        return formatNumber(n, this.locale, digits)
+      },
+      // a string's text before and after a placeholder, to style the value between
+      around (key, ph) {
+        const t = this.$t(key)
+        const i = t.indexOf(ph)
+        return i < 0 ? [t + ' ', ''] : [t.slice(0, i), t.slice(i + ph.length)]
       },
       freeLinkUrl (code) {
         return withUtm(this.refUrl + '&promo=' + encodeURIComponent(code), { source: 'copy', medium: 'social', campaign: 'free_signup' })
@@ -330,10 +361,10 @@
 	  },
 	  fetchAFITXSE() {
 		  let parnt = this
-		  ssc.findOne('tokens', 'balances', { account: this.user.account.name, symbol: 'AFITX' }).then(
+		  const account = this.user.account.name
+		  ssc.findOne('tokens', 'balances', { account, symbol: 'AFITX' }).then(
 				function(bal) {
-
-
+					if (!parnt.stillShowing(account)) return
 					if (bal){
 						  parnt.afitx_se_balance = bal.balance;
 						  parnt.afitx_balance = parseFloat(parnt.afitx_he_balance)+parseFloat(parnt.afitx_se_balance)
@@ -343,10 +374,10 @@
 	  },
 	  fetchAFITXHE() {
 		  let parnt = this
-		  hsc.findOne('tokens', 'balances', { account: this.user.account.name, symbol: 'AFITX' }).then(
+		  const account = this.user.account.name
+		  hsc.findOne('tokens', 'balances', { account, symbol: 'AFITX' }).then(
 				function(bal) {
-
-
+					if (!parnt.stillShowing(account)) return
 					if (bal){
 						  parnt.afitx_he_balance = bal.balance;
 						  parnt.afitx_balance = parseFloat(parnt.afitx_he_balance)+parseFloat(parnt.afitx_se_balance)
@@ -358,12 +389,20 @@
       const t = new Date(d)
       return isNaN(t.getTime()) ? '' : t.toLocaleDateString()
     },
+    // true while `account` is still the one shown (a late answer for another account is dropped)
+    stillShowing (account) {
+      return !!this.user && this.user.account.name === account
+    },
     async loadClaimInfo () {
+      const account = this.user.account.name
+      let info = null
       try {
-        this.claimInfo = await this.$store.dispatch('fetchClaimableSignupLinks')
+        info = await this.$store.dispatch('fetchClaimableSignupLinks')
       } catch (e) {
-        this.claimInfo = null // unavailable
+        // unavailable: stays null
       }
+      if (!this.stillShowing(account)) return
+      this.claimInfo = info
       if (this.freeLinksView.state !== 'unavailable') this.loadSignupLinks()
     },
     async claimSignupLinks () {
@@ -375,20 +414,22 @@
       } catch (e) {
         outcome = null
       }
-      this.claimingLinks = false
       if (outcome && outcome.status === 'success') {
         this.$notify({ group: 'success', text: this.$t('Claim_links_success'), position: 'top center' })
       } else if (!(outcome && outcome.reason)) {
         this.$notify({ group: 'error', text: this.$t('error'), position: 'top center' })
       }
-      // a refusal (reason) is shown by the refreshed status line
+      // a refusal (reason) is shown by the refreshed status line; the button stays off until
+      // that status is in, so a second click cannot send a second claim
       await this.loadClaimInfo()
+      this.claimingLinks = false
     },
     async loadSignupLinks(){
       try {
 
         let accToken = localStorage.getItem('access_token')
         if (!accToken) return // no session: the status line already asks to log in again
+        const account = this.user.account.name
 
         let url = new URL(process.env.actiAppUrl + 'myFreeSignupLinks/?user=' + this.user.account.name.toLowerCase());
 
@@ -411,6 +452,7 @@
           return;
         }
 				const json = await res.json();
+        if (!this.stillShowing(account)) return
         if (json && Array.isArray(json.result)) {
 					this.freeLinks = json.result;
 				}else{
@@ -425,7 +467,7 @@
   }
 </script>
 <style scoped>
-  .ref-page { max-width: 1128px; --ref-red: #ff112d; --ref-red-dark: #d6001a; --ref-tint: #ffe1e5; --ref-ink: #14161c; --ref-muted: #5f6672; --ref-line: #e6e8ee; --ref-card: #fff; --ref-soft: #eef0f4; text-align: left; color: var(--ref-ink); }
+  .ref-page { max-width: 1128px; --ref-red: #ff112d; --ref-red-dark: #d6001a; --ref-tint: #ffe1e5; --ref-ink: #14161c; --ref-muted: #5f6672; --ref-line: #e6e8ee; --ref-card: #fff; --ref-soft: #eef0f4; --ref-step-num: #a80015; text-align: left; color: var(--ref-ink); }
   [dir="rtl"] .ref-page { text-align: right; }
   .ref-eyebrow { display: inline-flex; align-items: center; gap: 10px; font-size: 12px; font-weight: 700; letter-spacing: .14em; text-transform: uppercase; color: var(--ref-red-dark); }
   .ref-eyebrow:before { content: ""; display: block; width: 22px; height: 2px; background: var(--ref-red); border-radius: 2px; }
@@ -461,7 +503,7 @@
   .ref-step:first-child { border-left: 0; }
   [dir="rtl"] .ref-step { border-left: 0; border-right: 1px solid var(--ref-line); }
   [dir="rtl"] .ref-step:first-child { border-right: 0; }
-  .ref-step__num { width: 30px; height: 30px; border-radius: 50%; background: var(--ref-tint); color: var(--ref-red-dark); font-weight: 800; display: flex; align-items: center; justify-content: center; margin-bottom: 12px; }
+  .ref-step__num { width: 30px; height: 30px; border-radius: 50%; background: var(--ref-tint); color: var(--ref-step-num); font-weight: 800; display: flex; align-items: center; justify-content: center; margin-bottom: 12px; }
   .ref-step p { font-size: 14.5px; line-height: 1.45; color: var(--ref-muted); margin: 0; }
   .ref-tiles { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
   .ref-tile { padding: 24px 26px; border-radius: 20px; background: var(--ref-card); border: 1px solid var(--ref-line); }
@@ -471,7 +513,7 @@
   .ref-tile p, .ref-hint { font-size: 14.5px; color: var(--ref-muted); line-height: 1.45; margin: 0; }
   .ref-hint { margin-bottom: 8px; }
   .ref-brow { display: grid; grid-template-columns: 46px minmax(0, 1fr) 190px; gap: 16px; align-items: start; padding: 16px 0; border-top: 1px solid var(--ref-soft); }
-  .ref-brow__pct { font-weight: 800; color: var(--ref-red); font-size: 16px; }
+  .ref-brow__pct { font-weight: 800; color: var(--ref-red-dark); font-size: 16px; }
   .ref-brow__nm { font-weight: 600; font-size: 15px; }
   .ref-brow__exp { font-size: 13.5px; line-height: 1.45; color: var(--ref-muted); margin: 4px 0 0; }
   .ref-brow__met { color: #1a7f37; font-weight: 600; }
@@ -491,7 +533,7 @@
   .ref-freelink { margin-top: 14px; }
 
   /* Dark mode: the site toggles .dark-mode on <html> (plugins/dark-mode.js) */
-  .dark-mode .ref-page { --ref-ink: #f3f4f6; --ref-muted: #c3c8d0; --ref-line: #3a3a3a; --ref-card: #2a2a2a; --ref-soft: #3a3a3a; --ref-tint: #4a2128; --ref-red-dark: #ff8a99; }
+  .dark-mode .ref-page { --ref-ink: #f3f4f6; --ref-muted: #c3c8d0; --ref-line: #3a3a3a; --ref-card: #2a2a2a; --ref-soft: #3a3a3a; --ref-tint: #4a2128; --ref-red-dark: #ff8a99; --ref-step-num: #ffb3bd; }
   .dark-mode .ref-input, .dark-mode .ref-empty { background: #212121; border-color: #444; color: #f3f4f6; }
   .dark-mode .ref-share >>> .share-links-actifit i, .dark-mode .ref-ghost { background: #2a2a2a; border-color: #444; color: #e5e7eb; }
   .dark-mode .ref-brow__met { color: #5fd38a; }
