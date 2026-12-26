@@ -8,14 +8,13 @@ import path from 'path'
 import connect from 'connect'
 import { guardConnectApp, isReadableUrl } from '../../../api/malformed-url-guard'
 
-// url.parse() throws on each of these, as a URIError (bad percent-escape) or a TypeError
-// (bad host). A raw '#' in the query reaches the site through a proxy unchanged, and
-// url.parse() reads a backslash as a slash.
-const MALFORMED = [
-  '//%zz@b/x#y', '//a@[::1/x#y',
-  '//%ff@b/x?q=#z', '//a@[::1/x?q=#z',
-  '/\\a@[::1/x?q=#z', '/\\%ff@b/x?q=#z',
-]
+// url.parse() throws on these: a bad percent-escape (URIError) on every Node version, a
+// bad host (TypeError) from Node 18 on (Node 16 reads it). A raw '#' in the query reaches
+// the site through a proxy unchanged, and url.parse() reads a backslash as a slash.
+const BAD_ESCAPE = ['//%zz@b/x#y', '//%ff@b/x?q=#z', '/\\%ff@b/x?q=#z']
+const BAD_HOST = ['//a@[::1/x#y', '//a@[::1/x?q=#z', '/\\a@[::1/x?q=#z']
+const MALFORMED = [...BAD_ESCAPE, ...BAD_HOST]
+const throwsHere = (u) => { try { require('url').parse(u); return false } catch (e) { return true } }
 
 // a raw request, so the target reaches the server exactly as written
 const rawGet = (port, target) => new Promise((resolve, reject) => {
@@ -41,18 +40,26 @@ describe('api/malformed-url-guard', () => {
   })
   afterAll(() => new Promise((resolve) => server.close(resolve)))
 
-  it.each(MALFORMED)('the inputs really are unreadable: %s', (url) => {
+  it.each(BAD_ESCAPE)('a bad escape is unreadable on every Node version: %s', (url) => {
     expect(isReadableUrl({ url })).toBe(false)
   })
 
-  it.each(MALFORMED)('answers 400 to %s and keeps serving', async (target) => {
-    expect(await rawGet(port, target)).toBe(400)
+  it.each(MALFORMED)('answers 400 to %s wherever this Node cannot read it, and keeps serving', async (target) => {
+    expect(isReadableUrl({ url: target })).toBe(!throwsHere(target))
+    const status = await rawGet(port, target)
+    if (throwsHere(target)) expect(status).toBe(400)
+    else expect(status).toEqual(expect.any(Number)) // Node 16 reads a bad host: passed on
     expect(await rawGet(port, '/still-up')).toBe(200)
   })
 
-  it.each(['/x?q=\u00a0#z', '/x?q=\ufeff#z'])('a raw non-breaking space or BOM in the query gets an answer, not a crash: %j', async (target) => {
+  // Node 22's HTTP parser refuses a raw non-breaking space itself; Node 16 passes it on
+  it.each(['/x?q=\u00a0#z', '/x?q=\ufeff#z', '//%ff@b/x?q=\u00a0z'])('a raw non-breaking space or BOM in the query gets an answer, not a crash: %j', async (target) => {
     expect(await rawGet(port, target)).toEqual(expect.any(Number))
     expect(await rawGet(port, '/still-up')).toBe(200)
+  })
+
+  it('a raw non-breaking space next to a bad escape is unreadable, so it gets a 400 wherever it arrives', () => {
+    expect(isReadableUrl({ url: '//%ff@b/x?q=\u00a0z' })).toBe(false)
   })
 
   it('passes a normal request through, query string included', async () => {
@@ -87,7 +94,9 @@ describe('api/proxy with a malformed URL', () => {
   })
   afterAll(() => jest.dontMock('axios'))
 
-  it.each(['//%zz@b/x', '//a@[::1/x'])('answers 400 to %s instead of leaving it unanswered', async (url) => {
-    expect(await call(proxy, url)).toEqual({ status: 400, body: { error: 'Bad request' } })
+  it.each(['//%zz@b/x', '//a@[::1/x'])('answers 400 to %s wherever this Node cannot read it', async (url) => {
+    const r = await call(proxy, url)
+    if (throwsHere(url)) expect(r).toEqual({ status: 400, body: { error: 'Bad request' } })
+    else expect(r.status).not.toBe(400) // Node 16 reads a bad host: handled as before
   })
 })
