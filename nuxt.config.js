@@ -61,6 +61,9 @@ module.exports = {
   ],
 
   hooks: {
+    // Answers 400 to a request URL Node cannot parse, before connect reads it
+    // (api/malformed-url-guard.js). Runs before the server starts listening.
+    'render:setupMiddleware': (app) => require('./api/malformed-url-guard').guardConnectApp(app),
     // Adds the CSP hashes of trusted inline <head> scripts (the GTM bootstrap).
     // A post that does not exist answers 410 with a short page (api/gone-page.js).
     'render:route': (url, result, context) => {
