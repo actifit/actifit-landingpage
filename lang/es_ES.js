@@ -1741,4 +1741,5 @@ module.exports = {
   age_restricted_notice: "Actifit es para usuarios de 18 años o más.",
   age_restricted_support: "¿Bloqueado por error o ya has pagado? Escríbenos a <a href='mailto:info@actifit.io'>info@actifit.io</a>, en <a href='https://discord.gg/aHtcA6r' target='_blank' rel='noopener'>Discord</a> o en <a href='https://t.me/actifit' target='_blank' rel='noopener'>Telegram</a>.",
   age_restricted_contact: "¿Bloqueado por error? Escríbenos a <a href='mailto:info@actifit.io'>info@actifit.io</a>, en <a href='https://discord.gg/aHtcA6r' target='_blank' rel='noopener'>Discord</a> o en <a href='https://t.me/actifit' target='_blank' rel='noopener'>Telegram</a>.",
+  snow_globe_frame_label: "Marco Bola de nieve (fiestas 2026)",
 }

@@ -1742,4 +1742,5 @@ module.exports = {
   age_restricted_notice: "Actifit 18 वर्ष और उससे अधिक आयु के उपयोगकर्ताओं के लिए है।",
   age_restricted_support: "गलती से ब्लॉक हुए हैं या पहले ही भुगतान कर दिया है? हमसे <a href='mailto:info@actifit.io'>info@actifit.io</a> पर, <a href='https://discord.gg/aHtcA6r' target='_blank' rel='noopener'>Discord</a> पर या <a href='https://t.me/actifit' target='_blank' rel='noopener'>Telegram</a> पर संपर्क करें।",
   age_restricted_contact: "गलती से ब्लॉक हुए हैं? हमसे <a href='mailto:info@actifit.io'>info@actifit.io</a> पर, <a href='https://discord.gg/aHtcA6r' target='_blank' rel='noopener'>Discord</a> पर या <a href='https://t.me/actifit' target='_blank' rel='noopener'>Telegram</a> पर संपर्क करें।",
+  snow_globe_frame_label: "स्नो ग्लोब फ़्रेम (हॉलिडे 2026)",
 }

@@ -1740,4 +1740,5 @@ module.exports = {
   age_restricted_notice: "Actifit 仅面向 18 岁及以上的用户。",
   age_restricted_support: "被误封，或已经付款？请通过 <a href='mailto:info@actifit.io'>info@actifit.io</a>、<a href='https://discord.gg/aHtcA6r' target='_blank' rel='noopener'>Discord</a> 或 <a href='https://t.me/actifit' target='_blank' rel='noopener'>Telegram</a> 联系我们。",
   age_restricted_contact: "被误封？请通过 <a href='mailto:info@actifit.io'>info@actifit.io</a>、<a href='https://discord.gg/aHtcA6r' target='_blank' rel='noopener'>Discord</a> 或 <a href='https://t.me/actifit' target='_blank' rel='noopener'>Telegram</a> 联系我们。",
+  snow_globe_frame_label: "雪景球头像框(2026 节日)",
 }

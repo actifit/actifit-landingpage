@@ -1739,4 +1739,5 @@ module.exports = {
   age_restricted_notice: "Actifit призначений для користувачів від 18 років.",
   age_restricted_support: "Заблоковано помилково або вже оплатили? Напишіть нам на <a href='mailto:info@actifit.io'>info@actifit.io</a>, у <a href='https://discord.gg/aHtcA6r' target='_blank' rel='noopener'>Discord</a> або в <a href='https://t.me/actifit' target='_blank' rel='noopener'>Telegram</a>.",
   age_restricted_contact: "Заблоковано помилково? Напишіть нам на <a href='mailto:info@actifit.io'>info@actifit.io</a>, у <a href='https://discord.gg/aHtcA6r' target='_blank' rel='noopener'>Discord</a> або в <a href='https://t.me/actifit' target='_blank' rel='noopener'>Telegram</a>.",
+  snow_globe_frame_label: "Рамка «Сніжна куля» (свята 2026)",
 }

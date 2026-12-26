@@ -1742,4 +1742,5 @@ module.exports = {
   age_restricted_notice: "Actifit est réservé aux utilisateurs de 18 ans et plus.",
   age_restricted_support: "Bloqué par erreur ou déjà payé ? Contactez-nous à <a href='mailto:info@actifit.io'>info@actifit.io</a>, sur <a href='https://discord.gg/aHtcA6r' target='_blank' rel='noopener'>Discord</a> ou sur <a href='https://t.me/actifit' target='_blank' rel='noopener'>Telegram</a>.",
   age_restricted_contact: "Bloqué par erreur ? Contactez-nous à <a href='mailto:info@actifit.io'>info@actifit.io</a>, sur <a href='https://discord.gg/aHtcA6r' target='_blank' rel='noopener'>Discord</a> ou sur <a href='https://t.me/actifit' target='_blank' rel='noopener'>Telegram</a>.",
+  snow_globe_frame_label: "Cadre Boule à neige (fêtes 2026)",
 }
