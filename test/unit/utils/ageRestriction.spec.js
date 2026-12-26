@@ -50,8 +50,11 @@ it('the refusal message exists in every locale', () => {
   for (const f of files) {
     const mod = require(path.join(ROOT, 'lang', f))
     expect([f, typeof (mod.default || mod).age_restricted_notice]).toEqual([f, 'string'])
-    const support = (mod.default || mod).age_restricted_support
-    expect([f, /info@actifit\.io/.test(support) && /discord\.gg/.test(support) && /t\.me\/actifit/.test(support)]).toEqual([f, true])
+    for (const key of ['age_restricted_support', 'age_restricted_contact']) {
+      const html = (mod.default || mod)[key]
+      const links = (html.match(/href='[^']*'/g) || []).sort()
+      expect([f, key, links]).toEqual([f, key, ["href='https://discord.gg/aHtcA6r'", "href='https://t.me/actifit'", "href='mailto:info@actifit.io'"]])
+    }
   }
 })
 
@@ -79,12 +82,12 @@ describe('isSessionRequest', () => {
 
 describe('guardFetch', () => {
   const API = 'https://api.actifit.io/'
-  const opts = { apiBase: API }
+  const opts = (token = 't') => ({ apiBase: API, currentToken: () => token })
   it('a 403 age_restricted on a session request signs out once, and passes the response on', async () => {
     const onRestricted = jest.fn()
     const res = response(403, RESTRICTED)
     const fetchFn = jest.fn(() => Promise.resolve(res))
-    const guarded = guardFetch(fetchFn, onRestricted, opts)
+    const guarded = guardFetch(fetchFn, onRestricted, opts())
     expect(await guarded(API + 'tipAccount/', SESSION)).toBe(res)
     await guarded(API + 'userSettings/', SESSION)
     await flush()
@@ -92,24 +95,42 @@ describe('guardFetch', () => {
     expect(fetchFn).toHaveBeenCalledWith(API + 'tipAccount/', SESSION)
   })
 
-  it('a later successful session request (signed in again) re-arms it', async () => {
+  it('a late refusal for a token that is no longer signed in changes nothing', async () => {
     const onRestricted = jest.fn()
-    const queue = [response(403, RESTRICTED), response(200, {}), response(403, RESTRICTED)]
-    const guarded = guardFetch(() => Promise.resolve(queue.shift()), onRestricted, opts)
-    for (let i = 0; i < 3; i++) { await guarded(API + 'x', SESSION); await flush() }
+    let current = 'tokenB' // A signed out, B signed in, then A's slow request is refused
+    const guarded = guardFetch(() => Promise.resolve(response(403, RESTRICTED)), onRestricted, { apiBase: API, currentToken: () => current })
+    await guarded(API + 'x', { headers: { 'x-acti-token': 'Bearer tokenA' } })
+    await flush()
+    expect(onRestricted).not.toHaveBeenCalled()
+    await guarded(API + 'x', { headers: { 'x-acti-token': 'Bearer tokenB' } })
+    await flush()
+    expect(onRestricted).toHaveBeenCalledTimes(1)
+    current = 'tokenC' // a second refused account, with no successful request in between
+    await guarded(API + 'x', { headers: { 'x-acti-token': 'tokenC' } })
+    await flush()
     expect(onRestricted).toHaveBeenCalledTimes(2)
+  })
+
+  it('20 parallel refusals of one token give one sign-out; a 200 in between does not re-arm it', async () => {
+    const onRestricted = jest.fn()
+    const queue = [response(200, { error: 'x' })].concat(Array.from({ length: 20 }, () => response(403, RESTRICTED)))
+    const guarded = guardFetch(() => Promise.resolve(queue.shift()), onRestricted, opts())
+    await guarded(API + 'x', SESSION)
+    await Promise.all(Array.from({ length: 20 }, () => guarded(API + 'x', SESSION)))
+    await flush()
+    expect(onRestricted).toHaveBeenCalledTimes(1)
   })
 
   it('a login refusal is left to the login form (no second message)', async () => {
     const onRestricted = jest.fn()
-    await guardFetch(() => Promise.resolve(response(403, RESTRICTED)), onRestricted, opts)('/api/proxy/loginVerify', {})
+    await guardFetch(() => Promise.resolve(response(403, RESTRICTED)), onRestricted, opts())('/api/proxy/loginVerify', {})
     await flush()
     expect(onRestricted).not.toHaveBeenCalled()
   })
 
   it('an unrelated 403, another status, a public request or another host changes nothing', async () => {
     const onRestricted = jest.fn()
-    const run = (res, url, init) => guardFetch(() => Promise.resolve(res), onRestricted, opts)(url, init)
+    const run = (res, url, init) => guardFetch(() => Promise.resolve(res), onRestricted, opts())(url, init)
     const expired = response(403, { error: 'Invalid token' })
     expect(await run(expired, API + 'tipAccount/', SESSION)).toBe(expired)
     await run(response(401, RESTRICTED), API + 'tipAccount/', SESSION)
@@ -123,9 +144,23 @@ describe('guardFetch', () => {
   it('a body that is not JSON is ignored', async () => {
     const onRestricted = jest.fn()
     const res = { status: 403, ok: false, clone: () => ({ json: () => Promise.reject(new SyntaxError('x')) }) }
-    expect(await guardFetch(() => Promise.resolve(res), onRestricted, opts)(API + 'x', SESSION)).toBe(res)
+    expect(await guardFetch(() => Promise.resolve(res), onRestricted, opts())(API + 'x', SESSION)).toBe(res)
     await flush()
     expect(onRestricted).not.toHaveBeenCalled()
+  })
+})
+
+describe('scope', () => {
+  it('the proxy path counts only on this site; the API counts only under its own base path', () => {
+    expect(isSessionRequest('https://other.example/api/proxy/userSettings', SESSION, 'https://api.actifit.io/')).toBe(false)
+    expect(isSessionRequest('https://api.actifit.io/other/x', SESSION, 'https://api.actifit.io/api/')).toBe(false)
+    expect(isSessionRequest('https://api.actifit.io/api/x', SESSION, 'https://api.actifit.io/api/')).toBe(true)
+  })
+
+  it('the plugin is registered for the browser, and the layout renders its toast group', () => {
+    const cfg = fs.readFileSync(path.join(ROOT, 'nuxt.config.js'), 'utf8')
+    expect(cfg).toMatch(/\{ src: '~\/plugins\/age-restriction\.js', mode: 'client' \}/)
+    expect(fs.readFileSync(path.join(ROOT, 'layouts/default.vue'), 'utf8')).toMatch(/<notifications group="age-restricted"/)
   })
 })
 
@@ -139,15 +174,23 @@ describe('the plugin', () => {
     Vue.notify = jest.fn()
     localStorage.setItem('std_login', 'true')
     localStorage.setItem('std_login_name', 'kid')
+    localStorage.setItem('access_token', 't')
+    const prevApi = process.env.actiAppUrl
+    process.env.actiAppUrl = 'https://api.actifit.io/'
     const store = { commit: jest.fn(), dispatch: jest.fn() }
-    plugin({ app: { i18n: { t: (k) => k } }, store })
-    await window.fetch('/api/proxy/userSettings/', SESSION)
+    try {
+      plugin({ app: { i18n: { t: (k) => k } }, store })
+    } finally {
+      process.env.actiAppUrl = prevApi
+    }
+    // a call straight to the API (the plugin passes the site's API base)
+    await window.fetch('https://api.actifit.io/userSettings/', SESSION)
     await flush()
     expect(store.commit).toHaveBeenCalledWith('setStdLoginUser', false)
     expect(store.dispatch).toHaveBeenCalledWith('steemconnect/logout')
     expect(localStorage.getItem('std_login')).toBeNull()
     expect(localStorage.getItem('std_login_name')).toBeNull()
-    expect(Vue.notify).toHaveBeenCalledWith(expect.objectContaining({ group: 'age-restricted', text: 'age_restricted_notice<br>age_restricted_support' }))
+    expect(Vue.notify).toHaveBeenCalledWith(expect.objectContaining({ group: 'age-restricted', text: 'age_restricted_notice<br>age_restricted_contact' }))
   })
 })
 
@@ -245,10 +288,19 @@ describe('signup', () => {
     expect(renderSignup()).not.toContain('age_restricted_support')
   })
 
-  it('a refusal after a quote hides the payment details', () => {
-    const quote = { amount: '8.334', currency: 'HIVE', account: 'actifit.signup', memo: 'signup:x' }
+  it('a refusal after a quote hides the payment details but keeps the memo as a reference', () => {
+    const quote = { amount: '8.334', currency: 'HIVE', account: 'actifit.signup', memo: 'signup:0123456789abcdef01234567' }
     expect(renderSignup({ quote })).toContain('swk_send_exactly')
-    expect(renderSignup({ quote, ageRestricted: true, error_proceeding: true, error_msg: 'age_restricted_notice' })).not.toContain('swk_send_exactly')
+    const html = renderSignup({ quote, ageRestricted: true, error_proceeding: true, error_msg: 'age_restricted_notice' })
+    expect(html).not.toContain('swk_send_exactly')
+    expect(html).not.toContain('actifit.signup')
+    expect(html).not.toContain('8.334')
+    expect(html).toContain('<code>signup:0123456789abcdef01234567</code>')
+  })
+
+  it('a refused promo signup no longer asks to keep the page open', () => {
+    expect(renderSignup({ promo_code_chkbx: true })).toContain('send_process_promo_verf')
+    expect(renderSignup({ promo_code_chkbx: true, ageRestricted: true })).not.toContain('send_process_promo_verf')
   })
 
   it('other refusals are unchanged', async () => {
@@ -257,5 +309,31 @@ describe('signup', () => {
     await vm.getQuote()
     expect(vm.error_msg).toBe('swk_rate_limited')
     expect(vm.ageRestricted).toBe(false)
+  })
+})
+
+describe('the raw code never reaches the user', () => {
+  it('tip, move and swap errors say the notice', () => {
+    const { exchangeErrorText } = require('@/utils/afitExchange')
+    expect(exchangeErrorText(403, { error: AGE_RESTRICTED }, (k) => k, () => '')).toBe('age_restricted_notice')
+  })
+  it('the moderators\' free signup list says it in words', async () => {
+    const { fetchFreeSignups } = require('@/utils/modActions')
+    global.fetch = jest.fn(() => Promise.resolve(response(403, RESTRICTED)))
+    try {
+      expect(await fetchFreeSignups({ apiUrl: 'https://api.actifit.io/', token: 't' })).toEqual({ error: 'Actifit is for users 18 and over.' })
+    } finally {
+      delete global.fetch
+    }
+  })
+  it('the video upload shows no second error', () => {
+    const src = fs.readFileSync(path.join(ROOT, 'pages/_username/videos/new.vue'), 'utf8')
+    expect(src).toMatch(/if \(err && err\.message === 'age_restricted'\) return;\s*\n\s*this\.\$notify/)
+  })
+  it('a login refusal shows where to write, on the login page and in the login modal', () => {
+    for (const f of ['pages/login.vue', 'components/LoginModal.vue']) {
+      const src = fs.readFileSync(path.join(ROOT, f), 'utf8')
+      expect([f, /v-if="error_proceeding && error_msg === \$t\('age_restricted_notice'\)"[^>]*v-html="\$t\('age_restricted_contact'\)"/.test(src)]).toEqual([f, true])
+    }
   })
 })

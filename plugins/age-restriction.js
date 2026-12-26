@@ -8,8 +8,8 @@ import { guardFetch, signOutLocally } from '~/utils/ageRestriction'
 export default ({ app, store }) => {
   window.fetch = guardFetch(window.fetch.bind(window), () => {
     signOutLocally(store)
-    // toasts render HTML; it stays until closed. The support line is our own markup (links)
-    const text = escapeHtml(app.i18n.t('age_restricted_notice')) + '<br>' + app.i18n.t('age_restricted_support')
+    // toasts render HTML; it stays until closed. The contact line is our own markup (links)
+    const text = escapeHtml(app.i18n.t('age_restricted_notice')) + '<br>' + app.i18n.t('age_restricted_contact')
     Vue.notify({ group: 'age-restricted', text, duration: -1 })
   }, { apiBase: process.env.actiAppUrl })
 }

@@ -8,6 +8,7 @@
  * Kept out of pages/_username/wallet.vue so it can be unit-tested (jest cannot load that
  * page).
  */
+import { AGE_RESTRICTED } from '~/utils/ageRestriction'
 
 /** Send the exchange. Returns { status, outcome } - outcome is {} when the reply is not JSON. */
 export async function requestAfitExchange ({ apiUrl, user, tokens, sessionToken }) {
@@ -39,6 +40,8 @@ export function exchangeErrorText (status, outcome, t, gateMessage) {
   const o = outcome || {}
   const gate = gateMessage(o)
   if (gate) return gate
+  // under 18: the site has already signed the account out and said why (plugins/age-restriction.js)
+  if (o.error === AGE_RESTRICTED) return t('age_restricted_notice')
   // the key-rotation gate's own "log in again with your new key" says more than ours
   if (o.code === 'LOGIN_AGAIN' && typeof o.message === 'string' && o.message.trim()) return o.message
   if (status === 401 || o.code === 'LOGIN_AGAIN' ||

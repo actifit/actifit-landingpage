@@ -23,6 +23,10 @@ function hasSessionHeader (headers) {
   return Object.keys(headers).some((name) => name.toLowerCase() === SESSION_HEADER)
 }
 
+function headersOf (input, init) {
+  return (init && init.headers) || (input && typeof input === 'object' ? input.headers : null)
+}
+
 function urlOf (input) {
   return input && typeof input === 'object' && typeof input.url === 'string' ? input.url : String(input)
 }
@@ -44,27 +48,46 @@ function isActifitApi (url, apiBase) {
 
 /** A request to Actifit's API that carries the login session (from fetch's arguments). */
 export function isSessionRequest (input, init, apiBase) {
-  const headers = (init && init.headers) || (input && typeof input === 'object' ? input.headers : null)
-  return hasSessionHeader(headers) && isActifitApi(urlOf(input), apiBase)
+  return hasSessionHeader(headersOf(input, init)) && isActifitApi(urlOf(input), apiBase)
+}
+
+// the session token a request sent, without its 'Bearer ' prefix ('' when none)
+function sentToken (input, init) {
+  const headers = headersOf(input, init)
+  let v = null
+  if (!headers) return ''
+  if (typeof headers.get === 'function') v = headers.get(SESSION_HEADER)
+  else if (Array.isArray(headers)) { const h = headers.find((x) => Array.isArray(x) && String(x[0]).toLowerCase() === SESSION_HEADER); v = h && h[1] }
+  else { const k = Object.keys(headers).find((name) => name.toLowerCase() === SESSION_HEADER); v = k && headers[k] }
+  return typeof v === 'string' ? v.replace(/^Bearer\s+/i, '').trim() : ''
+}
+
+const storedToken = () => {
+  try {
+    return (localStorage.getItem('access_token') || '').replace(/^Bearer\s+/i, '').trim()
+  } catch (e) {
+    return ''
+  }
 }
 
 /**
  * Wrap `fetch` so a 403 { error: 'age_restricted' } on a session request to Actifit's API
- * calls `onRestricted` once. A later successful session request (someone signed in again)
- * re-arms it. The caller still gets the untouched response, so every other 403 is handled
- * exactly as before.
+ * calls `onRestricted`, once per refused token, and only while that token is still the
+ * signed-in one (a late answer for an account that has since signed out must not sign out
+ * the next one). The caller still gets the untouched response, so every other 403 is
+ * handled exactly as before.
  */
-export function guardFetch (fetchFn, onRestricted, { apiBase } = {}) {
-  let fired = false
+export function guardFetch (fetchFn, onRestricted, { apiBase, currentToken = storedToken } = {}) {
+  let lastRefused = ''
+  const current = (token) => token && token !== lastRefused && token === currentToken()
   return (input, init) =>
     fetchFn(input, init).then((res) => {
-      if (res && isSessionRequest(input, init, apiBase)) {
-        if (res.ok) {
-          fired = false
-        } else if (!fired && res.status === 403) {
+      if (res && res.status === 403 && isSessionRequest(input, init, apiBase)) {
+        const token = sentToken(input, init)
+        if (current(token)) {
           res.clone().json().then((body) => {
-            if (!fired && body && body.error === AGE_RESTRICTED) {
-              fired = true
+            if (body && body.error === AGE_RESTRICTED && current(token)) {
+              lastRefused = token
               onRestricted()
             }
           }).catch(() => {})

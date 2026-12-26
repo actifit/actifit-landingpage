@@ -211,12 +211,14 @@
                   </div>
                 </div>
 
-                <p class="signup-muted mb-3" v-if="promo_code_chkbx">{{ $t('send_process_promo_verf') }}</p>
+                <p class="signup-muted mb-3" v-if="promo_code_chkbx && !ageRestricted">{{ $t('send_process_promo_verf') }}</p>
 
                 <div class="alert alert-danger py-2" v-if="captcha_invalid">{{ captcha_invalid }}</div>
                 <div class="alert alert-danger py-2" v-if="error_proceeding">{{ error_msg }}</div>
                 <!-- refused as under 18: where to write if that is a mistake (or a payment was sent) -->
                 <p class="small" v-if="ageRestricted" v-html="$t('age_restricted_support')"></p>
+                <!-- the memo identifies a payment already sent: kept as a plain reference for support (no address or amount) -->
+                <p class="small" v-if="ageRestricted && quote && quote.memo">{{ $t('Memo') }}: <code>{{ quote.memo }}</code></p>
 
                 <!-- refused as under 18: nothing to retry -->
                 <div class="text-center" v-if="!ageRestricted">

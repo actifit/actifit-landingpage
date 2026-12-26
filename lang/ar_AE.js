@@ -1738,5 +1738,6 @@ module.exports = {
   gift_shared: "حصل _FRIEND_ أيضًا على نسخته الخاصة.",
   age_restricted_notice: "Actifit مخصص للمستخدمين الذين تبلغ أعمارهم 18 عامًا فأكثر.",
   age_restricted_support: "هل تم حظرك عن طريق الخطأ أو دفعت بالفعل؟ تواصل معنا عبر <a href='mailto:info@actifit.io'>info@actifit.io</a> أو على <a href='https://discord.gg/aHtcA6r' target='_blank' rel='noopener'>Discord</a> أو <a href='https://t.me/actifit' target='_blank' rel='noopener'>Telegram</a>.",
+  age_restricted_contact: "هل تم حظرك عن طريق الخطأ؟ تواصل معنا عبر <a href='mailto:info@actifit.io'>info@actifit.io</a> أو على <a href='https://discord.gg/aHtcA6r' target='_blank' rel='noopener'>Discord</a> أو <a href='https://t.me/actifit' target='_blank' rel='noopener'>Telegram</a>.",
 }
 

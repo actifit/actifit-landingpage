@@ -10,6 +10,8 @@
  * Reward votes stay off server side until they get their own limits. Free signup links are
  * limited by the bot (3 a day and 10 a week per moderator; each works once, for 7 days).
  */
+import { AGE_RESTRICTED } from '~/utils/ageRestriction'
+
 export const MOD_ENABLED_ACTIONS = ['ban', 'unban', 'verifynewbie', 'freesignup']
 
 // the only links shown to the moderator as free signup links: a hostile API must not be able
@@ -97,6 +99,8 @@ export async function fetchFreeSignups ({ apiUrl, token }) {
     const json = await res.json().catch(() => null)
     if (!json || !Array.isArray(json.links)) {
       const why = json && (json.error || json.message)
+      // under 18: the account is signed out and told why; never show the raw code
+      if (why === AGE_RESTRICTED) return { error: 'Actifit is for users 18 and over.' }
       return { error: typeof why === 'string' && why ? why : 'Please try again shortly.' }
     }
     const links = json.links

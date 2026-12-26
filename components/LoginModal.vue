@@ -53,7 +53,7 @@
                 </span>
                 <!-- always rendered with a reserved line, so an error appearing does not shift the form -->
                 <div class="text-brand text-center login-error-line" role="alert">
-                  <template v-if="error_proceeding">{{ error_msg }}</template>
+                  <template v-if="error_proceeding">{{ error_msg }}</template><!-- refused as under 18: where to write if that is a mistake --><span v-if="error_proceeding && error_msg === $t('age_restricted_notice')" class="d-block small" v-html="$t('age_restricted_contact')"></span>
                 </div>
               </div>
             </div>

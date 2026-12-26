@@ -1149,6 +1149,8 @@ export default {
       } catch (err) {
         if (run !== this.uploadRun) return;
         this.processing = false;
+        // under 18: the account is already signed out with its own message (plugins/age-restriction.js)
+        if (err && err.message === 'age_restricted') return;
         this.$notify({ group: 'error', text: escapeHtml(err.message), position: 'top center' });
         return;
       }
