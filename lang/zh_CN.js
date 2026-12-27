@@ -189,6 +189,7 @@ module.exports = {
   Blog_Empty: "暂无文章。",
   Blog_Failed: "暂时无法加载文章。",
   Blog_Retry: "重试",
+  Activity_Load_Failed: "目前无法加载活动报告。",
   Arena_Invite_Title: "邀请好友",
   Arena_Invite_Copy: "把你的这个挑战链接发给好友。如果他们通过该链接创建 Actifit 账户，就算作你的推荐。",
   Arena_Invite_Link: "你的邀请链接",

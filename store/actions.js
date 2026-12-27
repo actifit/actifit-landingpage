@@ -392,12 +392,16 @@ export default {
     // fetches initial posts or more posts if invoked again
 
     // The banned list comes from the Actifit API, the posts from the chain. If the API is
-    // down, still show the posts rather than nothing.
-    return fetch(process.env.actiAppUrl + 'banned_users')
+    // down, slow (5 s) or answers something odd, still show the posts rather than nothing.
+    let bannedListTimer
+    const bannedListTimeout = new Promise(resolve => { bannedListTimer = setTimeout(() => resolve([]), 5000) })
+    const bannedList = fetch(process.env.actiAppUrl + 'banned_users')
       .then(res => (res.ok ? res.json() : []))
       .catch(() => [])
+    return Promise.race([bannedList, bannedListTimeout])
       .then(json => {
-        const bannedUsers = Array.isArray(json) ? json : []
+        clearTimeout(bannedListTimer)
+        const bannedUsers = Array.isArray(json) ? json.filter(entry => entry && entry.user) : []
 
         return new Promise((resolve, reject) => {
           //console.log('let\'s get discussions');
@@ -416,8 +420,10 @@ export default {
 
           // get (next) 20 posts with actifit tag
           chainLnk.api.getDiscussionsByCreated({ tag: 'actifit', limit: process.env.maxPostCount, start_author, start_permlink }, (err, posts) => {
-            if (err) reject(err)
-            else {
+            if (err) return reject(err)
+            if (!Array.isArray(posts)) return reject(new Error('fetchReports: unexpected chain result'))
+            // the page awaits this promise: an exception here must reject it, not leave it pending
+            try {
               posts.shift() // remove the first posts because its the last post from before
               posts = posts.filter(postsFilter) // get only actual activity reports
               //posts = posts.filter(bannedUsersFilter([{user:'inlakech'},{user:'tecire'},{user:'sssssss'}])) //get rid of banned users posts
@@ -435,6 +441,8 @@ export default {
               commit('setReports', [...state.reports, ...posts]) // append them to current reports
               dispatch('checkIfMoreReportsAvailable') // check if there's more to load (to show load more button or not)
               resolve()
+            } catch (e) {
+              reject(e)
             }
           })
         })

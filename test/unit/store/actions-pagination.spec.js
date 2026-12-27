@@ -150,6 +150,47 @@ describe('store/actions — pagination & comment threads', () => {
       await expect(actions.fetchReports({ state: makeState(), commit, dispatch })).rejects.toBe(err)
       expect(commit).not.toHaveBeenCalledWith('setReports', expect.anything())
     })
+
+    it('rejects when the chain answers something that is not a list', async () => {
+      global.fetch.mockReturnValue(jsonResponse([]))
+      mockHive.getDiscussionsByCreated.mockImplementation((opts, cb) => cb(null, { error: 'odd' }))
+      await expect(actions.fetchReports({ state: makeState(), commit, dispatch })).rejects.toThrow('unexpected chain result')
+    })
+
+    it('rejects instead of staying pending when handling the posts throws', async () => {
+      global.fetch.mockReturnValue(jsonResponse([]))
+      mockHive.getDiscussionsByCreated.mockImplementation((opts, cb) => cb(null, [activityPost('seed', 'p0'), activityPost('bob', 'p1')]))
+      commit.mockImplementation(() => { throw new Error('commit failed') })
+      await expect(actions.fetchReports({ state: makeState(), commit, dispatch })).rejects.toThrow('commit failed')
+    })
+
+    it('skips null and malformed banned entries', async () => {
+      global.fetch.mockReturnValue(jsonResponse([null, 'x', {}, { user: 'spammer' }]))
+      mockHive.getDiscussionsByCreated.mockImplementation((opts, cb) => {
+        cb(null, [activityPost('seed', 'p0'), activityPost('alice', 'p1'), activityPost('spammer', 'p2')])
+      })
+      await actions.fetchReports({ state: makeState(), commit, dispatch })
+      expect(commit.mock.calls.find(c => c[0] === 'setReports')[1].map(p => p.author)).toEqual(['alice'])
+    })
+
+    it('stops waiting for a hanging banned list after 5 s and still loads the posts', async () => {
+      jest.useFakeTimers()
+      try {
+        global.fetch.mockReturnValue(new Promise(() => {}))
+        mockHive.getDiscussionsByCreated.mockImplementation((opts, cb) => cb(null, [activityPost('seed', 'p0'), activityPost('alice', 'p1')]))
+        const done = actions.fetchReports({ state: makeState(), commit, dispatch })
+        await Promise.resolve()
+        expect(mockHive.getDiscussionsByCreated).not.toHaveBeenCalled()
+        jest.advanceTimersByTime(4999)
+        await Promise.resolve()
+        expect(mockHive.getDiscussionsByCreated).not.toHaveBeenCalled()
+        jest.advanceTimersByTime(1)
+        await done
+        expect(commit.mock.calls.find(c => c[0] === 'setReports')[1].map(p => p.author)).toEqual(['alice'])
+      } finally {
+        jest.useRealTimers()
+      }
+    })
   })
 
   describe('checkIfMorePostsAvailable', () => {
