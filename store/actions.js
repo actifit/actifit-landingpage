@@ -391,13 +391,14 @@ export default {
   fetchReports({ state, commit, dispatch }) {
     // fetches initial posts or more posts if invoked again
 
-    //grab list of banned users first
-    let bannedUsers = [];
-    fetch(process.env.actiAppUrl + 'banned_users').then(res => {
-      res.json().then(json => {
-        bannedUsers = json;
+    // The banned list comes from the Actifit API, the posts from the chain. If the API is
+    // down, still show the posts rather than nothing.
+    return fetch(process.env.actiAppUrl + 'banned_users')
+      .then(res => (res.ok ? res.json() : []))
+      .catch(() => [])
+      .then(json => {
+        const bannedUsers = Array.isArray(json) ? json : []
 
-        //proceed with grabbing posts
         return new Promise((resolve, reject) => {
           //console.log('let\'s get discussions');
           // if there are posts already, take the last one as starting point
@@ -437,8 +438,7 @@ export default {
             }
           })
         })
-      }).catch(e => (console.log(e), reject(e)))
-    }).catch(e => reject(e))
+      })
   },
   checkIfMoreReportsAvailable({ state, commit }) {
     return new Promise((resolve, reject) => {

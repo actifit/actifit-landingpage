@@ -145,8 +145,13 @@
         this.loadingMore = true
 		let cur_bchain = (localStorage.getItem('cur_bchain')?localStorage.getItem('cur_bchain'):'HIVE');
 		this.$store.commit('setBchain', cur_bchain);
-        await this.$store.dispatch('fetchReports')
-        this.loadingMore = false
+        try {
+          await this.$store.dispatch('fetchReports')
+        } catch (e) {
+          console.error('activity: could not load more reports', e)
+        } finally {
+          this.loadingMore = false
+        }
       },
 	  fetchUserData () {
 		if (typeof this.user != 'undefined' && this.user != null){
@@ -170,10 +175,14 @@
 	  let cur_bchain = (localStorage.getItem('cur_bchain')?localStorage.getItem('cur_bchain'):'');
 	  this.$store.commit('setBchain', cur_bchain);
 
-      await this.$store.dispatch('fetchReports')
-
-      // remove loading indicator
-      this.loading = false
+      try {
+        await this.$store.dispatch('fetchReports')
+      } catch (e) {
+        console.error('activity: could not load reports', e)
+      } finally {
+        // remove loading indicator
+        this.loading = false
+      }
     }
   }
 </script>
