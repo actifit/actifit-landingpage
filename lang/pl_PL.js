@@ -189,6 +189,7 @@ module.exports = {
   Blog_Empty: "Brak artykułów.",
   Blog_Failed: "Nie udało się teraz wczytać artykułów.",
   Blog_Retry: "Spróbuj ponownie",
+  Activity_Load_Failed: "Nie udało się teraz wczytać raportów aktywności.",
   Arena_Invite_Title: "Zaproś znajomych",
   Arena_Invite_Copy: "Wyślij znajomym swój link do tego wyzwania. Jeśli założą przez niego konto Actifit, liczą się jako Twoje polecenie.",
   Arena_Invite_Link: "Twój link z zaproszeniem",

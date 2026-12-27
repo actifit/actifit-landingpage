@@ -189,6 +189,7 @@ module.exports = {
   Blog_Empty: "まだ記事はありません。",
   Blog_Failed: "記事を読み込めませんでした。",
   Blog_Retry: "再試行",
+  Activity_Load_Failed: "現在、アクティビティレポートを読み込めませんでした。",
   Arena_Invite_Title: "友達を招待",
   Arena_Invite_Copy: "このチャレンジへのあなたのリンクを友達に送りましょう。そのリンクからActifitアカウントを作成すると、あなたの紹介としてカウントされます。",
   Arena_Invite_Link: "あなたの招待リンク",

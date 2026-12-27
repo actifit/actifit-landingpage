@@ -189,6 +189,7 @@ module.exports = {
   Blog_Empty: "अभी कोई लेख नहीं।",
   Blog_Failed: "लेख अभी लोड नहीं हो सके।",
   Blog_Retry: "फिर से कोशिश करें",
+  Activity_Load_Failed: "अभी गतिविधि रिपोर्ट लोड नहीं हो सकीं।",
   Arena_Invite_Title: "दोस्तों को आमंत्रित करें",
   Arena_Invite_Copy: "दोस्तों को इस चैलेंज का अपना लिंक भेजें। अगर वे इससे Actifit खाता बनाते हैं, तो वे आपके रेफ़रल गिने जाएंगे।",
   Arena_Invite_Link: "आपका आमंत्रण लिंक",

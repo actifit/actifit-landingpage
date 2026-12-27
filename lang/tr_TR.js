@@ -189,6 +189,7 @@ module.exports = {
   Blog_Empty: "Henüz yazı yok.",
   Blog_Failed: "Yazılar şu anda yüklenemedi.",
   Blog_Retry: "Tekrar dene",
+  Activity_Load_Failed: "Aktivite raporları şu anda yüklenemedi.",
   Arena_Invite_Title: "Arkadaşlarını davet et",
   Arena_Invite_Copy: "Arkadaşlarına bu meydan okumanın bağlantısını gönder. Bu bağlantıyla Actifit hesabı açarlarsa, senin referansın sayılırlar.",
   Arena_Invite_Link: "Davet bağlantın",

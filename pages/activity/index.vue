@@ -35,8 +35,16 @@
 		</div>
       </div>
 
-	  <div class="col-md-12 text-center" v-else>
+	  <div class="col-md-12 text-center" v-else-if="loading">
 		<i class="fas fa-spinner fa-spin fa-3x text-brand"></i>
+	  </div>
+
+	  <!-- nothing loaded (chain or API unreachable): say so and offer a retry -->
+	  <div class="col-md-12 text-center py-4 activity-load-failed" v-else>
+		<p class="text-muted">{{ $t('Activity_Load_Failed') }}</p>
+		<button type="button" class="btn btn-brand" @click="loadReports()">
+		  <i class="fas fa-redo" aria-hidden="true"></i> {{ $t('Blog_Retry') }}
+		</button>
 	  </div>
 
       <!-- show load more button if there are more posts available -->
@@ -145,9 +153,24 @@
         this.loadingMore = true
 		let cur_bchain = (localStorage.getItem('cur_bchain')?localStorage.getItem('cur_bchain'):'HIVE');
 		this.$store.commit('setBchain', cur_bchain);
-        await this.$store.dispatch('fetchReports')
-        this.loadingMore = false
+        try {
+          await this.$store.dispatch('fetchReports')
+        } catch (e) {
+          console.error('activity: could not load more reports', e)
+        } finally {
+          this.loadingMore = false
+        }
       },
+	  async loadReports () {
+		this.loading = true
+		try {
+		  await this.$store.dispatch('fetchReports')
+		} catch (e) {
+		  console.error('activity: could not load reports', e)
+		} finally {
+		  this.loading = false
+		}
+	  },
 	  fetchUserData () {
 		if (typeof this.user != 'undefined' && this.user != null){
 		  this.$store.dispatch('fetchUserTokens')
@@ -170,10 +193,7 @@
 	  let cur_bchain = (localStorage.getItem('cur_bchain')?localStorage.getItem('cur_bchain'):'');
 	  this.$store.commit('setBchain', cur_bchain);
 
-      await this.$store.dispatch('fetchReports')
-
-      // remove loading indicator
-      this.loading = false
+      await this.loadReports()
     }
   }
 </script>
