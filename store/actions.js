@@ -391,13 +391,18 @@ export default {
   fetchReports({ state, commit, dispatch }) {
     // fetches initial posts or more posts if invoked again
 
-    //grab list of banned users first
-    let bannedUsers = [];
-    fetch(process.env.actiAppUrl + 'banned_users').then(res => {
-      res.json().then(json => {
-        bannedUsers = json;
+    // The banned list comes from the Actifit API, the posts from the chain. If the API is
+    // down, slow (5 s) or answers something odd, still show the posts rather than nothing.
+    let bannedListTimer
+    const bannedListTimeout = new Promise(resolve => { bannedListTimer = setTimeout(() => resolve([]), 5000) })
+    const bannedList = fetch(process.env.actiAppUrl + 'banned_users')
+      .then(res => (res.ok ? res.json() : []))
+      .catch(() => [])
+    return Promise.race([bannedList, bannedListTimeout])
+      .then(json => {
+        clearTimeout(bannedListTimer)
+        const bannedUsers = Array.isArray(json) ? json.filter(entry => entry && entry.user) : []
 
-        //proceed with grabbing posts
         return new Promise((resolve, reject) => {
           //console.log('let\'s get discussions');
           // if there are posts already, take the last one as starting point
@@ -415,8 +420,10 @@ export default {
 
           // get (next) 20 posts with actifit tag
           chainLnk.api.getDiscussionsByCreated({ tag: 'actifit', limit: process.env.maxPostCount, start_author, start_permlink }, (err, posts) => {
-            if (err) reject(err)
-            else {
+            if (err) return reject(err)
+            if (!Array.isArray(posts)) return reject(new Error('fetchReports: unexpected chain result'))
+            // the page awaits this promise: an exception here must reject it, not leave it pending
+            try {
               posts.shift() // remove the first posts because its the last post from before
               posts = posts.filter(postsFilter) // get only actual activity reports
               //posts = posts.filter(bannedUsersFilter([{user:'inlakech'},{user:'tecire'},{user:'sssssss'}])) //get rid of banned users posts
@@ -434,11 +441,12 @@ export default {
               commit('setReports', [...state.reports, ...posts]) // append them to current reports
               dispatch('checkIfMoreReportsAvailable') // check if there's more to load (to show load more button or not)
               resolve()
+            } catch (e) {
+              reject(e)
             }
           })
         })
-      }).catch(e => (console.log(e), reject(e)))
-    }).catch(e => reject(e))
+      })
   },
   checkIfMoreReportsAvailable({ state, commit }) {
     return new Promise((resolve, reject) => {

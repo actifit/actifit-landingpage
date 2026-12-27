@@ -110,6 +110,7 @@ module.exports = {
   Blog_Empty: "No articles yet.",
   Blog_Failed: "The articles could not be loaded right now.",
   Blog_Retry: "Try again",
+  Activity_Load_Failed: "No activity reports could be loaded right now.",
   Arena_Invite_Title: "Invite friends",
   Arena_Invite_Copy: "Send friends your link to this challenge. If they create an Actifit account through it, they count as your referral.",
   Arena_Invite_Link: "Your invite link",

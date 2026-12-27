@@ -189,6 +189,7 @@ module.exports = {
   Blog_Empty: "لا توجد مقالات بعد.",
   Blog_Failed: "تعذّر تحميل المقالات الآن.",
   Blog_Retry: "حاول مجددًا",
+  Activity_Load_Failed: "تعذّر تحميل تقارير النشاط حاليًا.",
   Arena_Invite_Title: "ادعُ أصدقاءك",
   Arena_Invite_Copy: "أرسل لأصدقائك رابطك إلى هذا التحدي. إذا أنشأوا حساب Actifit من خلاله، يُحتسبون ضمن إحالاتك.",
   Arena_Invite_Link: "رابط دعوتك",

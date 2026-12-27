@@ -95,6 +95,102 @@ describe('store/actions — pagination & comment threads', () => {
       const payload = commit.mock.calls.find(c => c[0] === 'setReports')[1]
       expect(payload.map(p => p.author)).toEqual(['carol', 'bob'])
     })
+
+    describe('when the banned list cannot be loaded, the posts still load', () => {
+      const chainReturns = () => mockHive.getDiscussionsByCreated.mockImplementation((opts, cb) => {
+        cb(null, [activityPost('seed', 'p0'), activityPost('alice', 'p1')])
+      })
+      const authors = () => commit.mock.calls.find(c => c[0] === 'setReports')[1].map(p => p.author)
+
+      it('on a network error', async () => {
+        global.fetch.mockReturnValue(Promise.reject(new TypeError('Failed to fetch')))
+        chainReturns()
+        await expect(actions.fetchReports({ state: makeState(), commit, dispatch })).resolves.toBeUndefined()
+        expect(authors()).toEqual(['alice'])
+        expect(dispatch).toHaveBeenCalledWith('checkIfMoreReportsAvailable')
+      })
+
+      it('on an HTTP error, without reading the body', async () => {
+        const json = jest.fn(() => Promise.reject(new SyntaxError('Unexpected token <')))
+        global.fetch.mockReturnValue(Promise.resolve({ ok: false, status: 500, json }))
+        chainReturns()
+        await actions.fetchReports({ state: makeState(), commit, dispatch })
+        expect(json).not.toHaveBeenCalled()
+        expect(authors()).toEqual(['alice'])
+      })
+
+      it('when the answer is not a list', async () => {
+        global.fetch.mockReturnValue(jsonResponse({ error: 'db unavailable' }))
+        chainReturns()
+        await actions.fetchReports({ state: makeState(), commit, dispatch })
+        expect(authors()).toEqual(['alice'])
+      })
+
+      it('when the body is not JSON', async () => {
+        global.fetch.mockReturnValue(Promise.resolve({ ok: true, json: () => Promise.reject(new SyntaxError('Unexpected token <')) }))
+        chainReturns()
+        await actions.fetchReports({ state: makeState(), commit, dispatch })
+        expect(authors()).toEqual(['alice'])
+      })
+    })
+
+    it('resolves only after the reports are committed, so the page can await it', async () => {
+      global.fetch.mockReturnValue(jsonResponse([]))
+      mockHive.getDiscussionsByCreated.mockImplementation((opts, cb) => {
+        setTimeout(() => cb(null, [activityPost('seed', 'p0'), activityPost('bob', 'p1')]), 5)
+      })
+      await actions.fetchReports({ state: makeState(), commit, dispatch })
+      expect(commit).toHaveBeenCalledWith('setReports', expect.any(Array))
+    })
+
+    it('rejects with the chain error instead of throwing a ReferenceError', async () => {
+      global.fetch.mockReturnValue(jsonResponse([]))
+      const err = new Error('RPC unavailable')
+      mockHive.getDiscussionsByCreated.mockImplementation((opts, cb) => cb(err))
+      await expect(actions.fetchReports({ state: makeState(), commit, dispatch })).rejects.toBe(err)
+      expect(commit).not.toHaveBeenCalledWith('setReports', expect.anything())
+    })
+
+    it('rejects when the chain answers something that is not a list', async () => {
+      global.fetch.mockReturnValue(jsonResponse([]))
+      mockHive.getDiscussionsByCreated.mockImplementation((opts, cb) => cb(null, { error: 'odd' }))
+      await expect(actions.fetchReports({ state: makeState(), commit, dispatch })).rejects.toThrow('unexpected chain result')
+    })
+
+    it('rejects instead of staying pending when handling the posts throws', async () => {
+      global.fetch.mockReturnValue(jsonResponse([]))
+      mockHive.getDiscussionsByCreated.mockImplementation((opts, cb) => cb(null, [activityPost('seed', 'p0'), activityPost('bob', 'p1')]))
+      commit.mockImplementation(() => { throw new Error('commit failed') })
+      await expect(actions.fetchReports({ state: makeState(), commit, dispatch })).rejects.toThrow('commit failed')
+    })
+
+    it('skips null and malformed banned entries', async () => {
+      global.fetch.mockReturnValue(jsonResponse([null, 'x', {}, { user: 'spammer' }]))
+      mockHive.getDiscussionsByCreated.mockImplementation((opts, cb) => {
+        cb(null, [activityPost('seed', 'p0'), activityPost('alice', 'p1'), activityPost('spammer', 'p2')])
+      })
+      await actions.fetchReports({ state: makeState(), commit, dispatch })
+      expect(commit.mock.calls.find(c => c[0] === 'setReports')[1].map(p => p.author)).toEqual(['alice'])
+    })
+
+    it('stops waiting for a hanging banned list after 5 s and still loads the posts', async () => {
+      jest.useFakeTimers()
+      try {
+        global.fetch.mockReturnValue(new Promise(() => {}))
+        mockHive.getDiscussionsByCreated.mockImplementation((opts, cb) => cb(null, [activityPost('seed', 'p0'), activityPost('alice', 'p1')]))
+        const done = actions.fetchReports({ state: makeState(), commit, dispatch })
+        await Promise.resolve()
+        expect(mockHive.getDiscussionsByCreated).not.toHaveBeenCalled()
+        jest.advanceTimersByTime(4999)
+        await Promise.resolve()
+        expect(mockHive.getDiscussionsByCreated).not.toHaveBeenCalled()
+        jest.advanceTimersByTime(1)
+        await done
+        expect(commit.mock.calls.find(c => c[0] === 'setReports')[1].map(p => p.author)).toEqual(['alice'])
+      } finally {
+        jest.useRealTimers()
+      }
+    })
   })
 
   describe('checkIfMorePostsAvailable', () => {
