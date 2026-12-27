@@ -12,12 +12,12 @@ This project uses a **layered testing strategy**:
 ## Stack
 
 Because this is **Nuxt 2 / Vue 2** (not Vue 3), the test stack is pinned to the
-Vue-2-compatible, Node-16-safe line:
+Vue-2-compatible line (runs on the Node in `.nvmrc`):
 
 - `jest@27`, `babel-jest@27`, `jest-environment-jsdom@27`
 - `@vue/vue2-jest@27` (transforms `.vue` SFCs)
 - `@vue/test-utils@1` (the Vue 2 line)
-- `@playwright/test@1.40` (last line that still supports Node 16)
+- `@playwright/test@1.62`
 
 ### Babel
 

@@ -28,9 +28,8 @@ const http = axios.create({
 // limit) - which is exactly the request pile-up these timeouts exist to stop. So every
 // request also gets an AbortController fired at the same deadline.
 //
-// A manual AbortController, NOT AbortSignal.timeout(): production runs Node 16.20.2
-// (package.json engines), and AbortSignal.timeout() only exists from Node 17.3. It would
-// have thrown on every single upstream call.
+// A manual AbortController (AbortSignal.timeout() would also do, from Node 16.14): it fires
+// at the same deadline as axios's own timeout, so both stop the request together.
 http.interceptors.request.use((config) => {
   if (config.timeout && !config.signal) {
     const controller = new AbortController();

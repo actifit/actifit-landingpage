@@ -8,7 +8,7 @@
 
 ## Prerequisites
 
-- **Node.js v16.13.0** (pinned in `package.json` engines; `.nvmrc` says v16.20.2 — engines field is authoritative)
+- **Node.js v22** (`.nvmrc` pins v22.24.0, the version the server and CI run; `package.json` engines allows `^22.12.0`)
 - **npm** (project uses `package-lock.json`, not yarn; ignore README's yarn commands)
 - `patch-package` runs on `postinstall` — applies patches in `patches/`
 

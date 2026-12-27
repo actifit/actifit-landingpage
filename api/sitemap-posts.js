@@ -35,7 +35,7 @@ const BLOG_MAX_PAGES = 10 // 200 articles
 const http = axios.create({ maxContentLength: 5 * 1024 * 1024 })
 // axios's `timeout` only bounds the gap between packets on Node, so a node that trickles
 // data could hold a call open indefinitely: abort at a hard deadline instead.
-// (A manual AbortController: production runs Node 16, which lacks AbortSignal.timeout.)
+// (A manual AbortController, cleared as soon as the call returns.)
 let post = async (url, body) => {
   const controller = new AbortController()
   const timer = setTimeout(() => controller.abort(), CALL_MS)
