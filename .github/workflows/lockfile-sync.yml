@@ -34,7 +34,7 @@ jobs:
           ref: ${{ github.event_name == 'schedule' && 'master' || '' }}
       - uses: actions/setup-node@v4
         with:
-          node-version-file: '.nvmrc' # v16.20.2, matching the DigitalOcean build
+          node-version-file: '.nvmrc' # v22.24.0, the Node the Hetzner server runs
       - name: npm ci (mirrors the DigitalOcean production build)
         # Any package.json <-> package-lock.json desync fails here with EUSAGE,
         # exactly as the deploy would — catching it before it reaches master.

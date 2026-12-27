@@ -33,7 +33,7 @@ A critical vulnerability where API keys were exposed in the client-side bundle v
 ## Building and Running
 
 ### Prerequisites
-*   Node.js (v16.13.0 recommended, see `package.json` engines)
+*   Node.js v22 (`.nvmrc` pins v22.24.0; see `package.json` engines)
 *   NPM
 
 ### Commands
