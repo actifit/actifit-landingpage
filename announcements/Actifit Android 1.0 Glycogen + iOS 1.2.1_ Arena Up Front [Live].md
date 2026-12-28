@@ -1,6 +1,8 @@
 # Actifit Android 1.0 Glycogen + iOS 1.2.1: Arena Up Front [Live]
 
 <!--
+PUBLISHED 2026-12-28T14:53:21Z by @actifit in hive-193552: this file is now the ARCHIVE.
+  https://actifit.io/hive-193552/@actifit/actifit-android-1-0-glycogen-ios-1-2-1-arena-up-front-live
 POSTING METADATA (HivePulse score: SEO 92 / GEO 100 / combined 96, with the banner):
   Title: Actifit Android 1.0 Glycogen + iOS 1.2.1: Arena Up Front [Live]
   Permlink: actifit-android-1-0-glycogen-ios-1-2-1-arena-up-front-live
