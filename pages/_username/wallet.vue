@@ -1964,6 +1964,7 @@ import { mapGetters } from 'vuex'
 import Web3 from 'web3';
 
 import badActors from '~/utils/BadActorList';
+import { isBscAddress } from '~/utils/bscAddress';
 import { requestAfitExchange, exchangeErrorText } from '~/utils/afitExchange';
 import { AFIT_TIPS_AVAILABLE, AFIT_MOVE_TO_HE_AVAILABLE, BUY_AFIT_AVAILABLE, BSC_BRIDGE_AVAILABLE, requestCancelAfitMove, validateAfitTip, requestAfitTip, requestAfitMoveToHe, sessionActionErrorText, afitAmountError } from '~/utils/sessionActions';
 import AutocompleteUsernameInput from '~/components/AutocompleteUsernameInput';
@@ -3340,14 +3341,19 @@ export default {
         return;
       }
 
+      // anything but an address (a key or password pasted by mistake) stays in the browser
+      if (!isBscAddress(walletBSC)) {
+        this.$refs['bsc-wallet-address'].value = '';
+        this.error_wallet = this.$t('wallet_address_only');
+        return;
+      }
+
       const accounts = await ethereum.request({
         method: 'eth_requestAccounts',
       });
 
       let contProc = false;
       const nonce = this.generatePassword(2);
-      console.log('add');
-      console.log(walletBSC);
       try {
         let sign = await web3.eth.personal.sign(nonce, walletBSC, "");
         //console.log(sign)
@@ -3399,7 +3405,7 @@ export default {
           }
 
         } else {
-          let url = new URL(process.env.actiAppUrl + 'verifySignBSCAdd/?user=' + this.user.account.name + '&wallet=' + this.$refs['bsc-wallet-address'].value + '&sign=' + sign + '&nonce=' + nonce);
+          let url = new URL(process.env.actiAppUrl + 'verifySignBSCAdd/?user=' + this.user.account.name + '&wallet=' + walletBSC + '&sign=' + sign + '&nonce=' + nonce);
 
           let reqHeads = new Headers({
             'Content-Type': 'application/json',
@@ -3420,7 +3426,7 @@ export default {
             //grab token
             let accToken = localStorage.getItem('access_token')
 
-            let url = new URL(process.env.actiAppUrl + 'storeUserWalletAddress/?user=' + this.user.account.name + '&wallet=' + this.$refs['bsc-wallet-address'].value);
+            let url = new URL(process.env.actiAppUrl + 'storeUserWalletAddress/?user=' + this.user.account.name + '&wallet=' + walletBSC);
 
             let reqHeads = new Headers({
               'Content-Type': 'application/json',

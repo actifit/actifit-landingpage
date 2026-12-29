@@ -1349,6 +1349,7 @@ module.exports = {
   notifications_enabled: 'Notifications Active',
   bsc_wallet: 'Your BSC Wallet Address',
   error_saving_wallet: 'There was an error saving your wallet address',
+  wallet_address_only: 'This is not a BSC wallet address (0x...). Never enter a private key or password here.',
   address_successfully_stored: 'Your wallet address has been successfully saved!',
   bsc_details_notice: 'Connecting your metamask wallet address allows you to benefit from connecting Actifit on Hive and Actifit on Binance Smart Chain. Paste your wallet address and sign via metamask by clicking Save.',
   airdrop_results: 'Airdrop Snapshot Results',
