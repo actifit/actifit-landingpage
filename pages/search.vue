@@ -46,13 +46,15 @@ import EditPostModal from '~/components/EditPostModal';
 import VoteModal from '~/components/VoteModal';
 import ListHeadingSection from '~/components/ListHeadingSection.vue';
 import { mapGetters } from 'vuex';
+import { looksLikeKey } from '~/utils/keyShape';
 
 hive.api.setOptions({ url: process.env.hiveApiNode });
 
 export default {
   head() {
     return {
-      title: `Search Results for ${this.searchQuery} - Actifit.io`,
+      // without the words searched for: Google Analytics is given the page's title
+      title: 'Search Results - Actifit.io',
       meta: [
         { name: 'robots', content: 'noindex, nofollow' }
       ]
@@ -80,12 +82,16 @@ export default {
     ...mapGetters(['activePost']),
   },
   async created() {
-    this.searchQuery = this.$route.query.q;
+    this.searchQuery = this.searchable(this.$route.query.q);
     if (this.searchQuery) {
       await this.fetchSearchResults();
     }
   },
   methods: {
+    // a key pasted into the search box is not sent anywhere
+    searchable(q) {
+      return typeof q === 'string' && !looksLikeKey(q) ? q : '';
+    },
     async fetchSearchResults() {
       this.loading = true;
       this.error = null;
@@ -141,8 +147,9 @@ export default {
   },
   watch: {
     '$route.query.q': function(newQuery) {
-      this.searchQuery = newQuery;
-      this.fetchSearchResults();
+      this.searchQuery = this.searchable(newQuery);
+      if (this.searchQuery) this.fetchSearchResults();
+      else this.posts = [];
     }
   }
 };

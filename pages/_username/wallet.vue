@@ -1372,7 +1372,8 @@
                 <div>
 
                   <input type="text" id="bsc-wallet-address" name="bsc-wallet-address" ref="bsc-wallet-address"
-                    class="form-control-lg w-50 p-2" :value="this.getWalletAddress()" placeholder="0x......">
+                    class="form-control-lg w-50 p-2" :value="this.getWalletAddress()"
+                    @input="bsc_wallet_typed = $event.target.value" placeholder="0x......">
                   <div v-if="error_wallet != ''" class="text-brand text-center">{{ error_wallet }}</div>
                   <button v-if="!nonAuthUser" v-on:click="updateWalletAddress"
                     class="btn btn-brand border wallet-action-proceed m-1"><span v-if="this.bsc_wallet_address">{{ $t('Save')
@@ -1964,7 +1965,9 @@ import { mapGetters } from 'vuex'
 import Web3 from 'web3';
 
 import badActors from '~/utils/BadActorList';
-import { isBscAddress } from '~/utils/bscAddress';
+import { bscAddress } from '~/utils/bscAddress';
+import { looksLikeKey } from '~/utils/keyShape';
+import { isValidHiveAccountName } from '~/utils/hiveAccount';
 import { requestAfitExchange, exchangeErrorText } from '~/utils/afitExchange';
 import { AFIT_TIPS_AVAILABLE, AFIT_MOVE_TO_HE_AVAILABLE, BUY_AFIT_AVAILABLE, BSC_BRIDGE_AVAILABLE, requestCancelAfitMove, validateAfitTip, requestAfitTip, requestAfitMoveToHe, sessionActionErrorText, afitAmountError } from '~/utils/sessionActions';
 import AutocompleteUsernameInput from '~/components/AutocompleteUsernameInput';
@@ -2168,6 +2171,7 @@ export default {
       activeIncomingRCDelegations: [],
       cancellingDelegation: false,
       bsc_wallet_address: '',
+      bsc_wallet_typed: null, // what is being typed in the form; null shows the stored address
       error_wallet: '',
       extra_reward_arr: [
         { afit: 50, upvote: 10 },
@@ -3246,7 +3250,7 @@ export default {
 
     },
     getWalletAddress() {
-      return this.bsc_wallet_address;
+      return this.bsc_wallet_typed === null ? this.bsc_wallet_address : this.bsc_wallet_typed;
     },
     async getBalance() {
       try {
@@ -3282,8 +3286,9 @@ export default {
     setUserWalletAddress(json) {
       //console.log('setUserWalletAddress');
       //console.log(json);
-      if (Array.isArray(json) && json.length > 0) {
-        this.bsc_wallet_address = json[0].wallet;
+      const address = (Array.isArray(json) ? json : []).map((row) => bscAddress(row && row.wallet)).find(Boolean);
+      if (address) {
+        this.bsc_wallet_address = address;
         this.getBalance();
       } else {
         console.log('error fetching wallet');
@@ -3295,66 +3300,70 @@ export default {
     },*/
 
     async deleteWalletAddress() {
-      //only reset if stored value is non-empty
-      if (this.bsc_wallet_address != '') {
-        let confirmPopup = confirm(this.$t('confirm_wallet_reset'));
-        if (!confirmPopup) {
-          return;
-        }
-        let accToken = localStorage.getItem('access_token')
-
-        let url = new URL(process.env.actiAppUrl + 'deleteUserWalletAddress/?user=' + this.user.account.name);
-
-        let reqHeads = new Headers({
-          'Content-Type': 'application/json',
-          'x-acti-token': 'Bearer ' + accToken,
-        });
-        let res = await fetch(url, {
-          headers: reqHeads
-        });
-        let outcome = await res.json();
-        console.log(outcome);
-        if (outcome.error) {
-          this.error_wallet = this.$gateMessage(outcome) || this.$t('error_resetting_wallet');
-        } else {
-          console.log('success');
-          this.$refs['bsc-wallet-address'].value = '';
-          this.$notify({
-            group: 'success',
-            text: this.$t('address_reset_successfully'),
-            position: 'top center'
-          })
-        }
+      this.error_wallet = '';
+      //also when nothing is shown: a stored entry that is not an address is not displayed
+      let confirmPopup = confirm(this.$t('confirm_wallet_reset'));
+      if (!confirmPopup) {
+        return;
       }
-      if (this.$refs['bsc-wallet-address'].value == '') {
+      let accToken = localStorage.getItem('access_token')
+
+      let url = new URL(process.env.actiAppUrl + 'deleteUserWalletAddress/?user=' + this.user.account.name);
+
+      let reqHeads = new Headers({
+        'Content-Type': 'application/json',
+        'x-acti-token': 'Bearer ' + accToken,
+      });
+      let res = await fetch(url, {
+        headers: reqHeads
+      });
+      let outcome = await res.json();
+      console.log(outcome);
+      if (outcome.error) {
+        this.error_wallet = this.$gateMessage(outcome) || this.$t('error_resetting_wallet');
+      } else {
+        console.log('success');
         this.$refs['bsc-wallet-address'].value = '';
+        this.bsc_wallet_typed = null;
+        this.bsc_wallet_address = '';
+        this.afitBalanceBSC = this.afitxBalanceBSC = this.afitBNBLPBalanceBSC = this.afitxBNBLPBalanceBSC = 0;
+        this.$notify({
+          group: 'success',
+          text: this.$t('address_reset_successfully'),
+          position: 'top center'
+        })
       }
     },
     async updateWalletAddress() {
       //return this.bsc_wallet_address;
       this.error_wallet = '';
 
-      const walletBSC = this.$refs['bsc-wallet-address'].value.trim();
+      const typed = this.$refs['bsc-wallet-address'].value.trim();
 
-      if (walletBSC == '') {
+      if (typed == '') {
         this.error_wallet = this.$t('all_fields_required');
         return;
       }
 
       // anything but an address (a key or password pasted by mistake) stays in the browser
-      if (!isBscAddress(walletBSC)) {
+      const walletBSC = bscAddress(typed);
+      if (!walletBSC) {
         this.$refs['bsc-wallet-address'].value = '';
+        this.bsc_wallet_typed = '';
         this.error_wallet = this.$t('wallet_address_only');
         return;
       }
 
-      const accounts = await ethereum.request({
-        method: 'eth_requestAccounts',
-      });
+      if (typeof ethereum === 'undefined') {
+        this.error_wallet = this.$t('wallet_extension_missing');
+        return;
+      }
 
-      let contProc = false;
       const nonce = this.generatePassword(2);
       try {
+        await ethereum.request({
+          method: 'eth_requestAccounts',
+        });
         let sign = await web3.eth.personal.sign(nonce, walletBSC, "");
         //console.log(sign)
 
@@ -3384,6 +3393,9 @@ export default {
             let outcome = await res2.json();
             console.log(outcome);
             if (outcome.status == 'success') {
+              this.bsc_wallet_typed = null;
+              this.bsc_wallet_address = walletBSC;
+              this.getBalance();
               this.$notify({
                 group: 'success',
                 text: this.$t('successfully_updated_settings'),
@@ -3441,6 +3453,9 @@ export default {
               this.error_wallet = this.$gateMessage(outcome) || this.$t('error_saving_wallet');
             } else {
               console.log('success');
+              this.bsc_wallet_typed = null;
+              this.bsc_wallet_address = walletBSC;
+              this.getBalance();
               this.$notify({
                 group: 'success',
                 text: this.$t('address_successfully_stored'),
@@ -3456,7 +3471,9 @@ export default {
         }
 
       } catch (err) {
+        // also a request the user refused in the wallet
         console.log(err);
+        this.error_wallet = this.$t('error_saving_wallet');
       }
 
     },
@@ -5083,6 +5100,11 @@ export default {
     async proceedRemoveSavings() {
       // Keychain session with no Keychain: say so, rather than ask for a typed active key
       if (this.$keychainMissing && this.$keychainMissing()) return;
+      if (looksLikeKey(this.$refs["transfer-memo"].value)) {
+        this.error_proceeding = true;
+        this.error_msg = this.$t('key_in_text');
+        return;
+      }
       //console.log(this.user.account);
       //function handles sending to savings
       if (!this.isKeychainLogin && !this.isHiveauthLogin && this.isStdLogin) {
@@ -5171,6 +5193,11 @@ export default {
     async proceedTransferSavings() {
       // Keychain session with no Keychain: say so, rather than ask for a typed active key
       if (this.$keychainMissing && this.$keychainMissing()) return;
+      if (looksLikeKey(this.$refs["transfer-memo"].value)) {
+        this.error_proceeding = true;
+        this.error_msg = this.$t('key_in_text');
+        return;
+      }
       //function handles sending to savings
       if (!this.isKeychainLogin && !this.isHiveauthLogin && this.isStdLogin) {
         let confirmPopup = confirm(this.$t('confirm_transfer'));
@@ -5183,6 +5210,11 @@ export default {
 
       this.error_proceeding = false;
       this.error_msg = '';
+      if (recipient && !isValidHiveAccountName(recipient)) {
+        this.error_proceeding = true;
+        this.error_msg = this.$t('invalid_account_name');
+        return;
+      }
       //ensure we have proper values
       if (recipient == '' ||
         this.$refs["transfer-amount"].value.trim() == '') {
@@ -5262,6 +5294,11 @@ export default {
     async proceedTransfer() {
       // Keychain session with no Keychain: say so, rather than ask for a typed active key
       if (this.$keychainMissing && this.$keychainMissing()) return;
+      if (looksLikeKey(this.$refs["transfer-memo"].value)) {
+        this.error_proceeding = true;
+        this.error_msg = this.$t('key_in_text');
+        return;
+      }
       //function handles the actual processing of the transfer
 
       if (!this.isKeychainLogin && !this.isHiveauthLogin && this.isStdLogin) {
@@ -5273,6 +5310,11 @@ export default {
 
       const recipient = this.$refs["transfer-recipient"].$refs['input'].value.trim().toLowerCase();//.value.trim().toLowerCase();
       const memo = this.$refs["transfer-memo"].value.trim();
+      if (recipient && !isValidHiveAccountName(recipient)) {
+        this.error_proceeding = true;
+        this.error_msg = this.$t('invalid_account_name');
+        return;
+      }
 
       //make sure user is fine sending to this recipient
       if (badActors.includes(recipient)) {
@@ -7840,12 +7882,22 @@ export default {
 
       let target_account = this.$refs["token-target-account"].$refs['input'].value.trim().toLowerCase();//this.$refs["token-target-account"].value.trim();
       let memo = this.$refs["token-transfer-memo"].value.trim();
+      if (looksLikeKey(memo)) {
+        this.afit_se_power_error_proceeding = true;
+        this.afit_se_power_err_msg = this.$t('key_in_text');
+        return;
+      }
 
       //ensure we have proper values
       //confirm target account set
       if (!target_account) {
         this.afit_se_power_error_proceeding = true;
         this.afit_se_power_err_msg = this.$t('missing_target_account');
+        return;
+      }
+      if (!isValidHiveAccountName(target_account)) {
+        this.afit_se_power_error_proceeding = true;
+        this.afit_se_power_err_msg = this.$t('invalid_account_name');
         return;
       }
 

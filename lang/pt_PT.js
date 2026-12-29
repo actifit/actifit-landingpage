@@ -1359,6 +1359,8 @@ module.exports = {
   bsc_wallet: 'Seu Endereço de Carteira BSC',
   error_saving_wallet: 'Ocorreu um erro ao salvar seu endereço de carteira',
   wallet_address_only: 'Isto não é um endereço de carteira BSC (0x...). Nunca introduza aqui uma chave privada ou palavra-passe.',
+  wallet_extension_missing: 'Não foi encontrada nenhuma extensão de carteira. Instale o MetaMask ou abra esta página na aplicação da sua carteira e tente novamente.',
+  key_in_text: 'Este texto parece conter uma chave privada ou palavra-passe, por isso não foi enviado. Remova-a e tente novamente.',
   address_successfully_stored: 'Seu endereço de carteira foi salvo com sucesso!',
   bsc_details_notice: 'Conectar seu endereço de carteira Metamask permite que você se beneficie da conexão da Actifit na Hive e da Actifit na Binance Smart Chain. Cole seu endereço de carteira e assine via Metamask clicando em Salvar.',
   airdrop_results: 'Resultados do Snapshot do Airdrop',

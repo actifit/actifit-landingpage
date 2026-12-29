@@ -1358,6 +1358,8 @@ module.exports = {
   bsc_wallet: 'あなたのBSCウォレットアドレス',
   error_saving_wallet: 'ウォレットアドレスの保存中にエラーが発生しました',
   wallet_address_only: 'これはBSCウォレットアドレス（0x...）ではありません。ここに秘密鍵やパスワードを絶対に入力しないでください。',
+  wallet_extension_missing: 'ウォレット拡張機能が見つかりません。MetaMaskをインストールするか、ウォレットアプリでこのページを開いて、もう一度お試しください。',
+  key_in_text: 'このテキストには秘密鍵またはパスワードが含まれているようなので、送信しませんでした。削除してからもう一度お試しください。',
   address_successfully_stored: 'ウォレットアドレスが正常に保存されました！',
   bsc_details_notice: 'Metamaskウォレットアドレスを接続すると、Hive上のActifitとBinance Smart Chain上のActifitを接続する利点があります。ウォレットアドレスを貼り付け、保存をクリックしてMetamaskを介して署名してください。',
   airdrop_results: 'エアドロップスナップショット結果',

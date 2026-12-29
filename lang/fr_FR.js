@@ -1355,6 +1355,8 @@ module.exports = {
   bsc_wallet: 'Votre adresse de portefeuille BSC',
   error_saving_wallet: 'Une erreur est survenue lors de l\'enregistrement de votre adresse de portefeuille',
   wallet_address_only: 'Ceci n’est pas une adresse de portefeuille BSC (0x...). Ne saisissez jamais de clé privée ni de mot de passe ici.',
+  wallet_extension_missing: 'Aucune extension de portefeuille trouvée. Installez MetaMask ou ouvrez cette page dans votre application de portefeuille, puis réessayez.',
+  key_in_text: 'Ce texte semble contenir une clé privée ou un mot de passe ; il n’a pas été envoyé. Retirez-le et réessayez.',
   address_successfully_stored: 'Votre adresse de portefeuille a été enregistrée avec succès !',
   bsc_details_notice: 'Connecter votre adresse de portefeuille Metamask vous permet de bénéficier de la connexion d\'Actifit sur Hive et d\'Actifit sur Binance Smart Chain. Collez votre adresse de portefeuille et signez via Metamask en cliquant sur Enregistrer.',
   airdrop_results: 'Résultats de l\'instantané de l\'Airdrop',

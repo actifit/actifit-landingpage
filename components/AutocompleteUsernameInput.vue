@@ -19,6 +19,7 @@
 
 <script>
 import axios from "axios";
+import { isNameStart } from "~/utils/keyShape";
 
 export default {
   props: {
@@ -55,10 +56,14 @@ export default {
   },
   methods: {
     async fetchMentions() {
-      if (!this.inputValue) return;
       // Cancel any in-flight request so rapid typing doesn't stack requests
       // (each request also makes ad/privacy extensions re-run filter checks).
       if (this.abortController) this.abortController.abort();
+      // only (the start of) an account name is looked up: anything else typed here stays in the browser
+      if (!isNameStart(this.inputValue)) {
+        this.mentionList = [];
+        return;
+      }
       this.abortController = new AbortController();
       try {
         const response = await axios.get(

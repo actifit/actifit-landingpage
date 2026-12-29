@@ -1360,6 +1360,8 @@ module.exports = {
   bsc_wallet: '您的BSC钱包地址',
   error_saving_wallet: '保存您的钱包地址时出错',
   wallet_address_only: '这不是 BSC 钱包地址（0x...）。切勿在此输入私钥或密码。',
+  wallet_extension_missing: '未找到钱包扩展。请安装 MetaMask，或在您的钱包应用中打开此页面，然后重试。',
+  key_in_text: '此文本似乎包含私钥或密码，因此未发送。请将其删除后重试。',
   address_successfully_stored: '您的钱包地址已成功保存！',
   bsc_details_notice: '连接您的Metamask钱包地址，可以让您从Hive上的Actifit和币安智能链上的Actifit连接中受益。粘贴您的钱包地址，然后通过Metamask点击保存进行签名。',
   airdrop_results: '空投快照结果',

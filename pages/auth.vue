@@ -27,9 +27,10 @@
       }
     },
     async mounted () {
+      // replace, not push: Back must not return to this address, which holds the token
       const accessToken = this.$route.query['access_token']
       if (!accessToken) {
-        this.$router.push('/login')
+        this.$router.replace('/login')
         return
       }
       // Validate the token against the SC API before persisting it.
@@ -45,10 +46,10 @@
         })
         localStorage.setItem('access_token', accessToken)
         await this.$store.dispatch('steemconnect/login')
-        this.$router.push('/')
+        this.$router.replace('/')
       } catch (err) {
         this.$steemconnect.setAccessToken(null)
-        this.$router.push('/login')
+        this.$router.replace('/login')
       }
     }
   }

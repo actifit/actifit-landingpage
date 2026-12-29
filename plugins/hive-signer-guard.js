@@ -1,7 +1,9 @@
 // Stops Hive Keychain and HiveAuth from signing a Blurt-meant action on Hive.
 // See utils/hiveSignerGuard.js for what is refused and why.
 import Vue from 'vue'
-import { guardKeychain, guardHiveAuth } from '~/utils/hiveSignerGuard'
+import hive from '@hiveio/hive-js'
+import blurt from '@blurtfoundation/blurtjs'
+import { guardKeychain, guardHiveAuth, guardKeyText } from '~/utils/hiveSignerGuard'
 import escapeHtml from '~/utils/escapeHtml'
 
 const CHAIN_NAMES = { BLURT: 'Blurt', STEEM: 'Steem' }
@@ -14,9 +16,22 @@ export default ({ app }) => {
     return message
   }
 
-  guardHiveAuth(Vue.prototype.$HAS, localStorage, refuse)
+  // a private key or password inside something about to be published
+  const refuseKey = () => {
+    const message = app.i18n.t('key_in_text')
+    // a container of its own in the layout, so that it shows on every page
+    if (Vue.notify) Vue.notify({ group: 'key-text', text: escapeHtml(message), duration: 10000 })
+    return message
+  }
 
-  const guard = (keychain) => guardKeychain(keychain, localStorage, refuse)
+  guardHiveAuth(Vue.prototype.$HAS, localStorage, refuse, refuseKey)
+  // account_update (the password page) sends the profile text back as it already is on chain: refusing
+  // it would stop somebody whose profile holds a key from changing that key
+  const newText = ([tx]) => tx && Array.isArray(tx.operations) && tx.operations.filter((op) => !op || op[0] !== 'account_update')
+  for (const chain of [hive, blurt]) guardKeyText(chain.broadcast, 'send', newText, refuseKey)
+  guardKeyText(Vue.prototype.$steemconnect, 'broadcast', ([operations]) => operations, refuseKey)
+
+  const guard = (keychain) => guardKeychain(keychain, localStorage, refuse, refuseKey)
   guard(window.hive_keychain)
   // The extension adds window.hive_keychain itself, usually before the site's scripts run but
   // not always (a slow extension, Keychain installed mid-session, a mobile in-app browser), and
