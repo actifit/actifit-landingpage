@@ -1,26 +1,64 @@
-/* eslint-disable */
+/**
+ * Google Analytics 4. This is the only place that loads Google's script.
+ *
+ * It is given the page's address without its query, except campaign tags: the query can hold what
+ * somebody typed (a search) or a sign-in answer. On /auth, where the address carries that answer,
+ * the script is not loaded at all; it loads on the page that follows.
+ */
+import { looksLikeKey } from '~/utils/keyShape'
+
+export const TRACKING_ID = 'G-HPZKPFM9GK'
+const CAMPAIGN_TAG = /^(utm_(source|medium|campaign|content|term|id)|gclid|gbraid|wbraid|dclid)$/
+
+export const isSignInReturn = (path) => /(^|\/)auth\/?$/.test(String(path || ''))
+
+/** origin + path + campaign tags only */
+export function pageLocation (path, query, origin = window.location.origin) {
+  const tags = new URLSearchParams()
+  for (const [name, value] of Object.entries(query || {})) {
+    if (CAMPAIGN_TAG.test(name) && typeof value === 'string' && value && !looksLikeKey(value)) tags.append(name, value)
+  }
+  const list = tags.toString()
+  return origin + path + (list ? '?' + list : '')
+}
+
+/** The page the visitor came from: one of ours without its query, another site's as the browser gives it. */
+export function pageReferrer (referrer, origin = window.location.origin) {
+  try {
+    const url = new URL(referrer)
+    return url.origin === origin ? url.origin + url.pathname : referrer
+  } catch (e) {
+    return ''
+  }
+}
 
 export default ({ app }) => {
-  // Replace 'YOUR_TRACKING_ID' with your actual Google Analytics tracking ID
-  const trackingId = 'G-HPZKPFM9GK';
+  let loaded = false
+  window.dataLayer = window.dataLayer || []
+  function gtag () { window.dataLayer.push(arguments) }
 
-  // Create a script tag for the Google Analytics tracking code
-  const script = document.createElement('script');
-  script.async = true;
-  script.src = `https://www.googletagmanager.com/gtag/js?id=${trackingId}`;
-  document.head.appendChild(script);   
-
-
-  // Define the gtag function
-  window.dataLayer = window.dataLayer || [];
-  function gtag() { dataLayer.push(arguments); }
-
-  // Initialize gtag
-  gtag('js', new Date());
-  gtag('config', trackingId);
-
-  // Track page views
-  app.router.afterEach((to) => {
-    gtag('config', trackingId, { page_path: to.fullPath });
-  });
+  const track = (to) => {
+    if (isSignInReturn(to.path)) return
+    const page = { page_path: to.path, page_location: pageLocation(to.path, to.query) }
+    if (!loaded) {
+      loaded = true
+      gtag('js', new Date())
+      gtag('set', { ...page, page_referrer: pageReferrer(document.referrer) })
+      gtag('config', TRACKING_ID, page)
+      const script = document.createElement('script')
+      script.async = true
+      script.src = `https://www.googletagmanager.com/gtag/js?id=${TRACKING_ID}`
+      document.head.appendChild(script)
+      return
+    }
+    // `set` as well: Google's own events (history changes, clicks) use it instead of the address bar
+    gtag('set', page)
+    gtag('config', TRACKING_ID, page)
+  }
+  // the first call is the page the visitor landed on: the router confirms it after the plugins ran
+  app.router.afterEach(track)
+  // except an address no page matches (404), which it never confirms
+  if (typeof window.onNuxtReady === 'function') {
+    window.onNuxtReady(() => { if (!loaded) track({ path: window.location.pathname, query: {} }) })
+  }
 }

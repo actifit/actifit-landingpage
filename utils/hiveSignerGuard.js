@@ -11,6 +11,10 @@
 // Anything it does not recognise is refused: with another chain selected, a false refusal
 // costs a click, a false pass signs on the wrong chain.
 
+// It also refuses, on any chain, an operation whose text holds a private key or a generated
+// password: once on chain it can never be taken back.
+import { valueHasHiveKey } from '~/utils/keyShape'
+
 // Operations with no currency of their own: on Hive they act on Hive, whatever was meant.
 // account_update(2): with Blurt selected the profile page reads the BLURT profile, and
 // signing it on Hive would replace the whole Hive profile with it.
@@ -80,6 +84,7 @@ export const selectedChain = (storage) => {
 }
 
 const WRAPPED = '__actifitChainGuard'
+const KEY_IN_TEXT = 'key_in_text'
 const isRequest = (keychain, key) => /^request[A-Z]/.test(key) && typeof keychain[key] === 'function'
 
 // Wraps the Keychain object's request methods in place. `refuse(chain)` reports the refusal
@@ -88,7 +93,7 @@ const isRequest = (keychain, key) => /^request[A-Z]/.test(key) && typeof keychai
 // response.result.id), so no caller is left waiting.
 // True once every request method is wrapped; false otherwise, so the caller tries again.
 const warnedKeychains = new WeakSet()
-export function guardKeychain (keychain, storage, refuse) {
+export function guardKeychain (keychain, storage, refuse, refuseKey = refuse) {
   if (!keychain || keychain[WRAPPED]) return false
   let complete = true
   // for..in: Keychain's methods may live on a prototype
@@ -97,10 +102,11 @@ export function guardKeychain (keychain, storage, refuse) {
     const original = keychain[method]
     const guarded = function (...args) {
       const chain = selectedChain(storage)
-      if (chain !== 'HIVE' && keychainCallBlocked(method, args)) {
-        const message = refuse(chain)
+      const keyText = !KEYCHAIN_PASS.has(method) && valueHasHiveKey(args)
+      if (keyText || (chain !== 'HIVE' && keychainCallBlocked(method, args))) {
+        const message = keyText ? refuseKey() : refuse(chain)
         const callback = args.find((a) => typeof a === 'function')
-        if (callback) setTimeout(() => callback({ success: false, error: 'chain_not_supported', message, result: {} }), 0)
+        if (callback) setTimeout(() => callback({ success: false, error: keyText ? KEY_IN_TEXT : 'chain_not_supported', message, result: {} }), 0)
         return undefined
       }
       return original.apply(this, args)
@@ -124,11 +130,12 @@ export function guardKeychain (keychain, storage, refuse) {
 
 // HiveAuth: HAS.broadcast(auth, keyType, ops, onWait) returns a promise that callers treat
 // as failed unless it resolves with cmd 'sign_ack'.
-export function guardHiveAuth (HAS, storage, refuse) {
+export function guardHiveAuth (HAS, storage, refuse, refuseKey = refuse) {
   if (!HAS || HAS[WRAPPED] || typeof HAS.broadcast !== 'function') return false
   const original = HAS.broadcast
   const guarded = function (auth, keyType, ops, ...rest) {
     const chain = selectedChain(storage)
+    if (valueHasHiveKey(ops)) return Promise.resolve({ cmd: 'sign_nack', error: KEY_IN_TEXT, message: refuseKey() })
     if (chain !== 'HIVE' && opsBlocked(ops)) {
       const message = refuse(chain)
       return Promise.resolve({ cmd: 'sign_nack', error: 'chain_not_supported', message })
@@ -142,5 +149,24 @@ export function guardHiveAuth (HAS, storage, refuse) {
     console.warn('HiveAuth guard: cannot wrap broadcast', e)
     return false
   }
+  return true
+}
+
+// Typed keys (hive-js, blurtjs: every operation goes through broadcast.send) and HiveSigner
+// (broadcast). `operationsOf(args)` picks the operations out of the call. Refused calls answer
+// the callback with an error, or reject when there is none.
+export function guardKeyText (target, method, operationsOf, refuseKey) {
+  if (!target || typeof target[method] !== 'function' || target[method][WRAPPED]) return false
+  const original = target[method]
+  const guarded = function (...args) {
+    if (!valueHasHiveKey(operationsOf(args))) return original.apply(this, args)
+    const error = new Error(refuseKey())
+    const callback = args.find((a) => typeof a === 'function')
+    if (!callback) return Promise.reject(error)
+    setTimeout(() => callback(error, null), 0)
+    return undefined
+  }
+  guarded[WRAPPED] = true
+  target[method] = guarded
   return true
 }

@@ -1359,6 +1359,8 @@ module.exports = {
   bsc_wallet: 'Il Tuo Indirizzo Portafoglio BSC',
   error_saving_wallet: 'Si è verificato un errore nel salvare il tuo indirizzo di portafoglio',
   wallet_address_only: 'Questo non è un indirizzo di portafoglio BSC (0x...). Non inserire mai qui una chiave privata o una password.',
+  wallet_extension_missing: 'Nessuna estensione wallet trovata. Installa MetaMask o apri questa pagina nella tua app wallet, poi riprova.',
+  key_in_text: 'Questo testo sembra contenere una chiave privata o una password, quindi non è stato inviato. Rimuovila e riprova.',
   address_successfully_stored: 'Il tuo indirizzo di portafoglio è stato salvato con successo!',
   bsc_details_notice: 'Collegare il tuo indirizzo di portafoglio Metamask ti permette di beneficiare del collegamento tra Actifit su Hive e Actifit su Binance Smart Chain. Incolla il tuo indirizzo di portafoglio e firma tramite Metamask cliccando su Salva.',
   airdrop_results: 'Risultati Snapshot Airdrop',

@@ -274,7 +274,6 @@ module.exports = {
           'https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.8.3/',               // mavon-editor
           'https://maxcdn.bootstrapcdn.com/bootstrap/4.0.0/js/',               // head
           'https://www.googletagmanager.com/gtag/',  // gtag (plugins/ga.js) and GA4 destinations
-          'https://www.googletagmanager.com/gtm.js', // @nuxtjs/gtm
           'https://www.google-analytics.com',
           'https://connect.facebook.net/en_US/fbevents.js', // Meta pixel (plugins/metaPixel.js), after cookie consent
           'https://connect.facebook.net/signals/',          // its per-pixel config and plugins
@@ -415,7 +414,6 @@ module.exports = {
   modules: [
     'bootstrap-vue/nuxt',
     'nuxt-helmet',
-    '@nuxtjs/gtm',
     //['@nuxtjs/axios'],
     '@nuxtjs/i18n',
     '@nuxtjs/proxy',
@@ -478,10 +476,6 @@ module.exports = {
     vueI18n: {
       fallbackLocale: 'en',
     },
-  },
-
-  gtm: {
-    id: 'G-HPZKPFM9GK', // Used as fallback if no runtime config is provided
   },
 
   "browserslist": [

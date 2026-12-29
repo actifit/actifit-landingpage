@@ -220,6 +220,7 @@ const STING_CHAT_ENABLED = false
 
 import StingChat from '~/components/StingChat'
 import AutocompleteUsernameInput from '~/components/AutocompleteUsernameInput';
+import { looksLikeKey } from '~/utils/keyShape';
 
 export default {
   components: {
@@ -382,6 +383,11 @@ export default {
       }
 
       if (!this.searchQuery.trim()) return;
+      if (looksLikeKey(this.searchQuery)) {
+        this.searchQuery = '';
+        this.$notify({ group: 'key-text', text: this.$t('key_in_text'), duration: 10000 });
+        return;
+      }
 
       this.$router.push({
         path: this.localePath('/search'),
