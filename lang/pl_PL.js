@@ -1358,6 +1358,7 @@ module.exports = {
   notifications_enabled: 'Powiadomienia aktywne',
   bsc_wallet: 'Twój adres portfela BSC',
   error_saving_wallet: 'Wystąpił błąd podczas zapisywania adresu portfela',
+  wallet_address_only: 'To nie jest adres portfela BSC (0x...). Nigdy nie wpisuj tutaj klucza prywatnego ani hasła.',
   address_successfully_stored: 'Twój adres portfela został pomyślnie zapisany!',
   bsc_details_notice: 'Połączenie adresu portfela Metamask pozwala czerpać korzyści z połączenia Actifit na Hive i Actifit na Binance Smart Chain. Wklej adres portfela i podpisz się przez Metamask, klikając Zapisz.',
   airdrop_results: 'Wyniki zrzutu Airdrop',

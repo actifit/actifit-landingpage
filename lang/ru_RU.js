@@ -1358,6 +1358,7 @@ module.exports = {
   notifications_enabled: 'Уведомления активны',
   bsc_wallet: 'Ваш адрес кошелька BSC',
   error_saving_wallet: 'Произошла ошибка при сохранении адреса вашего кошелька',
+  wallet_address_only: 'Это не адрес кошелька BSC (0x...). Никогда не вводите здесь приватный ключ или пароль.',
   address_successfully_stored: 'Адрес вашего кошелька успешно сохранен!',
   bsc_details_notice: 'Подключение адреса вашего кошелька Metamask позволяет вам пользоваться преимуществами соединения Actifit на Hive и Actifit на Binance Smart Chain. Вставьте адрес вашего кошелька и подпишите через Metamask, нажав Сохранить.',
   airdrop_results: 'Результаты снимка для Airdrop',
