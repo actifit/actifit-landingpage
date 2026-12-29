@@ -1358,6 +1358,7 @@ module.exports = {
   notifications_enabled: 'Сповіщення активні',
   bsc_wallet: 'Ваша адреса гаманця BSC',
   error_saving_wallet: 'Сталася помилка при збереженні адреси вашого гаманця',
+  wallet_address_only: 'Це не адреса гаманця BSC (0x...). Ніколи не вводьте тут приватний ключ або пароль.',
   address_successfully_stored: 'Адресу вашого гаманця успішно збережено!',
   bsc_details_notice: 'Підключення адреси вашого гаманця Metamask дозволяє вам користуватися перевагами з\'єднання Actifit на Hive та Actifit на Binance Smart Chain. Вставте адресу вашого гаманця та підпишіть через Metamask, натиснувши Зберегти.',
   airdrop_results: 'Результати знімка для Airdrop',

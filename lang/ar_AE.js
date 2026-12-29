@@ -1353,6 +1353,7 @@ module.exports = {
   notifications_enabled: 'الإشعارات نشطة',
   bsc_wallet: 'عنوان محفظة BSC الخاصة بك',
   error_saving_wallet: 'حدث خطأ أثناء حفظ عنوان محفظتك',
+  wallet_address_only: 'هذا ليس عنوان محفظة BSC (0x...). لا تُدخل أبدًا مفتاحًا خاصًا أو كلمة مرور هنا.',
   address_successfully_stored: 'تم حفظ عنوان محفظتك بنجاح!',
   bsc_details_notice: 'ربط عنوان محفظة metamask الخاصة بك يسمح لك بالاستفادة من ربط أكتيفيت على Hive وأكتيفيت على Binance Smart Chain. الصق عنوان محفظتك ووقع عبر metamask بالنقر على حفظ.',
   airdrop_results: 'نتائج لقطة التوزيع الجوي',
