@@ -8,6 +8,9 @@
 const WIF = /(^|[^A-Za-z0-9])P?5[HJK][1-9A-HJ-NP-Za-km-z]{49}(?![A-Za-z0-9])/
 // 64 hex characters, with or without 0x
 const HEX_KEY = /(^|[^A-Za-z0-9])(0x)?[0-9a-f]{64}(?![A-Za-z0-9])/i
+// a password made by our own sign-up and password pages: 40 to 53 lower-case letters and digits, with
+// a digit and a letter past f. Not a 0x address, nor another coin's (bc1q..., ltc1q..., cosmos1...)
+const SITE_PASSWORD = /(^|[^A-Za-z0-9])(?!0x[0-9a-f]{40}(?![a-z0-9]))(?!(bc|ltc|bnb|cosmos|osmo|celestia|inj|thor|maya|kava|terra|dydx|noble|sei)1[ac-hj-np-z02-9]{38,39}(?![a-z0-9]))(?=[a-z0-9]*[g-z])(?=[a-z0-9]*[0-9])[a-z0-9]{40,53}(?![A-Za-z0-9])/
 
 /** A Hive key or generated password. For posts and comments, where a 64-hex text can be a file hash. */
 export function hasHiveKey (text) {
@@ -15,9 +18,9 @@ export function hasHiveKey (text) {
   return typeof text === 'string' && WIF.test(text.replace(/\\[nrtbf]/g, ' '))
 }
 
-/** The same, or 64 hex characters (a raw private key). For memos, searches and names. */
+/** The same, 64 hex characters (a raw private key) or a password this site made. For memos and searches. */
 export function looksLikeKey (text) {
-  return hasHiveKey(text) || (typeof text === 'string' && HEX_KEY.test(text))
+  return hasHiveKey(text) || (typeof text === 'string' && (HEX_KEY.test(text) || SITE_PASSWORD.test(text)))
 }
 
 /** Whether any text inside a value (operations, call arguments) holds a Hive key. */

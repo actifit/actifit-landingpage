@@ -25,7 +25,10 @@ export default ({ app }) => {
   }
 
   guardHiveAuth(Vue.prototype.$HAS, localStorage, refuse, refuseKey)
-  for (const chain of [hive, blurt]) guardKeyText(chain.broadcast, 'send', ([tx]) => tx && tx.operations, refuseKey)
+  // account_update (the password page) sends the profile text back as it already is on chain: refusing
+  // it would stop somebody whose profile holds a key from changing that key
+  const newText = ([tx]) => tx && Array.isArray(tx.operations) && tx.operations.filter((op) => !op || op[0] !== 'account_update')
+  for (const chain of [hive, blurt]) guardKeyText(chain.broadcast, 'send', newText, refuseKey)
   guardKeyText(Vue.prototype.$steemconnect, 'broadcast', ([operations]) => operations, refuseKey)
 
   const guard = (keychain) => guardKeychain(keychain, localStorage, refuse, refuseKey)

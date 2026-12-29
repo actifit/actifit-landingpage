@@ -52,6 +52,16 @@ it('nothing is loaded or sent on /auth; the next page loads it, without the addr
   expect(sent()[1][1].page_referrer).toBe(`${ORIGIN}/auth`)
 })
 
+it('a page address that holds a key is not reported', () => {
+  const { go } = install()
+  go({ path: '/@' + WIF, query: {} })
+  expect([scripts(), sent()]).toEqual([[], []])
+  go({ path: '/market', query: {} })
+  go({ path: '/@' + WIF, query: {} })
+  expect(sent()).toHaveLength(3)
+  expect(JSON.stringify(sent())).not.toContain(WIF)
+})
+
 it('an address no page matches is counted once the app is ready, by its path only', () => {
   window.history.replaceState({}, '', '/no-such-page?x=secret')
   install().ready()
@@ -60,7 +70,7 @@ it('an address no page matches is counted once the app is ready, by its path onl
 })
 
 it('isSignInReturn: /auth in any language, nothing else', () => {
-  for (const p of ['/auth', '/auth/', '/fr/auth']) expect(isSignInReturn(p)).toBe(true)
+  for (const p of ['/auth', '/auth/', '/fr/auth', '/AUTH', '/Auth/']) expect(isSignInReturn(p)).toBe(true)
   for (const p of ['/', '/author', '/@auth', '/authors/x', undefined]) expect(isSignInReturn(p)).toBe(false)
 })
 

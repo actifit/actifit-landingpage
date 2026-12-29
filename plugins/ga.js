@@ -5,12 +5,12 @@
  * somebody typed (a search) or a sign-in answer. On /auth, where the address carries that answer,
  * the script is not loaded at all; it loads on the page that follows.
  */
-import { looksLikeKey } from '~/utils/keyShape'
+import { hasHiveKey, looksLikeKey } from '~/utils/keyShape'
 
 export const TRACKING_ID = 'G-HPZKPFM9GK'
 const CAMPAIGN_TAG = /^(utm_(source|medium|campaign|content|term|id)|gclid|gbraid|wbraid|dclid)$/
 
-export const isSignInReturn = (path) => /(^|\/)auth\/?$/.test(String(path || ''))
+export const isSignInReturn = (path) => /(^|\/)auth\/?$/i.test(String(path || ''))
 
 /** origin + path + campaign tags only */
 export function pageLocation (path, query, origin = window.location.origin) {
@@ -38,7 +38,7 @@ export default ({ app }) => {
   function gtag () { window.dataLayer.push(arguments) }
 
   const track = (to) => {
-    if (isSignInReturn(to.path)) return
+    if (isSignInReturn(to.path) || hasHiveKey(to.path)) return
     const page = { page_path: to.path, page_location: pageLocation(to.path, to.query) }
     if (!loaded) {
       loaded = true

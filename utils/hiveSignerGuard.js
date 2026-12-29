@@ -84,7 +84,6 @@ export const selectedChain = (storage) => {
 }
 
 const WRAPPED = '__actifitChainGuard'
-const KEY_IN_TEXT = 'key_in_text'
 const isRequest = (keychain, key) => /^request[A-Z]/.test(key) && typeof keychain[key] === 'function'
 
 // Wraps the Keychain object's request methods in place. `refuse(chain)` reports the refusal
@@ -106,7 +105,7 @@ export function guardKeychain (keychain, storage, refuse, refuseKey = refuse) {
       if (keyText || (chain !== 'HIVE' && keychainCallBlocked(method, args))) {
         const message = keyText ? refuseKey() : refuse(chain)
         const callback = args.find((a) => typeof a === 'function')
-        if (callback) setTimeout(() => callback({ success: false, error: keyText ? KEY_IN_TEXT : 'chain_not_supported', message, result: {} }), 0)
+        if (callback) setTimeout(() => callback({ success: false, error: keyText ? message : 'chain_not_supported', message, result: {} }), 0)
         return undefined
       }
       return original.apply(this, args)
@@ -135,7 +134,10 @@ export function guardHiveAuth (HAS, storage, refuse, refuseKey = refuse) {
   const original = HAS.broadcast
   const guarded = function (auth, keyType, ops, ...rest) {
     const chain = selectedChain(storage)
-    if (valueHasHiveKey(ops)) return Promise.resolve({ cmd: 'sign_nack', error: KEY_IN_TEXT, message: refuseKey() })
+    if (valueHasHiveKey(ops)) {
+      const message = refuseKey()
+      return Promise.resolve({ cmd: 'sign_nack', error: message, message })
+    }
     if (chain !== 'HIVE' && opsBlocked(ops)) {
       const message = refuse(chain)
       return Promise.resolve({ cmd: 'sign_nack', error: 'chain_not_supported', message })

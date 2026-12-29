@@ -1,4 +1,5 @@
 import { hasHiveKey, looksLikeKey, valueHasHiveKey, isNameStart } from '~/utils/keyShape'
+import { generatePassword } from '~/utils/generatePassword'
 
 // made-up text with the right shape only (the checksums are wrong)
 const WIF = '5J' + 'x'.repeat(49)
@@ -29,6 +30,24 @@ describe('a Hive key or generated password in a text', () => {
       expect(hasHiveKey(text)).toBe(false)
     }
   })
+})
+
+describe('a password made by our own pages', () => {
+  if (!window.crypto) Object.defineProperty(window, 'crypto', { value: require('crypto').webcrypto, configurable: true })
+  // how the password page made them before
+  const older = () => Array.from({ length: 4 }, () => Math.random().toString(36).substr(2, 13)).join('')
+
+  it.each([['now', () => generatePassword(4)], ['before', older]])('made %s: found in memos and searches', (_n, make) => {
+    const made = Array.from({ length: 2000 }, make).filter((p) => p.length >= 40)
+    expect(made.length).toBeGreaterThan(1900)
+    expect(made.filter((p) => !looksLikeKey(p) || !looksLikeKey(`my password: ${p}.`))).toEqual([])
+    expect(hasHiveKey(made[0])).toBe(false) // posts are not checked for these
+  })
+  it.each([
+    ['a BSC address', '0x' + 'ab3'.repeat(13) + 'c'], ['a Bitcoin address', 'bc1qar0srrr7xfkvy5l643lydnw9re59gtzzwf5mdq'],
+    ['a Cosmos-style address', 'cosmos1' + 'qpzry9x8gf2tvdw0s3jn54khce6mua7l'.repeat(2).slice(0, 38)], ['a transaction id', 'ab12'.repeat(10)],
+    ['a long word', 'a'.repeat(45)], ['a post address', 'my-morning-walk-of-10000-steps-around-the-lake-in-december'], ['numbers', '1'.repeat(45)]
+  ])('%s is not one', (_n, text) => expect(looksLikeKey(text)).toBe(false))
 })
 
 describe('valueHasHiveKey', () => {

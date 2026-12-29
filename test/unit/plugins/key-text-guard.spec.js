@@ -57,6 +57,24 @@ describe.each([['hive', hive], ['blurt', blurt]])('typed key, %s', (name, chain)
   })
 })
 
+it.each([['hive', hive], ['blurt', blurt]])('%s: a password change goes out although the profile already holds a key; other text does not', async (name, chain) => {
+  const auth = { weight_threshold: 1, account_auths: [], key_auths: [] }
+  await chain.broadcast.accountUpdateAsync(WIF, 'alice', auth, auth, auth, 'STM1', JSON.stringify({ about: WIF }), ...(name === 'blurt' ? ['', null] : []))
+  const update = ['account_update', { account: 'alice', json_metadata: WIF }]
+  chain.broadcast.send({ operations: [update] }, { owner: WIF }, () => {})
+  expect(sends[name].mock.calls.map(([tx]) => tx.operations[0][0])).toEqual(['account_update', 'account_update'])
+  expect(Vue.notify).not.toHaveBeenCalled()
+  for (const ops of [[update, badOps[0]], [['account_update2', { posting_json_metadata: WIF }]]]) {
+    chain.broadcast.send({ operations: ops }, { owner: WIF }, () => {})
+  }
+  expect(sends[name]).toHaveBeenCalledTimes(2)
+})
+
+it('the layout shows the message on every page', () => {
+  const layout = require('fs').readFileSync(require('path').join(__dirname, '../../../layouts/default.vue'), 'utf8')
+  expect(layout).toMatch(/<notifications group="key-text"/)
+})
+
 it('HiveSigner', async () => {
   await expect(Vue.prototype.$steemconnect.broadcast(badOps)).rejects.toThrow('key_in_text')
   expect(signer).not.toHaveBeenCalled()

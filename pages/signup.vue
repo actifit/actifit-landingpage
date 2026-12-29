@@ -396,6 +396,7 @@ import { mapGetters } from 'vuex'
 import Vue from 'vue'
 import { SIGNUP_AVAILABLE } from '~/utils/sessionActions'
 import { AGE_RESTRICTED } from '~/utils/ageRestriction'
+import { generatePassword } from '~/utils/generatePassword'
 import { arenaReturnPath, rememberedReferrer, forgetReferrer, cleanPromo } from '~/utils/arenaInvite'
 import { Signature, hash } from '@hiveio/hive-js/lib/auth/ecc'
 import signedChallengeLogin from '~/mixins/signedChallengeLogin'
@@ -628,14 +629,7 @@ export default {
       this.$refs["account-password"].value = this.generatePassword(4);
       this.genPrivKey();
     },
-    generatePassword(multip) {
-      //random characters from the browser's secure generator
-      const alphabet = 'abcdefghijklmnopqrstuvwxyz0123456789';
-      const bytes = new Uint8Array(multip * 13);
-      window.crypto.getRandomValues(bytes);
-      //252 is the largest multiple of 36 below 256: dropping higher bytes keeps every character equally likely
-      return Array.from(bytes).filter((b) => b < 252).map((b) => alphabet[b % 36]).join('');
-    },
+    generatePassword,
     copyContent(event) {
       var copyText = this.$refs[event.currentTarget.getAttribute('data-targetEl')];
       copyText.select();

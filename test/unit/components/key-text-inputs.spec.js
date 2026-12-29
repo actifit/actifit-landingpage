@@ -2,6 +2,8 @@
 import axios from 'axios'
 import UserMenu from '@/components/UserMenu.vue'
 import SearchPage from '@/pages/search.vue'
+import CustomTextEditor from '@/components/CustomTextEditor.vue'
+import AuthPage from '@/pages/auth.vue'
 import signedChallengeLogin from '@/mixins/signedChallengeLogin'
 
 jest.mock('axios')
@@ -48,6 +50,43 @@ describe('search page opened with a query', () => {
     const vm = page('run')
     await SearchPage.created.call(vm)
     expect(axios.get.mock.calls[0][1]).toEqual({ params: { q: 'run' } })
+  })
+})
+
+describe('names after an @ in the editor', () => {
+  const lookup = async (searchQuery) => {
+    axios.get.mockReset().mockResolvedValue({ data: { input_type: 'invalid_input' } })
+    const vm = { latestFetchId: 0, searchQuery, mentionList: ['old'] }
+    await CustomTextEditor.methods.fetchMentions.call(vm)
+    return vm
+  }
+  it.each([...KEYS, 'k3x9'.repeat(12)])('%s is not looked up', async (key) => {
+    expect((await lookup(key)).mentionList).toEqual([])
+    expect(axios.get).not.toHaveBeenCalled()
+  })
+  it('a name is', async () => {
+    await lookup('alice')
+    expect(axios.get.mock.calls[0][0]).toContain('/hafbe-api/input-type/alice%25')
+  })
+})
+
+describe('the sign-in return page', () => {
+  const open = async (query, me) => {
+    const vm = { $route: { query }, $router: { push: jest.fn(), replace: jest.fn() }, $store: { dispatch: jest.fn() }, $steemconnect: { setAccessToken: jest.fn(), me } }
+    await AuthPage.mounted.call(vm)
+    expect(vm.$router.push).not.toHaveBeenCalled()
+    return vm.$router.replace.mock.calls
+  }
+  it('leaves without keeping its address in the history', async () => {
+    expect(await open({}, jest.fn())).toEqual([['/login']])
+    expect(await open({ access_token: 't' }, (cb) => cb(new Error('no')))).toEqual([['/login']])
+    expect(await open({ access_token: 't' }, (cb) => cb(null, {}))).toEqual([['/']])
+    localStorage.removeItem('access_token')
+  })
+  it('the token goes to HiveSigner only', () => {
+    const Vue = require('vue')
+    require('~/plugins/vue-steemconnect')
+    expect((Vue.default || Vue).SteemConnect().options.baseURL).toBe('https://hivesigner.com')
   })
 })
 
