@@ -193,6 +193,7 @@
   import { mapGetters } from 'vuex'
   import NavbarBrand from '~/components/NavbarBrand'
   import Footer from '~/components/Footer'
+  import { generatePassword } from '~/utils/generatePassword'
   import steem from 'steem'
   
   import hive from '@hiveio/hive-js'
@@ -575,14 +576,7 @@
 	  setPasswordVal(){
 		this.newAcctPwd = this.generatePassword(4);
 	  },
-	  generatePassword (multip) {
-		//generate random 11 characters password
-		let passString = '';
-		for (let i=0;i<multip;i++){
-			passString += Math.random().toString(36).substr(2, 13);
-		}
-		return passString;
-	  },
+	  generatePassword,
 	  copyContent (event) {
 		  var copyText = this.$refs[event.currentTarget.getAttribute('data-targetEl')];
 		  copyText.select();

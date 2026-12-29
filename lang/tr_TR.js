@@ -1359,6 +1359,8 @@ module.exports = {
   bsc_wallet: 'BSC Cüzdan Adresiniz',
   error_saving_wallet: 'Cüzdan adresiniz kaydedilirken bir hata oluştu',
   wallet_address_only: 'Bu bir BSC cüzdan adresi değil (0x...). Buraya asla özel anahtar veya parola girmeyin.',
+  wallet_extension_missing: 'Cüzdan eklentisi bulunamadı. MetaMask yükleyin veya bu sayfayı cüzdan uygulamanızda açıp tekrar deneyin.',
+  key_in_text: 'Bu metin özel anahtar veya parola içeriyor gibi görünüyor, bu yüzden gönderilmedi. Kaldırıp tekrar deneyin.',
   address_successfully_stored: 'Cüzdan adresiniz başarıyla kaydedildi!',
   bsc_details_notice: 'Metamask cüzdan adresinizi bağlamak, Hive\'daki Actifit ile Binance Akıllı Zincir\'deki Actifit\'i bağlamanın avantajlarından yararlanmanızı sağlar. Cüzdan adresinizi yapıştırın ve Kaydet\'e tıklayarak Metamask aracılığıyla imzalayın.',
   airdrop_results: 'Airdrop Anlık Görüntü Sonuçları',

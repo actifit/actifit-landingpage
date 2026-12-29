@@ -97,6 +97,17 @@ describe('components/AutocompleteUsernameInput.vue', () => {
       expect(wrapper.vm.mentionList).toEqual([])
     })
 
+    it.each(['5J' + 'x'.repeat(49), 'P5J' + 'x'.repeat(49), 'ab'.repeat(32), 'two words', '../x'])('%s is not looked up and clears the list', async (inputValue) => {
+      const wrapper = mountAutocomplete()
+      wrapper.setData({ inputValue, mentionList: ['stale'] })
+      const abort = jest.fn()
+      wrapper.vm.abortController = { abort } // a lookup still under way
+      await wrapper.vm.fetchMentions()
+      expect(axios.get).not.toHaveBeenCalled()
+      expect(wrapper.vm.mentionList).toEqual([])
+      expect(abort).toHaveBeenCalled()
+    })
+
     it('does nothing when the input is empty', async () => {
       const wrapper = mountAutocomplete()
       wrapper.setData({ inputValue: '' })

@@ -1351,6 +1351,8 @@ module.exports = {
   bsc_wallet: 'Tu Dirección de Monedero BSC',
   error_saving_wallet: 'Hubo un error al guardar la dirección de tu monedero',
   wallet_address_only: 'Esto no es una dirección de monedero BSC (0x...). Nunca introduzcas aquí una clave privada o una contraseña.',
+  wallet_extension_missing: 'No se encontró ninguna extensión de monedero. Instala MetaMask o abre esta página en tu aplicación de monedero e inténtalo de nuevo.',
+  key_in_text: 'Este texto parece contener una clave privada o una contraseña, así que no se ha enviado. Quítala e inténtalo de nuevo.',
   address_successfully_stored: '¡Tu dirección de monedero ha sido guardada con éxito!',
   bsc_details_notice: 'Conectar tu dirección de monedero de Metamask te permite beneficiarte de la conexión de Actifit en Hive y Actifit en Binance Smart Chain. Pega tu dirección de monedero y firma a través de Metamask haciendo clic en Guardar.',
   airdrop_results: 'Resultados del Snapshot del Airdrop',

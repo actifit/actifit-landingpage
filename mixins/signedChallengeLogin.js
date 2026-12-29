@@ -31,6 +31,7 @@
  * The consuming component must provide: error_proceeding, login_in_progress, error_msg,
  * keep_loggedin_val, and $t.
  */
+import { isValidHiveAccountName } from '~/utils/hiveAccount'
 import hive from '@hiveio/hive-js'
 import { AGE_RESTRICTED } from '~/utils/ageRestriction'
 
@@ -70,6 +71,13 @@ const isLoginMessage = (message, username, nonce) =>
 
 export default {
   methods: {
+    // A password or key typed into the username box must not leave the browser.
+    assertAccountName (username) {
+      if (isValidHiveAccountName(username)) return true
+      this.failLogin(this.$t('invalid_account_name'))
+      return false
+    },
+
     /**
      * Refuse a typed key that is actually the ACTIVE or OWNER key.
      *
@@ -88,6 +96,7 @@ export default {
      * trade a real outage for no security.
      */
     async assertPostingOnlyKey (username, wif) {
+      if (!this.assertAccountName(username)) return false
       let pub
       try {
         pub = hive.auth.wifToPublic(wif)
@@ -126,6 +135,7 @@ export default {
     // a network drop, the 20s abort, a non-JSON body - used to reject unhandled and leave
     // the spinner turning forever with no message. Fixing it once, here, covers them all.
     async requestLoginChallenge (username) {
+      if (!this.assertAccountName(username)) return null
       let res = null
       let connectionFailed = false
       for (let attempt = 0; attempt < 2; attempt++) {

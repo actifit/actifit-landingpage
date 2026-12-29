@@ -52,6 +52,7 @@
 </template>
 <script>
 import axios from 'axios';
+import { isNameStart } from '~/utils/keyShape';
 import EmojiPicker from 'vue-emoji-picker'
 
 
@@ -109,8 +110,9 @@ export default {
 
       const fetchId = ++this.latestFetchId;
 
-      // Ensure searchQuery is not empty or too short before fetching
-      if (!this.searchQuery || this.searchQuery.length < 3) {
+      // Ensure searchQuery is not empty or too short before fetching, and can be an account name:
+      // anything else after an @ stays in the browser
+      if (!this.searchQuery || this.searchQuery.length < 3 || !isNameStart(this.searchQuery)) {
           // If query is invalid for fetching, but a newer fetch has already been initiated,
           // don't clear state here.
           if (fetchId < this.latestFetchId) {
