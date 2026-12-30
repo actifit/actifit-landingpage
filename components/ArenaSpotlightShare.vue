@@ -70,6 +70,10 @@
       }
     },
     computed: {
+      // $processTrxFunc signs as this.user (Keychain / HiveAuth branches)
+      user () {
+        return this.$store.getters['steemconnect/user']
+      },
       storageKey () {
         return spotlightStorageKey(this.ch.id, this.username)
       },

@@ -231,6 +231,7 @@
 		}
 	  },
 	  commentSuccess (err, finalize, bchain) {
+		if (err) this.loading = false;
 
 		this.$notify({
 		  group: err ? 'error' : 'success',
@@ -330,7 +331,7 @@
 			  this.$refs.editor.content,
 			  meta,
 			  (err) => {
-				this.commentSuccess(err, true, 'STEEM');
+				this.commentSuccess(err, !err, 'HIVE');
 			  }
 			)
 		}else{
