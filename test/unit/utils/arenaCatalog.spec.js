@@ -94,6 +94,12 @@ describe('utils/arenaCatalog', () => {
     it('formatDate never returns "Invalid Date"', () => {
       expect(formatDate('garbage')).toBe('')
       expect(formatDate('2026-08-26T00:00:00Z')).not.toBe('')
+      expect(formatDate(undefined, 'en', true)).toBe('')
+    })
+    it('formatDate shows the UTC day, and the last day of an exclusive end', () => {
+      expect(formatDate('2027-01-04T00:00:00.000Z', 'en')).toBe('Jan 4, 2027')
+      expect(formatDate('2027-02-01T00:00:00.000Z', 'en', true)).toBe('Jan 31, 2027')
+      expect(formatDate('2027-01-04T00:00:00.000Z', 'not a locale')).toBe('Jan 4, 2027')
     })
   })
 })

@@ -646,3 +646,62 @@ describe('Phase 1: free signups from an ad', () => {
     expect(router.push).toHaveBeenCalledWith('/arena/hold-strong?join=1')
   })
 })
+
+describe('a free link (?promo=): the page only promises what the server confirms', () => {
+  const realFetch = global.fetch
+  afterEach(() => { global.fetch = realFetch })
+  const page = SignupPage.options || SignupPage
+  const linkVm = (over) => makeVm({ linkOffer: 'checking', checkingLink: true, promo_code_chkbx: true, promo_code_val: 'hs_ad', ...over })
+  const offer = (body) => { global.fetch = jest.fn(() => Promise.resolve({ ok: true, json: () => Promise.resolve(body) })) }
+
+  test('the code is in place from the first render, so no payment choice shows for it', () => {
+    const data = (query) => page.data.call({ $route: { query } })
+    expect(data({ promo: 'hs_ad' })).toMatchObject({ promo_code_chkbx: true, promo_code_val: 'hs_ad', linkOffer: 'checking' })
+    expect(data({ promo: '<x>' })).toMatchObject({ promo_code_chkbx: false, promo_code_val: '', linkOffer: '' })
+    expect(data({})).toMatchObject({ promo_code_chkbx: false, linkOffer: '' })
+    const showFee = (linkOffer) => page.computed.showFee.call({ freeSignup: linkOffer === 'open', checkingLink: linkOffer === 'checking' })
+    expect(['', 'unknown', 'paused', 'open', 'checking'].map(showFee)).toEqual([true, true, true, false, false])
+  })
+
+  test('open: free, with the code kept', async () => {
+    offer({ open: true, reason: 'open', code: 'hs_ad' })
+    const vm = linkVm()
+    await vm.checkLinkPromo()
+    expect(global.fetch.mock.calls[0][0]).toMatch(/app\/signupOffer\?code=hs_ad$/)
+    expect(vm).toMatchObject({ linkOffer: 'open', promo_code_chkbx: true, promo_code_val: 'hs_ad' })
+  })
+
+  test('closed: says why and goes back to the paid form', async () => {
+    for (const [reason, key] of [['paused', 'swk_promo_paused'], ['closed', 'swk_promo_closed'], ['daily_limit', 'swk_promo_daily_limit'], ['network_limit', 'swk_promo_ip_total']]) {
+      offer({ open: false, reason })
+      const vm = linkVm()
+      await vm.checkLinkPromo()
+      expect(vm).toMatchObject({ linkOffer: reason, promo_code_chkbx: false, promo_code_val: '' })
+      expect(page.computed.linkClosedText.call(vm)).toBe(key)
+    }
+  })
+
+  test('a code the server does not describe stays filled in, without a free promise', async () => {
+    offer({ open: false, reason: 'unknown' })
+    const vm = linkVm()
+    await vm.checkLinkPromo()
+    expect(vm).toMatchObject({ linkOffer: 'unknown', promo_code_chkbx: true, promo_code_val: 'hs_ad' })
+    expect(page.computed.linkClosedText.call(vm)).toBe('')
+  })
+
+  test('refused at the last step: the free text goes, nothing asks for support, the form unlocks', async () => {
+    for (const reason of ['promo_paused', 'promo_daily_limit', 'promo_ip_limit', 'promo_ip_total']) {
+      global.fetch = answers({ reason: 'quoted', memo: 'signup:aaaaaaaaaaaaaaaaaaaaaaaa' }, { accountCreated: false, reason, retryable: false })
+      const vm = linkVm({ linkOffer: 'open' })
+      await vm.checkFunds()
+      expect(vm).toMatchObject({ linkOffer: reason, promo_code_chkbx: false, quote: null, paymentSent: false, resultReturned: false, error_msg: 'swk_' + reason })
+    }
+  })
+
+  test('a code typed by hand keeps its box when it is refused', async () => {
+    global.fetch = answers({ reason: 'quoted', memo: 'signup:aaaaaaaaaaaaaaaaaaaaaaaa' }, { accountCreated: false, reason: 'promo_paused', retryable: false })
+    const vm = makeVm({ linkOffer: '', promo_code_chkbx: true, promo_code_val: 'typed' })
+    await vm.checkFunds()
+    expect(vm).toMatchObject({ promo_code_chkbx: true, promo_code_val: 'typed', quote: null, linkOffer: '', error_msg: 'swk_promo_paused' })
+  })
+})

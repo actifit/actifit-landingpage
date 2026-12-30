@@ -213,6 +213,20 @@ export function routineCells (ch, completedDays, nowMs) {
 }
 
 /**
+ * The badge deadline for someone who hasn't started a scheduled threshold challenge:
+ * { day, passed } with the last session they can start on (from there none may be
+ * missed), or null when the challenge has no such rule.
+ */
+export function lastUsefulStart (ch, nowMs) {
+  const need = Number(ch && ch.scoring && ch.scoring.threshold) || 0
+  if (!isScheduledChallenge(ch) || need < 1) return null
+  const cells = sessionCells(ch.window, ch.schedule, [], nowMs)
+  if (cells.length < need) return null
+  const day = cells[cells.length - need].day
+  return { day, passed: nowMs >= Date.parse(day) + DAY_MS - SESSION_CUTOFF_MS }
+}
+
+/**
  * Current run of consecutive completed SESSIONS (Mon → Wed → Fri), ending at the
  * latest session on or before today; a session today that isn't done yet doesn't
  * break it (it is still open). `cells` come from sessionCells.

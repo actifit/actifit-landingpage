@@ -1,4 +1,5 @@
 import DetailPage from '~/pages/arena/_id.vue'
+import { lastUsefulStart } from '~/utils/arenaRoutine'
 
 // Trello #203: a scheduled routine challenge (routine_sessions, Mon/Wed/Fri) whose
 // routine is served by the bot for ch.routine_id.
@@ -55,7 +56,7 @@ describe('pages/arena/_id: scheduled routine challenges (#203)', () => {
 
   it('cells, session number, streak and next session on a rest day', () => {
     const clockMs = Date.parse('2027-01-12T12:00:00Z') // Tue
-    const ctx = { ch: HOLD, clockMs, $i18n: { locale: 'en' }, myCompletedDays: ['2027-01-04', '2027-01-06', '2027-01-08', '2027-01-11'] }
+    const ctx = { ch: HOLD, clockMs, sessionLabel: M.sessionLabel, $i18n: { locale: 'en' }, myCompletedDays: ['2027-01-04', '2027-01-06', '2027-01-08', '2027-01-11'] }
     ctx.windowCells = C.windowCells.call(ctx)
     expect(ctx.windowCells).toHaveLength(12)
     expect(C.todayIndex.call(ctx)).toBe(4) // Mon 11 was session 4
@@ -66,6 +67,31 @@ describe('pages/arena/_id: scheduled routine challenges (#203)', () => {
     const last = { ...ctx, clockMs: Date.parse('2027-01-29T12:00:00Z') }
     last.windowCells = C.windowCells.call(last)
     expect(C.nextSessionLabel.call(last)).toBe('')
+  })
+
+  it('before joining: the last day to start for the badge, and the local closing time', () => {
+    const notes = (now, over) => C.joinNotes.call({ ch: HOLD, now: now && Date.parse(now), isScheduled: true, joined: false, joinable: true, resetTime: '19:00', sessionLabel: M.sessionLabel, $i18n: { locale: 'en' }, $t: t, ...over })
+    // 12 sessions, 10 needed: the third one, Friday 8 January
+    const before = notes('2027-01-01T10:00:00Z')
+    expect(before[0]).toMatch(/^Arena_Start_By.*Fri.*8/)
+    expect(before[1]).toContain('19:00 (00:00 UTC)')
+    expect(notes('2027-01-08T23:58:00Z')[0]).toMatch(/^Arena_Start_By/)
+    expect(notes('2027-01-08T23:59:30Z')[0]).toBe('Arena_Start_Too_Late')
+    // the viewer's time zone is only known in the browser
+    expect(notes(null)).toHaveLength(1)
+    expect(notes('2027-01-01T10:00:00Z', { joined: true })).toEqual([])
+    expect(notes('2027-01-01T10:00:00Z', { joinable: false })).toEqual([])
+    expect(notes('2027-01-01T10:00:00Z', { isScheduled: false })).toEqual([])
+    expect(lastUsefulStart({ ...HOLD, scoring: { metric: 'routine_sessions' } }, 0)).toBe(null)
+    expect(lastUsefulStart({ ...HOLD, scoring: { ...HOLD.scoring, threshold: 13 } }, 0)).toBe(null)
+  })
+
+  it('our own test accounts are not in the standings, except for themselves', () => {
+    const rows = me => C.routineRows.call({ isRoutine: true, ch: HOLD, clockMs: Date.parse('2027-01-12T12:00:00Z'), myUsername: me, checkin: null,
+      participants: [{ entity: 'alice', state: 'enrolled' }, { entity: 'tester', state: 'enrolled', internal: true }] }).map(r => r.entity)
+    expect(rows(null)).toEqual(['alice'])
+    expect(rows('alice')).toEqual(['alice'])
+    expect(rows('tester')).toEqual(['alice', 'tester'])
   })
 
   it('prize and join copy talk about sessions', () => {

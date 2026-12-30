@@ -30,13 +30,16 @@
             </button>
             <template v-else>
               <nuxt-link :to="signupPath" no-prefetch class="hs-cta" @click.native="track('hero_signup')">
-                {{ $t('Arena_Join_Free') }} <i class="fas fa-arrow-right" aria-hidden="true"></i>
+                {{ $t(freeOpen ? 'Arena_Join_Free' : 'Arena_HS_Join') }} <i class="fas fa-arrow-right" aria-hidden="true"></i>
               </nuxt-link>
               <a href="#" class="hs-hero__login" @click.prevent="login">{{ $t('Arena_Have_Account') }}</a>
             </template>
           </template>
           <p v-else class="hs-hero__ended">{{ ch.state === 'cancelled' ? $t('Arena_Round_Cancelled') : $t('Arena_Round_Ended') }}</p>
         </div>
+        <!-- before joining: what an account costs unless a free one is on offer, then the session rules -->
+        <p v-if="joinable && !joined && !isLoggedIn && !freeOpen" class="hs-hero__note">{{ $t('Arena_Signup_Cost') }}</p>
+        <p v-for="n in notes" :key="n" class="hs-hero__note">{{ n }}</p>
         <!-- a join that failed or is pending: said here, not only in the sidebar far below on phones -->
         <p v-if="actionMsg" class="hs-hero__msg" role="status">{{ actionMsg }}</p>
       </div>
@@ -88,6 +91,8 @@
       joinLabel: { type: String, default: '' },
       signupPath: { type: String, required: true },
       promoCode: { type: String, default: '' },
+      freeOpen: { type: Boolean, default: false }, // a free account is on offer right now
+      notes: { type: Array, default: () => [] },
       actionMsg: { type: String, default: '' }
     },
     computed: {
@@ -191,6 +196,7 @@
   .hs-badge.is-countdown i { margin-right: 4px; }
   [dir="rtl"] .hs-badge.is-countdown i { margin-right: 0; margin-left: 4px; }
   .hs-hero__ended { margin: 0; font-weight: 700; color: #ffd0d7; }
+  .hs-hero__note { margin: 10px 0 0; font-size: 0.9rem; line-height: 1.45; color: #f1f1f4; }
   .hs-hero__msg { margin: 10px 0 0; font-size: 0.92rem; color: #ffd0d7; }
   .hs-hero__eyebrow {
     margin: 0 0 8px;

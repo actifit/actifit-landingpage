@@ -14,7 +14,7 @@
 
       <div v-else class="arena-detail">
         <!-- Hold Strong: photo hero and the four holds, in place of the generic hero -->
-        <ArenaHoldStrong v-if="holdStrong" :ch="ch" :routine="routine" :is-logged-in="isLoggedIn" :joined="joined" :joinable="joinable" :acting="acting" :join-label="joinLabel" :signup-path="signupPath" :promo-code="promoCode" :action-msg="actionMsg" @join="joinChallenge" @login="openLogin" @start="openPlayer(0)" @level="setLevel" @open="openMove" />
+        <ArenaHoldStrong v-if="holdStrong" :ch="ch" :routine="routine" :is-logged-in="isLoggedIn" :joined="joined" :joinable="joinable" :acting="acting" :join-label="joinLabel" :signup-path="signupPath" :promo-code="gaPromo" :free-open="freeOpen" :notes="joinNotes" :action-msg="actionMsg" @join="joinChallenge" @login="openLogin" @start="openPlayer(0)" @level="setLevel" @open="openMove" />
         <!-- Hero -->
         <div v-else class="arena-hero">
           <img :src="artUrl(ch)" :alt="ch.title || humanize(ch.type)" class="arena-hero__img" />
@@ -44,7 +44,7 @@
         </div>
 
         <!-- Campaign block for logged-out visitors an ad or post sent here -->
-        <ArenaCampaign v-if="showCampaign" :campaign="campaign" :ch="ch" :signup-path="signupPath" :promo-code="promoCode" :has-routine="!!routine" @login="openLogin" />
+        <ArenaCampaign v-if="showCampaign" :campaign="campaign" :ch="ch" :signup-path="signupPath" :promo-code="gaPromo" :free-open="freeOpen" :has-routine="!!routine" @login="openLogin" />
 
         <div class="row mt-4">
           <!-- Main column -->
@@ -261,6 +261,11 @@
               <h2 class="arena-participate__h">{{ $t('Arena_Participate') }}</h2>
               <p class="arena-participate__p">{{ isRoutine && routine ? (isScheduled && !everyDaySchedule ? $t('Arena_Sessions_Join_Copy', { n: routine.minutes, days: scheduleDaysLabel, sessions: windowCells.length }) : $t('Arena_Routine_Join_Copy', { n: routine.minutes, days: windowCells.length })) : cat.howItWorks }}</p>
 
+              <!-- said before joining; the Hold Strong hero says it next to its own button -->
+              <template v-if="!holdStrong">
+                <p v-for="n in joinNotes" :key="n" class="arena-participate__terms">{{ n }}</p>
+              </template>
+
               <!-- Already a participant (show even after close; Leave only while joinable) -->
               <template v-if="joined">
                 <p class="arena-participate__joined"><i class="fas fa-check-circle" aria-hidden="true"></i> {{ $t('Arena_Joined') }}</p>
@@ -275,8 +280,8 @@
                 </button>
                 <template v-else>
                   <p v-if="invitedBy" class="arena-participate__invited"><i class="fas fa-user-friends" aria-hidden="true"></i> {{ $t('Arena_Invited_By', { user: '\u2068@' + invitedBy + '\u2069' }) }}</p>
-                  <!-- from an ad (?promo=): a free account is the main way in -->
-                  <template v-if="promoCode">
+                  <!-- free places open right now: a free account is the main way in -->
+                  <template v-if="freeOpen">
                     <nuxt-link :to="signupPath" no-prefetch class="arena-participate__cta">
                       {{ $t('Arena_Join_Free') }} <i class="fas fa-arrow-right" aria-hidden="true"></i>
                     </nuxt-link>
@@ -287,6 +292,7 @@
                       {{ $t('Arena_Login_To_Join') }} <i class="fas fa-arrow-right" aria-hidden="true"></i>
                     </a>
                     <nuxt-link :to="signupPath" no-prefetch class="arena-participate__signup">{{ $t('Arena_Invite_Signup') }}</nuxt-link>
+                    <p class="arena-participate__terms">{{ $t('Arena_Signup_Cost') }}</p>
                   </template>
                 </template>
               </template>
@@ -332,7 +338,7 @@
   import LoginModal from '~/components/LoginModal'
   import ArenaRoutinePlayer from '~/components/ArenaRoutinePlayer'
   import { catalogFor, artUrl, formatDuration, formatDate, scoredByLabel, humanize, seriesIdOf, currentRound, isRoundOver, isSeriesChallenge, isOfficialChallenge } from '~/utils/arenaCatalog'
-  import { routineFor, isRoutineChallenge, isScheduledChallenge, isScheduledDay, inSessionCutoff, fromServedRoutine, doseText, routineCells, currentSessionStreak, moveArtUrl, moveLoopUrl, dayCells, dayIndex, currentStreak, sharedRanks, localResetTime, utcDay, streakClock } from '~/utils/arenaRoutine'
+  import { routineFor, isRoutineChallenge, isScheduledChallenge, isScheduledDay, inSessionCutoff, fromServedRoutine, doseText, routineCells, currentSessionStreak, moveArtUrl, moveLoopUrl, dayCells, dayIndex, currentStreak, sharedRanks, localResetTime, utcDay, streakClock, lastUsefulStart } from '~/utils/arenaRoutine'
 
   // Check-in confirmation: the tailer indexes irreversible blocks, so poll the
   // status route every few seconds and give up (error state) after about a minute.
@@ -348,6 +354,7 @@
   import ArenaHoldStrong from '~/components/ArenaHoldStrong'
   import { isHoldStrong } from '~/utils/arenaHoldStrong'
   import { cleanReferrer, cleanPromo, inviteSignupPath, buildInviteUrl, rememberReferrer } from '~/utils/arenaInvite'
+  import { fetchSignupOffer } from '~/utils/signupOffer'
 
   export default {
     mixins: [arenaClock],
@@ -448,6 +455,7 @@
         servedRoutine: null,
         routineFailed: false,
         routineLevel: null,
+        signupOffer: null,    // the bot's answer on free signups; null = not known (never "free")
         // Arena Spotlight (GET /arena/spotlight/:id): the draw for this settled round
         spotlight: null,
         spotlightRun: 0       // bumped to drop a response for a page we left
@@ -516,7 +524,25 @@
         return cleanPromo(this.$route && this.$route.query && this.$route.query.promo)
       },
       signupPath () {
-        return inviteSignupPath(this.inviteId, this.invitedBy, this.promoCode)
+        // a link's own code stays on the way to signup even when closed: signup says why
+        return inviteSignupPath(this.inviteId, this.invitedBy, this.gaPromo)
+      },
+      // free signups are open for this visitor right now (asked in loadSignupOffer)
+      freeOpen () {
+        return !!(this.signupOffer && this.signupOffer.open)
+      },
+      gaPromo () {
+        return this.freeOpen ? this.signupOffer.code : this.promoCode
+      },
+      // Scheduled challenges, before joining: the last day to start for the badge, and
+      // when a session closes for this visitor (local time, so only in the browser).
+      joinNotes () {
+        if (!this.isScheduled || this.joined || !this.joinable) return []
+        const notes = []
+        const last = lastUsefulStart(this.ch, this.now || Date.now())
+        if (last) notes.push(last.passed ? this.$t('Arena_Start_Too_Late') : this.$t('Arena_Start_By', { date: this.sessionLabel(last.day) }))
+        if (this.now) notes.push(this.$t('Arena_Each_Session_Closes', { time: '\u2068' + this.resetTime + ' (00:00 UTC)\u2069' }))
+        return notes
       },
       cat () {
         return catalogFor(this.ch)
@@ -528,10 +554,10 @@
         return formatDuration(this.ch && this.ch.window)
       },
       starts () {
-        return formatDate(this.ch && this.ch.window && this.ch.window.start)
+        return formatDate(this.ch && this.ch.window && this.ch.window.start, this.$i18n && this.$i18n.locale)
       },
       ends () {
-        return formatDate(this.ch && this.ch.window && this.ch.window.end)
+        return formatDate(this.ch && this.ch.window && this.ch.window.end, this.$i18n && this.$i18n.locale, true)
       },
       scoredBy () {
         return scoredByLabel(this.ch)
@@ -664,10 +690,7 @@
       nextSessionLabel () {
         const today = utcDay(this.clockMs)
         const next = this.windowCells.find(c => c.day > today)
-        if (!next) return ''
-        try {
-          return new Date(next.day + 'T00:00:00Z').toLocaleDateString((this.$i18n && this.$i18n.locale) || undefined, { weekday: 'short', day: 'numeric', month: 'short', timeZone: 'UTC' })
-        } catch (e) { return next.day }
+        return next ? this.sessionLabel(next.day) : ''
       },
       resetTime () {
         return localResetTime(this.clockMs)
@@ -679,7 +702,8 @@
         if (!this.isRoutine) return []
         const sClock = streakClock(this.ch.window, this.clockMs)
         const rows = this.participants
-          .filter(p => p.state !== 'left')
+          // our own test accounts only show to themselves
+          .filter(p => p.state !== 'left' && (!p.internal || p.entity === this.myUsername))
           .map(p => {
             const mine = p.entity === this.myUsername && this.checkin && Array.isArray(this.checkin.completed_days)
             const days = mine ? this.checkin.completed_days : ((p.score && Array.isArray(p.score.completed_days)) ? p.score.completed_days : [])
@@ -739,6 +763,8 @@
         this.servedRoutine = null
         this.routineFailed = false
         this.routineLevel = null
+        this.signupOffer = null
+        this.loadSignupOffer()
         this.loadRoutine()
         if (this.isLoggedIn && this.isRoutine) this.loadCheckinStatus()
         this.loadSpotlight()
@@ -756,6 +782,7 @@
       // user isn't restored yet (other pages do this in their own mounted). Without
       // it a logged-in visitor would see the logged-out UI. Then fetch their AFIT.
       this.loadRoutine() // public content: don't wait for the session
+      this.loadSignupOffer() // before the login below, which never finishes for a logged-out visitor
       try { await this.$store.dispatch('steemconnect/login') } catch (e) { /* not logged in */ }
       if (this.isLoggedIn) this.loadAfitBalance()
       if (this.isLoggedIn && this.isRoutine) this.loadCheckinStatus()
@@ -789,6 +816,21 @@
             if (el && el.scrollIntoView) el.scrollIntoView({ behavior: 'smooth', block: 'center' })
           })
         }
+      },
+      // Whether a newcomer can sign up free: a link's own code first, else the code the
+      // bot offers for a campaign challenge.
+      async loadSignupOffer () {
+        const ch = this.ch
+        if (this.isLoggedIn || !this.joinable || !(this.promoCode || this.campaign)) return
+        const offer = await fetchSignupOffer(this.promoCode ? { code: this.promoCode } : { page: seriesIdOf(ch) })
+        // ignore a late answer for a challenge we have navigated away from
+        if (this.ch && this.ch.id === ch.id) this.signupOffer = offer
+      },
+      // "Wed, 6 Jan" in the viewer's language, for a UTC session day
+      sessionLabel (day) {
+        try {
+          return new Date(day + 'T00:00:00Z').toLocaleDateString((this.$i18n && this.$i18n.locale) || undefined, { weekday: 'short', day: 'numeric', month: 'short', timeZone: 'UTC' })
+        } catch (e) { return day }
       },
       artUrl,
       humanize,
@@ -1240,6 +1282,7 @@
   }
   .arena-participate__signup:hover { text-decoration: underline; }
   .arena-participate__invited { background: #fdecef; color: #b0102b; border-radius: 8px; padding: 8px 10px; font-size: 0.85rem; font-weight: 600; margin: 0 0 10px; }
+  .arena-participate__terms { font-size: 0.85rem; line-height: 1.45; margin: 8px 0 0; }
   .arena-participate__invited i { margin-right: 4px; }
   .arena-participate__joined {
     display: flex;
