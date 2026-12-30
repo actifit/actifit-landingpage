@@ -27,6 +27,27 @@ describe('utils/signupOffer: free only when the server clearly says so', () => {
     await expect(fetchSignupOffer({ page: 'p' })).resolves.toEqual(NONE)
   })
 
+  it('knows only the closed reasons it has a text for', async () => {
+    for (const reason of ['paused', 'closed', 'daily_limit', 'network_limit']) {
+      reply({ open: false, reason })
+      expect((await fetchSignupOffer({ page: 'p' })).reason).toBe(reason)
+    }
+    // 'open' and 'checking' are page states, never a reason to be closed
+    for (const reason of ['open', 'checking', 'constructor', 'new_reason', 5, undefined]) {
+      reply({ open: false, reason })
+      await expect(fetchSignupOffer({ page: 'p' })).resolves.toEqual(NONE)
+    }
+  })
+
+  it('gives up on an answer that starts and never ends', async () => {
+    jest.useFakeTimers()
+    global.fetch = jest.fn(() => Promise.resolve({ ok: true, json: () => new Promise(() => {}) }))
+    const p = fetchSignupOffer({ page: 'p' })
+    await Promise.resolve()
+    jest.advanceTimersByTime(6000)
+    await expect(p).resolves.toEqual(NONE)
+  })
+
   it('gives up on an API that does not answer', async () => {
     jest.useFakeTimers()
     global.fetch = jest.fn(() => new Promise(() => {}))

@@ -1282,7 +1282,7 @@
   }
   .arena-participate__signup:hover { text-decoration: underline; }
   .arena-participate__invited { background: #fdecef; color: #b0102b; border-radius: 8px; padding: 8px 10px; font-size: 0.85rem; font-weight: 600; margin: 0 0 10px; }
-  .arena-participate__terms { font-size: 0.85rem; line-height: 1.45; margin: 8px 0 0; }
+  .arena-participate__terms { font-size: 0.85rem; line-height: 1.45; margin: 8px 0; }
   .arena-participate__invited i { margin-right: 4px; }
   .arena-participate__joined {
     display: flex;

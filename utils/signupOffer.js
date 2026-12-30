@@ -9,21 +9,21 @@ import { cleanPromo } from '~/utils/arenaInvite'
  * the route, a malformed code) is { open: false, reason: 'unknown' }: never free.
  */
 const OFFER_TIMEOUT_MS = 6000
+const CLOSED_REASONS = ['paused', 'closed', 'daily_limit', 'network_limit']
 
 export async function fetchSignupOffer (query) {
   const none = { open: false, reason: 'unknown', code: '' }
   let timer
   try {
     const qs = Object.keys(query).map(k => k + '=' + encodeURIComponent(query[k])).join('&')
-    const res = await Promise.race([
-      fetch(process.env.actiAppUrl + 'app/signupOffer?' + qs),
+    const out = await Promise.race([
+      fetch(process.env.actiAppUrl + 'app/signupOffer?' + qs).then(res => res.ok ? res.json() : null),
       new Promise((resolve, reject) => { timer = setTimeout(() => reject(new Error('timeout')), OFFER_TIMEOUT_MS) })
     ])
-    if (!res.ok) return none
-    const out = await res.json()
-    const code = cleanPromo(out && out.code)
+    if (!out) return none
+    const code = cleanPromo(out.code)
     if (out.open === true) return code ? { open: true, reason: 'open', code } : none
-    return { open: false, reason: String(out.reason || 'unknown'), code: '' }
+    return CLOSED_REASONS.includes(out.reason) ? { open: false, reason: out.reason, code: '' } : none
   } catch (e) {
     return none
   } finally {

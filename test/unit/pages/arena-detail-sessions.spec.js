@@ -1,4 +1,5 @@
 import DetailPage from '~/pages/arena/_id.vue'
+import ListPage from '~/pages/arena/index.vue'
 import { lastUsefulStart } from '~/utils/arenaRoutine'
 
 // Trello #203: a scheduled routine challenge (routine_sessions, Mon/Wed/Fri) whose
@@ -76,7 +77,9 @@ describe('pages/arena/_id: scheduled routine challenges (#203)', () => {
     expect(before[0]).toMatch(/^Arena_Start_By.*Fri.*8/)
     expect(before[1]).toContain('19:00 (00:00 UTC)')
     expect(notes('2027-01-08T23:58:00Z')[0]).toMatch(/^Arena_Start_By/)
-    expect(notes('2027-01-08T23:59:30Z')[0]).toBe('Arena_Start_Too_Late')
+    // check-ins close exactly 60 s before midnight, and so does the last useful start
+    expect(notes('2027-01-08T23:58:59.999Z')[0]).toMatch(/^Arena_Start_By/)
+    expect(notes('2027-01-08T23:59:00.000Z')[0]).toBe('Arena_Start_Too_Late')
     // the viewer's time zone is only known in the browser
     expect(notes(null)).toHaveLength(1)
     expect(notes('2027-01-01T10:00:00Z', { joined: true })).toEqual([])
@@ -84,6 +87,12 @@ describe('pages/arena/_id: scheduled routine challenges (#203)', () => {
     expect(notes('2027-01-01T10:00:00Z', { isScheduled: false })).toEqual([])
     expect(lastUsefulStart({ ...HOLD, scoring: { metric: 'routine_sessions' } }, 0)).toBe(null)
     expect(lastUsefulStart({ ...HOLD, scoring: { ...HOLD.scoring, threshold: 13 } }, 0)).toBe(null)
+  })
+
+  it('the end date is the last day of the challenge, on the page and on its card', () => {
+    const ctx = { ch: HOLD, $i18n: { locale: 'en' } }
+    expect([C.starts.call(ctx), C.ends.call(ctx)]).toEqual(['Jan 4, 2027', 'Jan 31, 2027'])
+    expect(ListPage.methods.ends.call(ctx, HOLD)).toBe('Jan 31, 2027')
   })
 
   it('our own test accounts are not in the standings, except for themselves', () => {

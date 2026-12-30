@@ -231,7 +231,7 @@
                   <button v-on:click="checkFunds" :disabled="checkingFunds" class="btn btn-brand btn-lg w-100" v-else-if="!promo_code_chkbx && !accountCreated">
                     {{ $t('Steem_sent') }}
                   </button>
-                  <button v-on:click="checkFunds" :disabled="checkingFunds || quoting" class="btn btn-brand btn-lg w-100" v-else-if="!accountCreated">
+                  <button v-on:click="checkFunds" :disabled="checkingFunds || quoting || checkingLink" class="btn btn-brand btn-lg w-100" v-else-if="!accountCreated">
                     {{ $t('create_account') }}
                   </button>
                   <a href="#" class="d-inline-block mt-2 small" v-if="quote && !paymentSent && !checkingFunds && !accountCreated" @click.prevent="editDetails">{{ $t('swk_edit_details') }}</a>
@@ -432,7 +432,7 @@ const LINK_CLOSED = {
   closed: 'swk_promo_closed',
   daily_limit: 'swk_promo_daily_limit',
   promo_daily_limit: 'swk_promo_daily_limit',
-  network_limit: 'swk_promo_ip_total',
+  network_limit: 'swk_promo_network', //a daily, a total or a wrong-code limit: the server doesn't say which
   promo_ip_limit: 'swk_promo_ip_limit',
   promo_ip_total: 'swk_promo_ip_total',
 }
@@ -745,7 +745,10 @@ export default {
       //the page must stop promising a free account the server has just refused
       if (this.linkOffer && this.promo_code_chkbx) {
         if (LINK_CLOSED[reason]) this.closeLink(reason);
-        else if (reason === 'promo_invalid') this.linkOffer = 'unknown';
+        //used up or ended since the page opened
+        else if (reason === 'promo_invalid' && this.linkOffer === 'open') this.closeLink('closed');
+        //the free way may stay shut for this visitor: show the promo box again, so they can pay instead
+        else if (['promo_invalid', 'captcha_required', 'captcha_failed'].includes(reason)) this.linkOffer = 'unknown';
       }
       this.error_proceeding = true;
       this.error_msg = this.$t(msg);
@@ -851,7 +854,8 @@ export default {
         return;
       }
       this.checkingFunds = false;
-      const free = this.promo_code_chkbx; //showSignupError may untick it (closeLink)
+      //by what was submitted too: the box can change meanwhile, and showSignupError may untick it (closeLink)
+      const free = this.promo_code_chkbx || !!this.quote.fields.promo_code;
       //switched off after a paid user may have paid: "don't send any payment" would be wrong there
       this.showSignupError(out.reason === 'signup_disabled' && !free ? 'payment_pending' : out.reason);
       //a final failure after paying needs support (refund): show how to reach them
