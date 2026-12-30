@@ -398,3 +398,9 @@ code {
   background-color: rgba(255, 255, 255, 0.1);
   color: #e06c75;
 }
+
+/* links on the coloured box: the site's red is unreadable there */
+.vue-notification a {
+  color: #fff;
+  text-decoration: underline;
+}

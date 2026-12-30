@@ -19,5 +19,6 @@ describe('pages/login postLoginRedirect (#181 join flow)', () => {
     expect(run('https://evil.example/phish')).toEqual(['/'])
     expect(run('//evil.example')).toEqual(['/'])
     expect(run('javascript:alert(1)')).toEqual(['/'])
+    for (const r of ['/\\evil.example', '/\t/evil.example', '/\n/evil.example', '/a\\b', ['/x'], '']) expect(run(r)).toEqual(['/'])
   })
 })

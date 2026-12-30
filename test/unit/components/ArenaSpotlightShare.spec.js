@@ -14,7 +14,8 @@ const make = (opts = {}) => mount(ArenaSpotlightShare, {
   mocks: {
     $t: (k, p) => k + (p ? JSON.stringify(p) : ''),
     $processTrxFunc: opts.trx || jest.fn().mockResolvedValue({ success: true }),
-    $config: { appVersion: '1.14.79' }
+    $config: { appVersion: '1.14.79' },
+    $store: { getters: { 'steemconnect/user': { account: { name: 'alice' } } } }
   }
 })
 
@@ -26,6 +27,10 @@ describe('components/ArenaSpotlightShare', () => {
       { author: q.account, permlink: 'announcement' },
       { author: q.account, permlink: { 'ecency.waves': 'waves-2026-12-10', 'peak.snaps': 'snap-container-2026-12-10', leothreads: 'leothread-2026-10-20' }[q.account] }
     ]))
+  })
+
+  it('gives the signer the logged-in user', () => {
+    expect(make().vm.user.account.name).toBe('alice')
   })
 
   it('opens with an empty text; Post stays disabled until the text passes the bot\'s quality check', async () => {

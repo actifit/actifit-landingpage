@@ -473,7 +473,7 @@ describe('wallet cancel move (cancelMoveToSE)', () => {
 })
 
 describe('wallet processTrxFunc always settles', () => {
-  const ls = (method) => ({ getItem: (k) => ({ std_login: '1', acti_login_method: method, access_token: 'jwt' })[k] || null })
+  const ls = (method) => ({ getItem: (k) => ({ std_login: '1', acti_login_method: method, access_token: 'jwt', hiveauth_has_token: 't', key: 'k' })[k] || null })
 
   it('Keychain: a cancelled request (success:false, result null) resolves as a failure', async () => {
     const window = { hive_keychain: { requestBroadcast: (u, ops, kind, cb) => cb({ success: false, result: null, message: 'cancelled' }) } }
@@ -489,14 +489,14 @@ describe('wallet processTrxFunc always settles', () => {
 
   it.each([[{ cmd: 'sign_err' }], [{ cmd: 'sign_nack' }], [{}]])('HiveAuth: %p resolves as a failure', async (response) => {
     const fn = walletMethod('processTrxFunc', { localStorage: ls('hiveauth'), window: {}, console: quietConsole })
-    const c = walletCtx({ $HAS: { broadcast: () => Promise.resolve(response) } })
+    const c = walletCtx({ $HAS: { connect: async () => true, broadcast: () => Promise.resolve(response) } })
     await expect(fn.call(c, 'custom_json', {})).resolves.toEqual({ success: false })
   })
 
   // hive-auth-wrapper 0.8.9 REJECTS on sign_nack / sign_err / expired
   it('HiveAuth: a rejected broadcast resolves as a failure and clears the "check your app" toast', async () => {
     const fn = walletMethod('processTrxFunc', { localStorage: ls('hiveauth'), window: {}, console: quietConsole })
-    const c = walletCtx({ $HAS: { broadcast: () => Promise.reject(new Error('expired')) } })
+    const c = walletCtx({ $HAS: { connect: async () => true, broadcast: () => Promise.reject(new Error('expired')) } })
     await expect(fn.call(c, 'custom_json', {})).resolves.toEqual({ success: false })
     expect(c.$notify).toHaveBeenCalledWith({ group: 'warn', clean: true })
   })
@@ -507,7 +507,7 @@ describe('wallet processTrxFunc always settles', () => {
       afitAmountError, hsc: { findOne: jest.fn().mockResolvedValue(null) }, requestAfitMoveToHe, sessionActionErrorText, ...env
     })
     global.fetch = jest.fn().mockResolvedValue(reply(200, { status: 'Success', trx: {} }))
-    const c = walletCtx({ $HAS: { broadcast: () => Promise.reject(new Error('expired')) } })
+    const c = walletCtx({ $HAS: { connect: async () => true, broadcast: () => Promise.reject(new Error('expired')) } })
     c.processTrxFunc = record
     await move.call(c)
     expect(c.setUserPDAfitStatus).toHaveBeenCalled()

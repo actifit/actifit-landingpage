@@ -495,6 +495,7 @@ export default {
       }
     },
     commentSuccess(err, finalize, bchain, newPost) {
+      if (err) this.loading = false;
       let mainRef = this;
       let successMsg = mainRef.$t('Save_Success_Chain').replace('_CHAIN_', bchain);
       if (newPost) {
@@ -769,7 +770,7 @@ export default {
           this.$refs.editor.content,
           meta,
           (err) => {
-            this.commentSuccess(err, true, 'STEEM');
+            this.commentSuccess(err, !err, 'HIVE', this.editPost.isNewPost);
           }
         )
       } else if (localStorage.getItem('acti_login_method') == 'keychain' && window.hive_keychain) {

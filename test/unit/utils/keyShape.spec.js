@@ -40,12 +40,16 @@ describe('a password made by our own pages', () => {
   it.each([['now', () => generatePassword(4)], ['before', older]])('made %s: found in memos and searches', (_n, make) => {
     const made = Array.from({ length: 2000 }, make).filter((p) => p.length >= 40)
     expect(made.length).toBeGreaterThan(1900)
-    expect(made.filter((p) => !looksLikeKey(p) || !looksLikeKey(`my password: ${p}.`))).toEqual([])
+    // a random password has the shape of a coin address about once in 10,000
+    expect(made.filter((p) => !looksLikeKey(p) || !looksLikeKey(`my password: ${p}.`)).length).toBeLessThan(10)
     expect(hasHiveKey(made[0])).toBe(false) // posts are not checked for these
   })
   it.each([
     ['a BSC address', '0x' + 'ab3'.repeat(13) + 'c'], ['a Bitcoin address', 'bc1qar0srrr7xfkvy5l643lydnw9re59gtzzwf5mdq'],
     ['a Cosmos-style address', 'cosmos1' + 'qpzry9x8gf2tvdw0s3jn54khce6mua7l'.repeat(2).slice(0, 38)], ['a transaction id', 'ab12'.repeat(10)],
+    ['an address with a newer prefix', 'stars1' + 'qpzry9x8gf2tvdw0s3jn54khce6mua7l'.repeat(2).slice(0, 38)],
+    ['a Bitcoin Cash address', 'bitcoincash:qpm2qsznhks23z7629mms6s0cwef74vcwvy22gdx6a'], ['an eCash address', 'qpm2qsznhks23z7629mms6s0cwef74vcwvrqekrq9w'],
+    ['a Filecoin address', 'f1' + 'abjxfbp274xpdqcpuaykwkfb43omjotacm2p3za'], ['an XDC address', 'xdc' + 'ab3'.repeat(13) + 'c'],
     ['a long word', 'a'.repeat(45)], ['a post address', 'my-morning-walk-of-10000-steps-around-the-lake-in-december'], ['numbers', '1'.repeat(45)]
   ])('%s is not one', (_n, text) => expect(looksLikeKey(text)).toBe(false))
 })

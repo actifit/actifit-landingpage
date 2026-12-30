@@ -49,6 +49,11 @@ describe('a notification', () => {
       expect(hrefs).toHaveLength(3)
       const el = await show((vm) => vm.$notify({ group: 'age-restricted', text }))
       expect([...el.querySelectorAll('a')].map((a) => a.getAttribute('href'))).toEqual(hrefs)
+      for (const a of el.querySelectorAll('a[target]')) expect(a.getAttribute('rel')).toContain('noopener')
+    }
+    const link = '<a href="https://actifit.io" target="_blank" rel="noopener" class="fixed-top" style="position:fixed">x</a>'
+    for (const a of (await show((vm) => vm.$notify({ group: 'age-restricted', text: link }))).querySelectorAll('a')) {
+      expect([...a.attributes].map((t) => `${t.name}=${t.value}`).sort()).toEqual(['href=https://actifit.io', 'rel=noopener', 'target=_blank'])
     }
     for (const html of BAD.filter((b) => !b.includes('evil.test'))) {
       const el = await show((vm) => vm.$notify({ group: 'age-restricted', title: '<a href="https://evil.test">t</a>', text: html }))
@@ -78,9 +83,9 @@ describe('the wallet after HiveSigner', () => {
   }
   it.each([...BAD, 'payment of 500 HIVE', 'Transfer ', ['transfer'], [BAD[0]]])('%j from a link is not shown', (op) => expect(run(op)).toEqual([]))
   it('every name our links return with is known', () => {
-    const plain = [...src.matchAll(/\/wallet\?op=([a-z ]+)&status/g)].map((m) => m[1])
-    const keys = [...src.matchAll(/\/wallet\?op=' \+ this\.\$t\('(\w+)'\)/g)].map((m) => m[1])
-    expect([new Set(plain).size, new Set(keys).size]).toEqual([6, 7])
+    const plain = [...src.matchAll(/signReturnUrl\('([a-z ]+)'\)/g)].map((m) => m[1])
+    const keys = [...src.matchAll(/engineSignLink\(.*'(\w+)'\);/g)].map((m) => m[1])
+    expect([new Set(plain).size, new Set(keys).size]).toEqual([5, 7])
     for (const op of plain) expect(run(op)).toEqual([`Your "${op}" completed_success`])
     for (const key of keys) expect(run(`<${key}>`, (k) => `<${k}>`)).toHaveLength(1)
   })

@@ -85,6 +85,11 @@ it('pageReferrer: our own pages without their query, other sites as given', () =
   expect(pageReferrer('https://s.io/auth?access_token=t', 'https://s.io')).toBe('https://s.io/auth')
   expect(pageReferrer('https://google.com/x?y=1', 'https://s.io')).toBe('https://google.com/x?y=1')
   expect(pageReferrer('', 'https://s.io')).toBe('')
+  expect(pageReferrer(`https://s.io/${WIF}/x`, 'https://s.io')).toBe('https://s.io')
+  expect(pageReferrer(`https://other.io/?q=${WIF}`, 'https://s.io')).toBe('https://other.io')
+  expect(pageReferrer(`https://other.io/?q=a%20${WIF}%0A`, 'https://s.io')).toBe('https://other.io')
+  expect(pageReferrer(`https://other.io/?q=${'k3'.repeat(24)}`, 'https://s.io')).toBe('https://other.io')
+  expect(pageReferrer('https://other.io/?q=%E0%A4%A', 'https://s.io')).toBe('https://other.io/?q=%E0%A4%A')
 })
 
 it('nothing else in the configuration loads Google\'s script', () => {

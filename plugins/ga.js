@@ -22,11 +22,15 @@ export function pageLocation (path, query, origin = window.location.origin) {
   return origin + path + (list ? '?' + list : '')
 }
 
-/** The page the visitor came from: one of ours without its query, another site's as the browser gives it. */
+/** The page the visitor came from: one of ours without its query, another site's as the browser gives it.
+ *  Only the site when the address holds a key. */
 export function pageReferrer (referrer, origin = window.location.origin) {
   try {
     const url = new URL(referrer)
-    return url.origin === origin ? url.origin + url.pathname : referrer
+    const page = url.origin === origin ? url.origin + url.pathname : referrer
+    let text = page
+    try { text = decodeURIComponent(page) } catch (e) { /* judged as it is */ }
+    return looksLikeKey(text) ? url.origin : page
   } catch (e) {
     return ''
   }

@@ -72,6 +72,7 @@
 </template>
 
 <script>
+  import { isLocalPath } from '~/utils/localPath'
   import NavbarBrand from '~/components/NavbarBrand'
   import Footer from '~/components/Footer'
 
@@ -196,10 +197,9 @@
 	  },
 	  postLoginRedirect () {
 		// Honor a same-origin RELATIVE ?redirect (e.g. "Log in to join" from /arena),
-		// otherwise go home. Reject absolute/protocol-relative URLs to avoid an
-		// open-redirect (must start with a single '/').
+		// otherwise go home.
 		const r = this.$route && this.$route.query && this.$route.query.redirect;
-		if (typeof r === 'string' && r.charAt(0) === '/' && r.charAt(1) !== '/') {
+		if (isLocalPath(r)) {
 			this.$router.push(r);
 		} else {
 			this.$router.push('/');

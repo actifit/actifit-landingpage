@@ -135,7 +135,7 @@ describe('wallet: RC delegation is signed in the browser', () => {
   it('every browser-signing session (Keychain, HiveAuth, typed key) broadcasts the same delegate_rc custom_json', () => {
     expect(body).toContain('this.processTrxFunc(op_name, cstm_params)')
     expect(body).toContain("JSON.stringify(['delegate_rc', {")
-    expect(body).toMatch(/delegatees: \[this\.\$refs\["delegate-recipient"\]\.value\.trim\(\)\]/)
+    expect(body).toContain('delegatees: [recipient]')
     expect(body).toMatch(/required_posting_auths: \[this\.user\.account\.name\]/)
     expect(body).toContain("const transId = 'rc';")
     // no Keychain/HiveAuth-only branch left that sends the rest elsewhere

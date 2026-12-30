@@ -599,7 +599,7 @@ export default {
           this.rewardUserComment();
         }
       }
-      this.resetOpenComment();
+      if (!err) this.resetOpenComment(); // refused: keep the text
     },
     async processTrxFunc(op_name, cstm_params, bchain_option) {
       if (!localStorage.getItem('std_login')) {
@@ -681,7 +681,7 @@ export default {
       this.replyBody = this.$refs.editor.content;
       if (!localStorage.getItem('std_login')) {
         this.$steemconnect.comment(this.post.author, this.post.permlink, this.user.account.name, comment_perm, '', this.replyBody, meta, (err) => {
-          this.commentSuccess(err, true, 'STEEM');
+          this.commentSuccess(err, !err, 'HIVE');
         });
       } else if (localStorage.getItem('acti_login_method') == 'keychain' && window.hive_keychain) {
         let comment_options = {
