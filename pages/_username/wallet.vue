@@ -311,8 +311,8 @@
                     <div v-if="entry.amount.includes('HIVE')">
                       <div class="col-4">{{ entry.amount }} </div>
                       <div class="col-4"> {{ entry.complete }}</div>
-                      <div class="col-4"><button class="btn btn-brand"
-                          v-on:click="cancelSavingsWithdrawal(entry.request_id)"><i class="fas fa-times-circle"
+                      <div class="col-4"><button class="btn btn-brand" :disabled="!!signing"
+                          v-on:click="signOnce(cancelSavingsWithdrawal, entry.request_id)"><i class="fas fa-times-circle"
                             :title="$t('cancel_savings_withdrawal')"></i></button></div>
                     </div>
                   </div>
@@ -408,7 +408,7 @@
                     <div class="text-brand text-center" v-if="error_proceeding">
                       {{ this.error_msg }}
                     </div>
-                    <button class="btn btn-brand" v-on:click="claimSavingsRewards()" v-if="!nonAuthUser">{{
+                    <button class="btn btn-brand" v-on:click="signOnce(claimSavingsRewards)" :disabled="!!signing" v-if="!nonAuthUser">{{
                       $t('claim_rewards') }}</button>
                   </div>
                 </div>
@@ -431,8 +431,8 @@
                     v-if="entry.amount.includes('HBD')" class="col-12 row">
                     <div class="col-4">{{ entry.amount }} </div>
                     <div class="col-4"> {{ entry.complete }}</div>
-                    <div class="col-4"><button class="btn btn-brand"
-                        v-on:click="cancelSavingsWithdrawal(entry.request_id)"><i class="fas fa-times-circle"
+                    <div class="col-4"><button class="btn btn-brand" :disabled="!!signing"
+                        v-on:click="signOnce(cancelSavingsWithdrawal, entry.request_id)"><i class="fas fa-times-circle"
                           :title="$t('cancel_savings_withdrawal')"></i></button></div>
                   </div>
                   <div class="row" v-if="!isKeychainLogin && !isHiveauthLogin && isStdLogin">
@@ -627,7 +627,7 @@
                 </h3>
                 <button type="button" class="wallet-action-close" v-on:click="closeAllWalletActions">{{ $t('Close') }}</button>
               </div>
-              <div v-if="tokenActions && curTokenAction">
+              <div v-if="tokenActions && curTokenAction" :key="curTokenAction + selTokenUp.symbol">
                 <div class="row" v-if="tokenActions && curTokenAction == TRANSFER_FUNDS">
                   <label for="token-target-account" class="w-25 p-2">{{ $t('Account') }} *</label>
                   <span class="p-1">@</span>
@@ -679,17 +679,17 @@
 
                 <div class="row" v-if="tokenActions">
                   <div class="w-25"></div>
-                  <button v-if="curTokenAction == POWERUP_FUNDS" v-on:click="proceedPowerUpToken"
+                  <button v-if="curTokenAction == POWERUP_FUNDS" v-on:click="signOnce(proceedPowerUpToken)" :disabled="!!signing"
                     class="btn btn-brand btn-lg w-50 border">{{ $t('Power_Up') }}</button>
-                  <button v-else-if="curTokenAction == POWERDOWN_FUNDS" v-on:click="proceedPowerDownToken"
+                  <button v-else-if="curTokenAction == POWERDOWN_FUNDS" v-on:click="signOnce(proceedPowerDownToken)" :disabled="!!signing"
                     class="btn btn-brand btn-lg w-50 border">{{ $t('Power_Down') }}</button>
-                  <button v-else-if="curTokenAction == TRANSFER_FUNDS" v-on:click="proceedTransferToken"
+                  <button v-else-if="curTokenAction == TRANSFER_FUNDS" v-on:click="signOnce(proceedTransferToken)" :disabled="!!signing"
                     class="btn btn-brand btn-lg w-50 border">{{ $t('Send') }}</button>
-                  <button v-else-if="curTokenAction == WITHDRAW_FUNDS" v-on:click="proceedWithdrawToken"
+                  <button v-else-if="curTokenAction == WITHDRAW_FUNDS" v-on:click="signOnce(proceedWithdrawToken)" :disabled="!!signing"
                     class="btn btn-brand btn-lg w-50 border">{{ $t('Withdraw') }}</button>
-                  <button v-else-if="curTokenAction == TRANSFER_BSC" v-on:click="proceedTransferBSC"
+                  <button v-else-if="curTokenAction == TRANSFER_BSC" v-on:click="signOnce(proceedTransferBSC)" :disabled="!!signing"
                     class="btn btn-brand btn-lg w-50 border">{{ $t('Transfer') }}</button>
-                  <button v-else-if="curTokenAction == DELEGATE_FUNDS" v-on:click="proceedDelegateToken"
+                  <button v-else-if="curTokenAction == DELEGATE_FUNDS" v-on:click="signOnce(proceedDelegateToken)" :disabled="!!signing"
                     class="btn btn-brand btn-lg w-50 border">{{ $t('Delegate') }}</button>
                 </div>
               </div>
@@ -721,7 +721,7 @@
                       </td>
                       <td>{{ date(new Date(delegation.updated)) }}</td>
                       <td>
-                        <span><a href="#" @click.prevent="proceedUnDelegateToken(delegation)"
+                        <span><a href="#" @click.prevent="signOnce(proceedUnDelegateToken, delegation)"
                             :title="$t('Cancel_Delegation')"><i class="fas fa-trash-alt"></i><i
                               class="fas fa-spin fa-spinner" v-if="cancellingDelegation"></i></a></span>
                       </td>
@@ -816,7 +816,7 @@
                 </div>
                 <div class="row">
                   <div class="w-25"></div>
-                  <button v-on:click="proceedTransfer" class="btn btn-brand btn-lg w-50 border">{{ $t('Send')
+                  <button v-on:click="signOnce(proceedTransfer)" :disabled="!!signing" class="btn btn-brand btn-lg w-50 border">{{ $t('Send')
                   }}</button>
                 </div>
                 <div v-if="transferProcess">
@@ -830,7 +830,8 @@
                 <div class="row">
                   <label for="powerup-recipient" class="w-25 p-2">{{ $t('To') }} *</label>
                   <input type="text" id="powerup-recipient" name="powerup-recipient" ref="powerup-recipient"
-                    class="form-control-lg w-50 p-2" :value="user.account.name">
+                    class="form-control-lg w-50 p-2" @input="powerup_to = $event.target.value"
+                    :value="powerup_to === null ? user.account.name : powerup_to">
                 </div>
                 <div class="row">
                   <label for="powerup-amount" class="w-25 p-2">{{ $t('Amount') }} *</label>
@@ -864,7 +865,7 @@
                 </div>
                 <div class="row">
                   <div class="w-25"></div>
-                  <button v-on:click="proceedPowerUp" class="btn btn-brand btn-lg w-50 border">{{ $t('Power_Up')
+                  <button v-on:click="signOnce(proceedPowerUp)" :disabled="!!signing" class="btn btn-brand btn-lg w-50 border">{{ $t('Power_Up')
                   }}</button>
                 </div>
                 <div v-if="powerUpProcess">
@@ -917,9 +918,9 @@
                 </div>
                 <div class="row" v-if="isPoweringDown">
                   <div class="text-center small p-2 w-25"></div>
-                  <button v-on:click="proceedPowerDown" class="btn btn-brand btn-lg w-25 border">{{ $t('Power_Down')
+                  <button v-on:click="signOnce(proceedPowerDown)" :disabled="!!signing" class="btn btn-brand btn-lg w-25 border">{{ $t('Power_Down')
                   }}</button>
-                  <button v-on:click="cancelPowerDown" class="btn btn-brand btn-lg w-25 border">{{
+                  <button v-on:click="signOnce(cancelPowerDown)" :disabled="!!signing" class="btn btn-brand btn-lg w-25 border">{{
                     $t('Cancel_Power_Down') }}</button>
                   <div v-if="powerDownProcess">
                     <i class="fas fa-spin fa-spinner"></i>
@@ -927,7 +928,7 @@
                 </div>
                 <div class="row" v-else>
                   <div class="text-center small p-2 w-25"></div>
-                  <button v-on:click="proceedPowerDown" class="btn btn-brand btn-lg w-50 border">{{ $t('Power_Down')
+                  <button v-on:click="signOnce(proceedPowerDown)" :disabled="!!signing" class="btn btn-brand btn-lg w-50 border">{{ $t('Power_Down')
                   }}</button>
                   <div v-if="powerDownProcess">
                     <i class="fas fa-spin fa-spinner"></i>
@@ -995,7 +996,7 @@
                 </div>
                 <div class="row">
                   <div class="w-25"></div>
-                  <button v-on:click="proceedTransferSavings" class="btn btn-brand btn-lg w-50 border">{{ $t('Send')
+                  <button v-on:click="signOnce(proceedTransferSavings)" :disabled="!!signing" class="btn btn-brand btn-lg w-50 border">{{ $t('Send')
                   }}</button>
                 </div>
                 <div v-if="transferProcess">
@@ -1057,7 +1058,7 @@
                 </div>
                 <div class="row">
                   <div class="w-25"></div>
-                  <button v-on:click="proceedRemoveSavings" class="btn btn-brand btn-lg w-50 border">{{ $t('Send')
+                  <button v-on:click="signOnce(proceedRemoveSavings)" :disabled="!!signing" class="btn btn-brand btn-lg w-50 border">{{ $t('Send')
                   }}</button>
                 </div>
                 <div v-if="transferProcess">
@@ -1106,7 +1107,7 @@
                   </div>
                   <div class="row">
                     <div class="w-25"></div>
-                    <button v-on:click="proceedDelegation" class="btn btn-brand btn-lg w-50 border">{{ $t('Delegate')
+                    <button v-on:click="signOnce(proceedDelegation)" :disabled="!!signing" class="btn btn-brand btn-lg w-50 border">{{ $t('Delegate')
                     }}</button>
                   </div>
                   <div v-if="delegateProcess">
@@ -1139,7 +1140,7 @@
                         <td>{{ date(delegation.min_delegation_time) }}</td>
                         <td v-if="!nonAuthUser"><span><a href="#" @click.prevent="editDelegation(delegation)"
                               :title="$t('Edit_Delegation')"><i class="fas fa-edit"></i></a></span>&nbsp;
-                          <span><a href="#" @click.prevent="cancelDelegation(delegation)"
+                          <span><a href="#" @click.prevent="signOnce(cancelDelegation, delegation)"
                               :title="$t('Cancel_Delegation')"><i class="fas fa-trash-alt"></i><i
                                 class="fas fa-spin fa-spinner" v-if="cancellingDelegation"></i></a></span>
                         </td>
@@ -1187,7 +1188,7 @@
                   <div v-if="!isStdLogin" class="text-brand text-center p-2">{{ $t('rc_delegation_login_needed') }}</div>
                   <div class="row" v-else>
                     <div class="w-25"></div>
-                    <button v-on:click="proceedRCDelegation" class="btn btn-brand btn-lg w-50 border">{{
+                    <button v-on:click="signOnce(proceedRCDelegation)" :disabled="!!signing" class="btn btn-brand btn-lg w-50 border">{{
                       $t('Delegate_rc') }}</button>
                   </div>
                   <div v-if="delegateProcess">
@@ -1217,7 +1218,7 @@
                         <!--<td>{{ date(delegation.min_delegation_time) }}</td>-->
                         <td v-if="!nonAuthUser"><span><a href="#" @click.prevent="editRCDelegation(delegation)"
                               :title="$t('Edit_Delegation')"><i class="fas fa-edit"></i></a></span>&nbsp;
-                          <span><a href="#" @click.prevent="cancelRCDelegation(delegation)"
+                          <span><a href="#" @click.prevent="signOnce(cancelRCDelegation, delegation)"
                               :title="$t('Cancel_Delegation')"><i class="fas fa-trash-alt"></i><i
                                 class="fas fa-spin fa-spinner" v-if="cancellingDelegation"></i></a></span>
                         </td>
@@ -1237,11 +1238,12 @@
                 }}</h5>
                 <div class="mb-4 font-weight-bold">
                   <span class="p-2">{{ this.claimSP }} | {{ this.claimSTEEM }} | {{ this.claimSBD }}</span>
-                  <div class="p-2"><button v-on:click="claimRewards" class="btn btn-brand btn-lg w-20">{{
+                  <div class="p-2"><button v-on:click="signOnce(claimRewards)" :disabled="!!signing" class="btn btn-brand btn-lg w-20">{{
                     $t('Claim_Steem_Rewards') }}</button></div>
                   <div v-if="claimRewardsProcess">
                     <i class="fas fa-spin fa-spinner"></i>
                   </div>
+                  <div class="text-brand text-center" v-if="error_proceeding">{{ error_msg }}</div>
                 </div>
               </div>
               <div
@@ -1251,11 +1253,12 @@
                 </h5>
                 <div class="mb-4 font-weight-bold">
                   <span class="p-2">{{ this.claimSP }} | {{ this.claimSTEEM }} | {{ this.claimSBD }}</span>
-                  <div class="p-2" v-if="!nonAuthUser"><button v-on:click="claimRewards"
+                  <div class="p-2" v-if="!nonAuthUser"><button v-on:click="signOnce(claimRewards)" :disabled="!!signing"
                       class="btn btn-brand btn-lg w-20">{{ $t('Claim_Hive_Rewards') }}</button></div>
                   <div v-if="claimRewardsProcess">
                     <i class="fas fa-spin fa-spinner"></i>
                   </div>
+                  <div class="text-brand text-center" v-if="error_proceeding">{{ error_msg }}</div>
                 </div>
               </div>
               <div
@@ -1265,17 +1268,18 @@
                 }}</h5>
                 <div class="mb-4 font-weight-bold">
                   <span class="p-2">{{ this.claimSP }} | {{ this.claimSTEEM }}</span>
-                  <div class="p-2" v-if="!nonAuthUser"><button v-on:click="claimRewards"
+                  <div class="p-2" v-if="!nonAuthUser"><button v-on:click="signOnce(claimRewards)" :disabled="!!signing"
                       class="btn btn-brand btn-lg w-20">{{ $t('Claim_Blurt_Rewards') }}</button></div>
                   <div v-if="claimRewardsProcess">
                     <i class="fas fa-spin fa-spinner"></i>
                   </div>
+                  <div class="text-brand text-center" v-if="error_proceeding">{{ error_msg }}</div>
                 </div>
               </div>
             </transition>
 
             <transition name="fade">
-              <div v-if="afitActivityMode == MOVE_AFITX_SE_HE || afitActivityMode == MOVE_AFITX_HE_SE">
+              <div v-if="afitActivityMode == MOVE_AFITX_SE_HE || afitActivityMode == MOVE_AFITX_HE_SE" :key="afitFormKey">
                 <!--<h3 class="pro-name">{{ $t('EXCHANGE_AFIT_FOR_STEEM') }}</h3>-->
                 <div class="text-center">
                   <div v-if="afitActivityMode == MOVE_AFITX_SE_HE" class="text-brand font-weight-bold">{{
@@ -1300,9 +1304,9 @@
                   </div>
                   <div class="row">
                     <div class="w-25"></div>
-                    <button v-if="afitActivityMode == MOVE_AFITX_SE_HE" v-on:click="proceedMoveAFITX(1)"
+                    <button v-if="afitActivityMode == MOVE_AFITX_SE_HE" v-on:click="signOnce(proceedMoveAFITX, 1)" :disabled="!!signing"
                       class="btn btn-brand btn-lg w-50 border">{{ $t('Proceed') }}</button>
-                    <button v-else v-on:click="proceedMoveAFITX(2)" class="btn btn-brand btn-lg w-50 border">{{
+                    <button v-else v-on:click="signOnce(proceedMoveAFITX, 2)" :disabled="!!signing" class="btn btn-brand btn-lg w-50 border">{{
                       $t('Proceed') }}</button>
                   </div>
                   <div class="row">
@@ -1318,7 +1322,7 @@
 
             <transition name="fade">
 
-              <div v-if="afitActivityMode == MOVE_AFIT_SE_HE || afitActivityMode == MOVE_AFIT_HE_SE">
+              <div v-if="afitActivityMode == MOVE_AFIT_SE_HE || afitActivityMode == MOVE_AFIT_HE_SE" :key="afitFormKey">
                 <div class="text-center p-2">
                   <div v-if="afitActivityMode == MOVE_AFIT_SE_HE" class="text-brand font-weight-bold">{{
                     $t('move_afit_se_he') }}</div>
@@ -1342,9 +1346,9 @@
                   </div>
                   <div class="row">
                     <div class="w-25"></div>
-                    <button v-if="afitActivityMode == MOVE_AFIT_SE_HE" v-on:click="proceedMoveAFIT(1)"
+                    <button v-if="afitActivityMode == MOVE_AFIT_SE_HE" v-on:click="signOnce(proceedMoveAFIT, 1)" :disabled="!!signing"
                       class="btn btn-brand btn-lg w-50 border">{{ $t('Proceed') }}</button>
-                    <button v-else v-on:click="proceedMoveAFIT(2)" class="btn btn-brand btn-lg w-50 border">{{
+                    <button v-else v-on:click="signOnce(proceedMoveAFIT, 2)" :disabled="!!signing" class="btn btn-brand btn-lg w-50 border">{{
                       $t('Proceed') }}</button>
                   </div>
                   <div class="row">
@@ -1421,7 +1425,7 @@
           <!--<button v-on:click="buyAFITwithSTEEM" :class="smallScreenBtnClasses" class="btn btn-brand btn-lg border w-25">{{ $t('BUY_AFIT_WITH_STEEM') }}</button>-->
 
           <transition name="fade">
-            <div v-if="afitActivityMode == MOVE_AFIT_SE" class="action-box">
+            <div v-if="afitActivityMode == MOVE_AFIT_SE" :key="afitFormKey" class="action-box">
               <h3 class="pro-name">{{ $t('MOVE_AFIT_HE_AFIT_POWER') }}</h3>
               <div class="text-center grid p-2">
                 <div v-if="cur_bchain == 'STEEM'" class="text-brand font-weight-bold">{{ $t('wallet.afit_se_to_power')
@@ -1443,7 +1447,7 @@
                 </div>
                 <div class="row">
                   <div class="w-25"></div>
-                  <button v-on:click="proceedMoveSEPower" class="btn btn-brand btn-lg w-50 border">{{ $t('Proceed')
+                  <button v-on:click="signOnce(proceedMoveSEPower)" :disabled="!!signing" class="btn btn-brand btn-lg w-50 border">{{ $t('Proceed')
                   }}</button>
                 </div>
                 <div class="row">
@@ -1455,7 +1459,7 @@
               </div>
             </div>
 
-            <div v-else-if="afitActivityMode == INIT_AFIT_TIP" class="action-box">
+            <div v-else-if="afitActivityMode == INIT_AFIT_TIP" :key="afitFormKey" class="action-box">
               <h3 class="pro-name">{{ $t('SEND_AFIT_TO_USER') }}</h3>
               <div class="text-center grid p-2">
                 <!-- note in place of the form if /tipAccount is switched off again (flag in utils/sessionActions.js) -->
@@ -1491,7 +1495,7 @@
               </div>
             </div>
 
-            <div v-else-if="afitActivityMode == INIT_AFIT_TO_SE" class="action-box">
+            <div v-else-if="afitActivityMode == INIT_AFIT_TO_SE" :key="afitFormKey" class="action-box">
               <h3 class="pro-name">{{ $t('INITIATE_AFIT_TO_HE') }}</h3>
               <div class="text-center grid p-2">
                 <div v-if="userPDAfit.user">
@@ -1538,7 +1542,7 @@
               </div>
             </div>
 
-            <div v-else-if="afitActivityMode == BUY_AFIT_STEEM">
+            <div v-else-if="afitActivityMode == BUY_AFIT_STEEM" :key="afitFormKey">
               <!-- /confirmBuyAction is disabled server side (security maintenance after 2026-10-21) -->
               <div v-if="!buyAfitAvailable" class="text-center text-brand p-3">{{ $t('buy_afit_unavailable') }}</div>
               <div v-else class="text-center grid p-2">
@@ -1967,6 +1971,8 @@ import Web3 from 'web3';
 import badActors from '~/utils/BadActorList';
 import { bscAddress } from '~/utils/bscAddress';
 import { looksLikeKey } from '~/utils/keyShape';
+import { chainAmount, tokenAmount } from '~/utils/tokenAmount'
+import escapeHtml from '~/utils/escapeHtml'
 import { isValidHiveAccountName } from '~/utils/hiveAccount';
 import { requestAfitExchange, exchangeErrorText } from '~/utils/afitExchange';
 import { AFIT_TIPS_AVAILABLE, AFIT_MOVE_TO_HE_AVAILABLE, BUY_AFIT_AVAILABLE, BSC_BRIDGE_AVAILABLE, requestCancelAfitMove, validateAfitTip, requestAfitTip, requestAfitMoveToHe, sessionActionErrorText, afitAmountError } from '~/utils/sessionActions';
@@ -2126,6 +2132,7 @@ export default {
       afitBuyAmount: this.defaultAfit,
       claimableSETokens: [],
       tokenOfInterestPrecision: [],
+      tokenPrecision: {}, // decimals of each held Hive-Engine token
       claimingTokens: false,
       tokensOfInterestBal: [],
       tokenMetrics: [],
@@ -2175,6 +2182,8 @@ export default {
       activeIncomingRCDelegations: [],
       cancellingDelegation: false,
       bsc_wallet_address: '',
+      powerup_to: null, // what is typed as the power up recipient; null shows the own account
+      signing: null, // the signing request that is still open
       bsc_wallet_typed: null, // what is being typed in the form; null shows the stored address
       error_wallet: '',
       extra_reward_arr: [
@@ -2410,6 +2419,10 @@ export default {
     isHiveauthLogin() {
       return localStorage.getItem('acti_login_method') == 'hiveauth'
     },
+    // a new form for every mode and account: typed amounts and keys stay with neither
+    afitFormKey() {
+      return this.afitActivityMode + (this.user && this.user.account ? this.user.account.name : '');
+    },
     isStdLogin() {
       return localStorage.getItem('std_login')
     },
@@ -2562,6 +2575,17 @@ export default {
     afitBalanceBSC: 'formattedTotAccountVal',
     afitxBalanceBSC: 'formattedTotAccountVal',
     transferType: 'resetTransAmount',
+    // text left in the BSC address form does not outlive the form or the account
+    afitActivityMode() { this.bsc_wallet_typed = null; this.signing = null; },
+    fundActivityMode() { this.powerup_to = null; this.signing = null; },
+    // an extension that never answered must not keep the buttons of the next form off
+    curTokenAction() { this.signing = null; },
+    selTokenUp() { this.signing = null; },
+    tokenActions() { this.signing = null; },
+    showHiveWithdrawalDetails() { if (this.signing && this.signing.panel) this.signing = null; },
+    showHBDWithdrawalDetails() { if (this.signing && this.signing.panel) this.signing = null; },
+    showHBDSavingsDetails() { if (this.signing && this.signing.panel) this.signing = null; },
+    'user.account.name'() { this.bsc_wallet_typed = null; this.powerup_to = null; this.signing = null; },
     'user.account': {
       immediate: true,
       handler: async function (newVal, oldVal) {
@@ -2827,11 +2851,11 @@ export default {
     renderUnstakingVals() {
       let unstakingToken = this.heTokenUnstakes.find(v => v.symbol == this.selTokenUp.symbol);
       if (unstakingToken) {
-        return this.$t('unstaking_details').replace('_QTTY_', unstakingToken.quantity)
-          .replaceAll('_TOKEN_', unstakingToken.symbol)
-          .replace('_TXLEFT_', unstakingToken.numberTransactionsLeft)
+        return this.$t('unstaking_details').replace('_QTTY_', escapeHtml(unstakingToken.quantity))
+          .replaceAll('_TOKEN_', escapeHtml(unstakingToken.symbol))
+          .replace('_TXLEFT_', escapeHtml(unstakingToken.numberTransactionsLeft))
           .replace('_NXTDATE_', this.date(new Date(unstakingToken.nextTransactionTimestamp)))
-          .replace('_TKNCOUNT_', unstakingToken.quantityLeft)
+          .replace('_TKNCOUNT_', escapeHtml(unstakingToken.quantityLeft))
 
       }
       return '';
@@ -3246,6 +3270,7 @@ export default {
       } else {
         //scroll down to rewards section
         this.fundActivityMode = this.SHOW_CLAIMABLE_REW;
+        this.error_proceeding = false;
         this.afitActivityMode = 0;
         this.curTokenAction = 0;
         this.scrollAction();
@@ -3362,6 +3387,7 @@ export default {
         return;
       }
 
+      const atSave = this.bsc_wallet_typed;
       const nonce = this.generatePassword(2);
       try {
         await ethereum.request({
@@ -3396,7 +3422,7 @@ export default {
             let outcome = await res2.json();
             console.log(outcome);
             if (outcome.status == 'success') {
-              this.bsc_wallet_typed = null;
+              if (this.bsc_wallet_typed === atSave) this.bsc_wallet_typed = null; // keep what was typed since
               this.bsc_wallet_address = walletBSC;
               this.getBalance();
               this.$notify({
@@ -3456,7 +3482,7 @@ export default {
               this.error_wallet = this.$gateMessage(outcome) || this.$t('error_saving_wallet');
             } else {
               console.log('success');
-              this.bsc_wallet_typed = null;
+              if (this.bsc_wallet_typed === atSave) this.bsc_wallet_typed = null; // keep what was typed since
               this.bsc_wallet_address = walletBSC;
               this.getBalance();
               this.$notify({
@@ -3570,7 +3596,7 @@ export default {
     cancelDelegation(delegation) {
       this.$refs['delegate-recipient'].value = delegation.delegatee;
       this.$refs['delegate-amount'].value = 0;
-      this.proceedDelegation(true);
+      return this.proceedDelegation(true);
     },
     editRCDelegation(delegation) {
       this.$refs['delegate-recipient'].value = delegation.to;
@@ -3579,7 +3605,7 @@ export default {
     cancelRCDelegation(delegation) {
       this.$refs['delegate-recipient'].value = delegation.to;
       this.$refs['delegate-amount'].value = 0;
-      this.proceedRCDelegation(true);
+      return this.proceedRCDelegation(true);
     },
     //grab account delegations
     async fetchDelegations(forceOpen) {
@@ -3883,7 +3909,7 @@ export default {
           let tokenVal = token.balance * parseFloat(tokenData.lastPrice)
           tokenVal += token.stake * parseFloat(tokenData.lastPrice)
           par.totalAccountValue += tokenVal
-          par.detailCalculation += '(' + token.balance + ' + ' + token.stake + ') ' + token.symbol + ' x ' + tokenData.lastPrice + ' ' + token.symbol + '/' + par.cur_bchain + ' = ' + par.numberFormat(tokenVal, 4) + ' ' + par.cur_bchain + '<br/>';
+          par.detailCalculation += escapeHtml('(' + token.balance + ' + ' + token.stake + ') ' + token.symbol + ' x ' + tokenData.lastPrice + ' ' + token.symbol) + '/' + par.cur_bchain + ' = ' + par.numberFormat(tokenVal, 4) + ' ' + par.cur_bchain + '<br/>';
           //console.log('value for '+token.symbol+ ' $ ' + tokenVal);
         });
 
@@ -3897,7 +3923,7 @@ export default {
             //console.log(prec);
             let tokenVal = parseFloat(par.numberFormat(token.amount, prec)) * parseFloat(tokenData.lastPrice);
             par.totalAccountValue += tokenVal
-            par.detailCalculation += par.numberFormat(token.amount, prec) + ' ' + token.symbol + ' x ' + tokenData.lastPrice + ' ' + token.symbol + '/' + par.cur_bchain + ' = ' + par.numberFormat(tokenVal, 4) + ' ' + par.cur_bchain + '<br/>';
+            par.detailCalculation += escapeHtml(par.numberFormat(token.amount, prec) + ' ' + token.symbol + ' x ' + tokenData.lastPrice + ' ' + token.symbol) + '/' + par.cur_bchain + ' = ' + par.numberFormat(tokenVal, 4) + ' ' + par.cur_bchain + '<br/>';
           }
           //console.log('claimable value for '+token.symbol+ ' $ ' + tokenVal);
         });
@@ -4811,6 +4837,7 @@ export default {
           tokenData.forEach(token => {
             try {
               const matchEntry = tokenExtraDetails.find(v => v.symbol == token.symbol);
+              if (matchEntry && matchEntry.precision != null) this.tokenPrecision[token.symbol] = matchEntry.precision;
               if (matchEntry && matchEntry.metadata) {
                 try {
                   const metadata = JSON.parse(matchEntry.metadata);
@@ -4876,15 +4903,17 @@ export default {
     },
     async claimRewards() {
       //function handles claiming STEEM rewards
+      this.error_proceeding = false;
+      this.error_msg = '';
+      if (this.refuseOtherChain()) return;
       if (!localStorage.getItem('std_login')) {
-        //sample link: https://steemconnect.com/sign/claim-reward-balance?account=sdsf&reward_steem=33&reward_sbd=2342&reward_vests=23432
         var link = this.$steemconnect.sign('claim-reward-balance', {
           account: this.user.account.name,
-          reward_steem: this.claimSTEEM,
-          reward_sbd: this.claimSBD,
+          reward_hive: this.claimSTEEM,
+          reward_hbd: this.claimSBD,
           reward_vests: this.claimVests,
           auto_return: true,
-        }, window.location.origin + '/wallet?op=claim rewards&status=success');
+        }, this.signReturnUrl('claim rewards'));
 
         window.open(link);
         // The claim is signed in the SC popup; we don't get a success callback here,
@@ -4935,6 +4964,8 @@ export default {
           // the chain (rides out node-propagation lag instead of one fixed 3s guess).
           this.zeroClaimableDisplay();
           this.pollClaimableUntilCleared();
+        } else {
+          this.signFailed();
         }
         /*steem.broadcast.claimRewardBalanceAsync(this.user.account.name,this.claimSTEEM, this.claimSBD, this.claimSP).then(
           res => ).catch(err=>console.log(err));*/
@@ -5085,8 +5116,13 @@ export default {
 
         if (res.success) {
           this.confirmCompletion('cancel-savings-withdraw', '', res)
+        } else {
+          this.signFailed();
         }
 
+      } else if (!localStorage.getItem('std_login')) {
+        // no HiveSigner link for this one
+        this.signFailed();
       } else {
         this.transferProcess = true;
         let chainLnk = this.setProperNode();
@@ -5097,8 +5133,50 @@ export default {
         let res = await chainLnk.broadcast.cancelTransferFromSavingsAsync(this.$refs["cancel-withdraw-act-key"].value, this.user.account.name, //from
           request_id
         ).then(
-          res => this.confirmCompletion('cancel-savings-withdraw', this.$refs["transfer-amount"].value, res)).catch(err => console.log(err));
+          res => this.confirmCompletion('cancel-savings-withdraw', '', res)).catch(this.signFailed);
       }
+    },
+    // Runs one signing action; until it is answered a second press asks for nothing.
+    async signOnce(action, ...args) {
+      if (this.signing) return;
+      const turn = { panel: action === this.cancelSavingsWithdrawal || action === this.claimSavingsRewards };
+      this.signing = turn;
+      try {
+        return await action(...args);
+      } finally {
+        if (this.signing === turn) this.signing = null;
+      }
+    },
+    typedTokenAmount(ref, symbol) {
+      return tokenAmount(this.$refs[ref].value, this.tokenPrecision[symbol]) || '';
+    },
+    signFailed(err) {
+      if (err) console.log(err);
+      this.error_proceeding = true;
+      this.error_msg = this.$t('error_performing_operation');
+      this.transferProcess = this.powerUpProcess = this.powerDownProcess = this.delegateProcess = this.claimRewardsProcess = false;
+    },
+    // Keychain, HiveAuth and HiveSigner sign on Hive only, whichever chain the wallet shows
+    refuseOtherChain() {
+      const typedKey = this.isStdLogin && !(this.isKeychainLogin || this.isHiveauthLogin);
+      if (this.cur_bchain === 'HIVE' || typedKey) return false;
+      this.error_proceeding = true;
+      this.error_msg = this.$t('switch_to_hive');
+      return true;
+    },
+    // where HiveSigner comes back to: the own wallet by name, which loads without waiting for a login
+    signReturnUrl(op) {
+      return window.location.origin + this.localePath('/@' + this.user.account.name + '/wallet') + '?op=' + encodeURIComponent(op) + '&status=success';
+    },
+    engineSignLink(contractName, contractAction, contractPayload, opKey) {
+      return this.$steemconnect.sign('custom_json', {
+        required_auths: JSON.stringify([this.user.account.name]),
+        required_posting_auths: '[]',
+        id: process.env.hiveEngineChainId,
+        json: JSON.stringify({ contractName, contractAction, contractPayload }),
+        authority: 'active',
+        auto_return: true,
+      }, this.signReturnUrl(this.$t(opKey)));
     },
     async proceedRemoveSavings() {
       // Keychain session with no Keychain: say so, rather than ask for a typed active key
@@ -5125,7 +5203,8 @@ export default {
         this.error_msg = this.$t('all_fields_required');
         return;
       }
-      if (isNaN(this.$refs["transfer-amount"].value.trim()) || this.$refs["transfer-amount"].value == 0) {
+      const amount = chainAmount(this.$refs["transfer-amount"].value);
+      if (!(amount > 0)) {
         this.error_proceeding = true;
         this.error_msg = this.$t('amount_positive_int');
         return;
@@ -5154,7 +5233,10 @@ export default {
         //launch the SC window
         window.open(link);
       } else*/
-      if ((localStorage.getItem('acti_login_method') == 'keychain' && window.hive_keychain) ||
+      if (!localStorage.getItem('std_login')) {
+        // no HiveSigner link for this one
+        this.signFailed();
+      } else if ((localStorage.getItem('acti_login_method') == 'keychain' && window.hive_keychain) ||
         (localStorage.getItem('acti_login_method') == 'hiveauth')) {
         console.log(this.transferType);
         console.log('>>pop')
@@ -5169,13 +5251,15 @@ export default {
           "from": this.user.account.name,
           "to": this.user.account.name,
           "request_id": Math.floor(Date.now() / 1000),//timestamp
-          "amount": parseFloat(this.$refs["transfer-amount"].value).toFixed(3) + ' ' + this.transferType,
+          "amount": amount + ' ' + this.transferType,
           "memo": this.$refs["transfer-memo"].value
         };
         let res = await this.processTrxFunc(opname, params, true);
 
         if (res.success) {
-          this.confirmCompletion('transfer', this.$refs["transfer-amount"].value, res)
+          this.confirmCompletion('transfer', amount, res)
+        } else {
+          this.signFailed();
         }
 
       } else {
@@ -5188,9 +5272,9 @@ export default {
         let res = await chainLnk.broadcast.transferFromSavingsAsync(this.$refs["p-ac-key-trans"].value, this.user.account.name, //from
           Math.floor(Date.now() / 1000),//timestamp
           this.user.account.name,
-          parseFloat(this.$refs["transfer-amount"].value).toFixed(3) + ' ' + this.transferType,
+          amount + ' ' + this.transferType,
           this.$refs["transfer-memo"].value).then(
-            res => this.confirmCompletion('transfer', this.$refs["transfer-amount"].value, res)).catch(err => console.log(err));
+            res => this.confirmCompletion('transfer', amount, res)).catch(this.signFailed);
       }
     },
     async proceedTransferSavings() {
@@ -5225,7 +5309,8 @@ export default {
         this.error_msg = this.$t('all_fields_required');
         return;
       }
-      if (isNaN(this.$refs["transfer-amount"].value.trim()) || this.$refs["transfer-amount"].value == 0) {
+      const amount = chainAmount(this.$refs["transfer-amount"].value);
+      if (!(amount > 0)) {
         this.error_proceeding = true;
         this.error_msg = this.$t('amount_positive_int');
         return;
@@ -5250,13 +5335,13 @@ export default {
       if (!localStorage.getItem('std_login')) {
 
         //https://steemconnect.com/sign/transfer?from=mcfarhat&to=mcfarhat&amount=20.000%20STEEM&memo=test
-        var link = this.$steemconnect.sign('transfer', {
+        var link = this.$steemconnect.sign('transfer-to-savings', {
           from: this.user.account.name,
           to: recipient,
-          amount: this.$refs["transfer-amount"].value + ' ' + this.transferType,
+          amount: amount + ' ' + this.transferType,
           memo: this.$refs["transfer-memo"].value,
           auto_return: true,
-        }, window.location.origin + '/wallet?op=transfer&status=success');
+        }, this.signReturnUrl('transfer'));
         //launch the SC window
         window.open(link);
       } else if ((localStorage.getItem('acti_login_method') == 'keychain' && window.hive_keychain) ||
@@ -5273,13 +5358,15 @@ export default {
         let params = {
           "from": this.user.account.name,
           "to": recipient,
-          "amount": parseFloat(this.$refs["transfer-amount"].value).toFixed(3) + ' ' + this.transferType,
+          "amount": amount + ' ' + this.transferType,
           "memo": this.$refs["transfer-memo"].value
         };
         let res = await this.processTrxFunc(opname, params, true);
 
         if (res.success) {
-          this.confirmCompletion('transfer', this.$refs["transfer-amount"].value, res)
+          this.confirmCompletion('transfer', amount, res)
+        } else {
+          this.signFailed();
         }
 
       } else {
@@ -5289,8 +5376,8 @@ export default {
         //console.log(this.transferType)
         //return;
         //transferToVesting(wif, from, to, amount)
-        let res = await chainLnk.broadcast.transferToSavingsAsync(this.$refs["p-ac-key-trans"].value, this.user.account.name, recipient, parseFloat(this.$refs["transfer-amount"].value).toFixed(3) + ' ' + this.transferType, this.$refs["transfer-memo"].value).then(
-          res => this.confirmCompletion('transfer', this.$refs["transfer-amount"].value, res)).catch(err => console.log(err));
+        let res = await chainLnk.broadcast.transferToSavingsAsync(this.$refs["p-ac-key-trans"].value, this.user.account.name, recipient, amount + ' ' + this.transferType, this.$refs["transfer-memo"].value).then(
+          res => this.confirmCompletion('transfer', amount, res)).catch(this.signFailed);
       }
     },
 
@@ -5367,7 +5454,8 @@ export default {
         this.error_msg = this.$t('all_fields_required');
         return;
       }
-      if (isNaN(this.$refs["transfer-amount"].value.trim()) || this.$refs["transfer-amount"].value == 0) {
+      const amount = chainAmount(this.$refs["transfer-amount"].value);
+      if (!(amount > 0)) {
         this.error_proceeding = true;
         this.error_msg = this.$t('amount_positive_int');
         return;
@@ -5387,19 +5475,20 @@ export default {
         var link = this.$steemconnect.sign('transfer', {
           from: this.user.account.name,
           to: recipient,
-          amount: this.$refs["transfer-amount"].value + ' ' + this.transferType,
+          amount: amount + ' ' + this.transferType,
           memo: memo,
           auto_return: true,
-        }, window.location.origin + '/wallet?op=transfer&status=success');
+        }, this.signReturnUrl('transfer'));
         //launch the SC window
         window.open(link);
       } else if ((localStorage.getItem('acti_login_method') == 'keychain' && window.hive_keychain)) {
         console.log(this.transferType);
         console.log('>>pop')
         return new Promise((resolve) => {
-          window.hive_keychain.requestTransfer(this.user.account.name, recipient, parseFloat(this.$refs["transfer-amount"].value).toFixed(3), memo, this.transferType, (response) => {
+          window.hive_keychain.requestTransfer(this.user.account.name, recipient, amount, memo, this.transferType, (response) => {
+            resolve();
             console.log(response);
-            this.confirmCompletion('transfer', this.$refs["transfer-amount"].value, response)
+            this.confirmCompletion('transfer', amount, response)
           }, true);
         });
       } else if (this.isHiveauthLogin) {
@@ -5407,13 +5496,15 @@ export default {
         let params = {
           "from": this.user.account.name,
           "to": recipient,
-          "amount": parseFloat(this.$refs["transfer-amount"].value).toFixed(3) + ' ' + this.transferType,
+          "amount": amount + ' ' + this.transferType,
           "memo": memo
         };
         let res = await this.processTrxFunc(opname, params, true);
 
         if (res.success) {
-          this.confirmCompletion('transfer', this.$refs["transfer-amount"].value, res)
+          this.confirmCompletion('transfer', amount, res)
+        } else {
+          this.signFailed();
         }
       } else {
         this.transferProcess = true;
@@ -5422,8 +5513,8 @@ export default {
         console.log(this.transferType)
         //return;
         //transferToVesting(wif, from, to, amount)
-        let res = await chainLnk.broadcast.transferAsync(this.$refs["p-ac-key-trans"].value, this.user.account.name, recipient, parseFloat(this.$refs["transfer-amount"].value).toFixed(3) + ' ' + this.transferType, memo).then(
-          res => this.confirmCompletion('transfer', this.$refs["transfer-amount"].value, res)).catch(err => console.log(err));
+        let res = await chainLnk.broadcast.transferAsync(this.$refs["p-ac-key-trans"].value, this.user.account.name, recipient, amount + ' ' + this.transferType, memo).then(
+          res => this.confirmCompletion('transfer', amount, res)).catch(this.signFailed);
       }
     },
     transferTypeChange(e) {
@@ -5454,6 +5545,7 @@ export default {
     async proceedPowerUp() {
       // Keychain session with no Keychain: say so, rather than ask for a typed active key
       if (this.$keychainMissing && this.$keychainMissing()) return;
+      if (this.refuseOtherChain()) return;
       //function handles the actual processing of the power up
       if (!this.isKeychainLogin && !this.isHiveauthLogin) {
         let confirmPopup = confirm(this.$t('confirm_power_up'));
@@ -5463,14 +5555,21 @@ export default {
       }
       this.error_proceeding = false;
       this.error_msg = '';
+      const recipient = this.$refs["powerup-recipient"].value.trim().toLowerCase();
       //ensure we have proper values
-      if (this.$refs["powerup-recipient"].value.trim() == '' ||
+      if (recipient == '' ||
         this.$refs["powerup-amount"].value.trim() == '') {
         this.error_proceeding = true;
         this.error_msg = this.$t('all_fields_required');
         return;
       }
-      if (isNaN(this.$refs["powerup-amount"].value.trim()) || this.$refs["powerup-amount"].value == 0) {
+      if (!isValidHiveAccountName(recipient)) {
+        this.error_proceeding = true;
+        this.error_msg = this.$t('invalid_account_name');
+        return;
+      }
+      const amount = chainAmount(this.$refs["powerup-amount"].value);
+      if (!(amount > 0)) {
         this.error_proceeding = true;
         this.error_msg = this.$t('amount_positive_int');
         return;
@@ -5484,48 +5583,60 @@ export default {
         }
       }
 
+      //make sure user is fine sending to this recipient
+      if (badActors.includes(recipient)) {
+        let confirmPopup = confirm(this.$t('confirm_bad_actor_transfer'));
+        if (!confirmPopup) {
+          return;
+        }
+      }
+
       if (!localStorage.getItem('std_login')) {
 
         //https://steemconnect.com/sign/transfer?from=mcfarhat&to=mcfarhat&amount=20.000%20STEEM&memo=test
         var link = this.$steemconnect.sign('transfer-to-vesting', {
           from: this.user.account.name,
-          to: this.$refs["powerup-recipient"].value,
-          amount: parseFloat(this.$refs["powerup-amount"].value).toFixed(3) + ' ' + 'STEEM',
+          to: recipient,
+          amount: amount + ' ' + 'HIVE',
           auto_return: true,
-        }, window.location.origin + '/wallet?op=power up&status=success');
+        }, this.signReturnUrl('power up'));
         //launch the SC window
         window.open(link);
       } else if (localStorage.getItem('acti_login_method') == 'keychain' && window.hive_keychain) {
         return new Promise((resolve) => {
-          window.hive_keychain.requestPowerUp(this.user.account.name, this.user.account.name, parseFloat(this.$refs["powerup-amount"].value).toFixed(3), (response) => {
+          window.hive_keychain.requestPowerUp(this.user.account.name, recipient, amount, (response) => {
+            resolve();
             console.log(response);
-            this.confirmCompletion('powerup', this.$refs["powerup-amount"].value, response)
+            this.confirmCompletion('powerup', amount, response)
           });
         });
       } else if (this.isHiveauthLogin) {
         let opname = 'transfer_to_vesting';
         let params = {
           "from": this.user.account.name,
-          "to": this.user.account.name,
-          "amount": parseFloat(this.$refs["powerup-amount"].value).toFixed(3) + ' ' + this.transferType
+          "to": recipient,
+          "amount": amount + ' ' + this.cur_bchain
         };
         let res = await this.processTrxFunc(opname, params, true);
 
         if (res.success) {
-          this.confirmCompletion('powerup', this.$refs["powerup-amount"].value, res)
+          this.confirmCompletion('powerup', amount, res)
+        } else {
+          this.signFailed();
         }
       } else {
         this.powerUpProcess = true;
         let chainLnk = this.setProperNode();
         //transferToVesting(wif, from, to, amount)
-        let res = await chainLnk.broadcast.transferToVestingAsync(this.$refs["p-ac-key-up"].value, this.user.account.name, this.user.account.name, parseFloat(this.$refs["powerup-amount"].value).toFixed(3) + ' ' + this.cur_bchain).then(
-          res => this.confirmCompletion('powerup', this.$refs["powerup-amount"].value, res)).catch(err => console.log(err));
+        let res = await chainLnk.broadcast.transferToVestingAsync(this.$refs["p-ac-key-up"].value, this.user.account.name, recipient, amount + ' ' + this.cur_bchain).then(
+          res => this.confirmCompletion('powerup', amount, res)).catch(this.signFailed);
       }
     },
 
     async proceedDelegation(cancellation) {
       // Keychain session with no Keychain: say so, rather than ask for a typed active key
       if (this.$keychainMissing && this.$keychainMissing()) return;
+      if (this.refuseOtherChain()) return;
       //function handles the actual processing of delegation
       let note = this.$t('confirm_delegation')
       if (cancellation == true) {
@@ -5538,18 +5649,26 @@ export default {
       }
       this.error_proceeding = false;
       this.error_msg = '';
+      const recipient = this.$refs["delegate-recipient"].value.trim().toLowerCase();
       //ensure we have proper values
-      if (this.$refs["delegate-recipient"].value.trim() == '' ||
+      if (recipient == '' ||
         this.$refs["delegate-amount"].value.trim() == '') {
         this.error_proceeding = true;
         this.error_msg = this.$t('all_fields_required');
         return;
       }
-      /*if (isNaN(this.$refs["delegate-amount"].value.trim()) || this.$refs["delegate-amount"].value == 0){
-      this.error_proceeding = true;
-      this.error_msg = this.$t('amount_positive_int');
-      return;
-      }*/
+      if (!isValidHiveAccountName(recipient)) {
+        this.error_proceeding = true;
+        this.error_msg = this.$t('invalid_account_name');
+        return;
+      }
+      const amount = chainAmount(this.$refs["delegate-amount"].value);
+      // 0 cancels: a smaller amount than the chain knows must not become one
+      if (amount === null || (amount == 0 && this.$refs["delegate-amount"].value > 0)) {
+        this.error_proceeding = true;
+        this.error_msg = this.$t('amount_positive_int');
+        return;
+      }
 
       if (!this.isKeychainLogin && !this.isHiveauthLogin && this.isStdLogin) {
         if (this.$refs["p-ac-key-delg"].value == '') {
@@ -5560,43 +5679,38 @@ export default {
       }
 
       if (!localStorage.getItem('std_login')) {
-
-        //https://steemconnect.com/sign/transfer?from=mcfarhat&to=mcfarhat&amount=20.000%20STEEM&memo=test
-        /*var link = this.$steemconnect.sign('transfer-to-vesting', {
-        from: this.user.account.name,
-        to: this.$refs["delegate-recipient"].value,
-        amount: parseFloat(this.$refs["delegate-amount"].value).toFixed(3) + ' ' + 'STEEM',
-        auto_return: true,
-        }, window.location.origin + '/wallet?op=delegate&status=success');
-        //launch the SC window
-        window.open(link);*/
+        // no HiveSigner link for this one
+        this.signFailed();
       } else if (localStorage.getItem('acti_login_method') == 'keychain' && window.hive_keychain) {
         return new Promise((resolve) => {
-          window.hive_keychain.requestDelegation(this.user.account.name, this.$refs["delegate-recipient"].value.trim(), parseFloat(this.$refs["delegate-amount"].value).toFixed(3), 'HP', (response) => {
+          window.hive_keychain.requestDelegation(this.user.account.name, recipient, amount, 'HP', (response) => {
+            resolve();
             console.log(response);
-            this.confirmCompletion('delegate', this.$refs["delegate-amount"].value, response)
+            this.confirmCompletion('delegate', amount, response)
           });
         });
       } else if (this.isHiveauthLogin) {
-        let vestsValue = await this.steemPowerToVests(this.$refs["delegate-amount"].value);
+        let vestsValue = await this.steemPowerToVests(amount);
         let opname = 'delegate_vesting_shares';
         let params = {
           "delegator": this.user.account.name,
-          "delegatee": this.$refs["delegate-recipient"].value.trim(),
+          "delegatee": recipient,
           "vesting_shares": vestsValue + ' ' + 'VESTS'
         };
         let res = await this.processTrxFunc(opname, params, true);
 
         if (res.success) {
-          this.confirmCompletion('delegate', this.$refs["delegate-amount"].value, res)
+          this.confirmCompletion('delegate', amount, res)
+        } else {
+          this.signFailed();
         }
       } else {
         this.delegateProcess = true;
         let chainLnk = this.setProperNode();
         //transferToVesting(wif, from, to, amount)
-        let vestsValue = await this.steemPowerToVests(this.$refs["delegate-amount"].value);
-        let res = await chainLnk.broadcast.delegateVestingSharesAsync(this.$refs["p-ac-key-delg"].value, this.user.account.name, this.$refs["delegate-recipient"].value.trim(), vestsValue + ' ' + 'VESTS').then(
-          res => this.confirmCompletion('delegate', this.$refs["delegate-amount"].value, res)).catch((err) => {
+        let vestsValue = await this.steemPowerToVests(amount);
+        let res = await chainLnk.broadcast.delegateVestingSharesAsync(this.$refs["p-ac-key-delg"].value, this.user.account.name, recipient, vestsValue + ' ' + 'VESTS').then(
+          res => this.confirmCompletion('delegate', amount, res)).catch((err) => {
             console.log(err);
             this.error_proceeding = true;
             this.error_msg = 'Error Processing. Make sure you are using your private active key';
@@ -5622,15 +5736,21 @@ export default {
       }
       this.error_proceeding = false;
       this.error_msg = '';
+      const recipient = this.$refs["delegate-recipient"].value.trim().toLowerCase();
       //ensure we have proper values
-      if (this.$refs["delegate-recipient"].value.trim() == '' ||
+      if (recipient == '' ||
         this.$refs["delegate-amount"].value.trim() == '') {
         this.error_proceeding = true;
         this.error_msg = this.$t('all_fields_required');
         return;
       }
 
-      if (isNaN(this.$refs["delegate-amount"].value.trim())) {
+      if (!isValidHiveAccountName(recipient)) {
+        this.error_proceeding = true;
+        this.error_msg = this.$t('invalid_account_name');
+        return;
+      }
+      if (!/^\d+$/.test(this.$refs["delegate-amount"].value.trim())) {
         this.error_proceeding = true;
         this.error_msg = this.$t('amount_positive_int');
         return;
@@ -5642,8 +5762,8 @@ export default {
       const op_name = 'custom_json';
       const json_data = JSON.stringify(['delegate_rc', {
         from: this.user.account.name,
-        delegatees: [this.$refs["delegate-recipient"].value.trim()],
-        max_rc: this.$refs["delegate-amount"].value.trim()
+        delegatees: [recipient],
+        max_rc: Number(this.$refs["delegate-amount"].value)
       }]);
       const transId = 'rc';
       const cstm_params = {
@@ -5686,6 +5806,7 @@ export default {
     async proceedPowerDown() {
       // Keychain session with no Keychain: say so, rather than ask for a typed active key
       if (this.$keychainMissing && this.$keychainMissing()) return;
+      if (this.refuseOtherChain()) return;
       //function handles the actual processing of the power down
       if (!this.isKeychainLogin && !this.isHiveauthLogin) {
         let confirmPopup = confirm(this.$t('confirm_power_down'));
@@ -5708,12 +5829,14 @@ export default {
           return;
         }
       }
-      if (isNaN(this.$refs["powerdown-amount"].value.trim())) {
+      const amount = chainAmount(this.$refs["powerdown-amount"].value);
+      // 0 cancels: a smaller amount than the chain knows must not become one
+      if (amount === null || (amount == 0 && this.$refs["powerdown-amount"].value > 0)) {
         this.error_proceeding = true;
         this.error_msg = this.$t('amount_positive_int');
         return;
       }
-      let vestsValue = await this.steemPowerToVests(this.$refs["powerdown-amount"].value);
+      let vestsValue = await this.steemPowerToVests(amount);
       //https://steemconnect.com/sign/transfer?from=mcfarhat&to=mcfarhat&amount=20.000%20STEEM&memo=test
 
       if (!localStorage.getItem('std_login')) {
@@ -5721,14 +5844,15 @@ export default {
           account: this.user.account.name,
           vesting_shares: vestsValue + ' ' + 'VESTS',
           auto_return: true,
-        }, window.location.origin + '/wallet?op=power down&status=success');
+        }, this.signReturnUrl('power down'));
         //launch the SC window
         window.open(link);
       } else if (localStorage.getItem('acti_login_method') == 'keychain' && window.hive_keychain) {
         return new Promise((resolve) => {
-          window.hive_keychain.requestPowerDown(this.user.account.name, parseFloat(this.$refs["powerdown-amount"].value).toFixed(3), (response) => {
+          window.hive_keychain.requestPowerDown(this.user.account.name, amount, (response) => {
+            resolve();
             console.log(response);
-            this.confirmCompletion('powerdown', this.$refs["powerdown-amount"].value, response)
+            this.confirmCompletion('powerdown', amount, response)
           });
         });
       } else if (this.isHiveauthLogin) {
@@ -5740,13 +5864,15 @@ export default {
         let res = await this.processTrxFunc(opname, params, true);
 
         if (res.success) {
-          this.confirmCompletion('powerdown', this.$refs["powerdown-amount"].value, res)
+          this.confirmCompletion('powerdown', amount, res)
+        } else {
+          this.signFailed();
         }
       } else {
         this.powerDownProcess = true;
         let chainLnk = this.setProperNode();
         let res = await chainLnk.broadcast.withdrawVestingAsync(this.$refs["p-ac-key"].value, this.user.account.name, vestsValue + ' VESTS').then(
-          res => this.confirmCompletion('powerdown', this.$refs["powerdown-amount"].value, res)).catch(err => console.log(err));
+          res => this.confirmCompletion('powerdown', amount, res)).catch(this.signFailed);
       }
     },
     async confirmCompletion(type, amount, res, extraAFITTrx) {
@@ -5835,7 +5961,7 @@ export default {
       } else if (type == 'delegate') {
         this.delegateProcess = false;
         this.fetchDelegations(true);
-      } else if (type == 'transfer') {
+      } else if (type == 'transfer' || type == 'cancel-savings-withdraw') {
         this.transferProcess = false;
       } else if (type == 'transfer-bsc') {
         //res is HBD
@@ -5887,6 +6013,7 @@ export default {
     async cancelPowerDown() {
       // Keychain session with no Keychain: say so, rather than ask for a typed active key
       if (this.$keychainMissing && this.$keychainMissing()) return;
+      if (this.refuseOtherChain()) return;
       //function handles cancelling the power down
 
       let confirmPopup = confirm(this.$t('confirm_cancel_power_down'));
@@ -5906,12 +6033,13 @@ export default {
           account: this.user.account.name,
           vesting_shares: '0.000000 VESTS',
           auto_return: true,
-        }, window.location.origin + '/wallet?op=cancel power down&status=success');
+        }, this.signReturnUrl('cancel power down'));
         //launch the SC window
         window.open(link);
       } else if (localStorage.getItem('acti_login_method') == 'keychain' && window.hive_keychain) {
         return new Promise((resolve) => {
           window.hive_keychain.requestPowerDown(this.user.account.name, '0.000', (response) => {
+            resolve();
             console.log(response);
             this.confirmCompletion('powerdown', 0, response)
           });
@@ -5926,13 +6054,15 @@ export default {
 
         if (res.success) {
           this.confirmCompletion('powerdown', 0, res)
+        } else {
+          this.signFailed();
         }
       } else {
         this.powerDownProcess = true;
         //steem.api.setOptions({ url: "https://api.steemit.com" });
         let chainLnk = this.setProperNode();
         let res = await chainLnk.broadcast.withdrawVestingAsync(this.$refs["p-ac-key"].value, this.user.account.name, '0.000000 VESTS').then(
-          res => this.confirmCompletion('powerdown', 0, res)).catch(err => console.log(err));
+          res => this.confirmCompletion('powerdown', 0, res)).catch(this.signFailed);
       }
     },
     setProperNode(selectChain) {
@@ -6147,13 +6277,15 @@ export default {
             });
         });
       } else if (localStorage.getItem('acti_login_method') == 'hiveauth') {
+        const auth = {
+          username: this.user.account.name,
+          token: localStorage.getItem('hiveauth_has_token'),//should be changed in V1 (current V0.8)
+          expire: localStorage.getItem('expires'),
+          key: localStorage.getItem('key')
+        }
+        // without these the library's broadcast never answers
+        if (!auth.token || !auth.key || !(await this.$HAS.connect())) return { success: false };
         return new Promise((resolve) => {
-          const auth = {
-            username: this.user.account.name,
-            token: localStorage.getItem('hiveauth_has_token'),//should be changed in V1 (current V0.8)
-            expire: localStorage.getItem('expires'),
-            key: localStorage.getItem('key')
-          }
           let operation = [
             [op_name, cstm_params]
           ];
@@ -6498,9 +6630,9 @@ export default {
       this.afit_se_move_error_proceeding = false;
       this.afit_se_move_err_msg = '';
 
-      let amount_to_power = this.$refs["afit-se-move-power"].value.trim();
+      let amount_to_power = this.typedTokenAmount('afit-se-move-power', 'AFIT');
       //ensure we have proper values
-      if (isNaN(amount_to_power) || parseFloat(amount_to_power) < 0.01) {
+      if (!(parseFloat(amount_to_power) >= 0.01)) {
         this.afit_se_move_error_proceeding = true;
         this.afit_se_move_err_msg = this.$t('min_amount_AFIT_power');
         //this.movingFunds = false;
@@ -6525,14 +6657,7 @@ export default {
       //store the transaction to Steem BC according to S-E protocol for transfer
 
       if (!localStorage.getItem('std_login')) {
-        let link = this.$steemconnect.sign('custom_json', {
-          required_auths: "[\"" + this.user.account.name + "\"]",
-          required_posting_auths: "[]",
-          id: 'ssc-mainnet1',
-          json: "{\"contractName\":\"tokens\",\"contractAction\":\"transfer\",\"contractPayload\":{\"symbol\":\"AFIT\",\"to\":\"actifit.s-e\",\"quantity\":\"" + amount_to_power + "\",\"memo\":\"\"}}",
-          authority: 'active',
-          auto_return: true,
-        }, window.location.origin + '/wallet?op=' + this.$t('Move_AFIT_to_Wallet') + '&status=success&confirm_trans=1');
+        let link = this.engineSignLink('tokens', 'transfer', { symbol: 'AFIT', to: 'actifit.h-e', quantity: amount_to_power, memo: '' }, 'Move_AFIT_to_Wallet');
 
         //redirect to proper action
         window.location = link;
@@ -6559,6 +6684,7 @@ export default {
 
 
           window.hive_keychain.requestCustomJson(this.user.account.name, transId, 'Active', JSON.stringify(json_data), this.$t('MOVE_AFIT_HE_AFIT_POWER'), (response) => {
+            resolve();
             console.log(response);
             //notify of success
             if (response.success) {
@@ -6616,7 +6742,7 @@ export default {
         let cstm_params = {
           required_auths: [this.user.account.name],
           required_posting_auths: [],
-          id: 'actifit',
+          id: transId,
           json: JSON.stringify(json_data)
         };
         let operation = [
@@ -6760,7 +6886,7 @@ export default {
       this.afit_se_move_err_msg = '';
 
 
-      let amount_to_move = this.$refs["afit-se-he"].value.trim();
+      let amount_to_move = this.typedTokenAmount('afit-se-he', 'AFIT');
 
 
       let confirmPopup = confirm(this.$t('confirm_transfer_afit_exchange').replace('_CUR_', amount_to_move + ' AFIT').replace('_EXCH1_', (direction == 1 ? 'SE' : 'HE')).replace('_EXCH2_', (direction == 1 ? 'HE' : 'SE')));
@@ -6770,7 +6896,7 @@ export default {
 
 
       //ensure we have proper values
-      if (isNaN(amount_to_move) || parseFloat(amount_to_move) < 0.01) {
+      if (!(parseFloat(amount_to_move) >= 0.01)) {
         this.afit_se_move_error_proceeding = true;
         this.afit_se_move_err_msg = this.$t('min_amount_AFIT');
         //this.movingFunds = false;
@@ -6828,6 +6954,7 @@ export default {
           let transId = process.env.hiveEngineChainId;
 
           window.hive_keychain.requestCustomJson(this.user.account.name, transId, 'Active', JSON.stringify(json_data), this.$t('MOVE_AFIT_SE_HE'), (response) => {
+            resolve();
             console.log(response);
             //notify of success
             if (response.success && response.result.id){
@@ -6975,7 +7102,7 @@ export default {
       this.afit_se_move_error_proceeding = false;
       this.afit_se_move_err_msg = '';
 
-      let amount_to_move = this.$refs["afitx-se-he"].value.trim();
+      let amount_to_move = this.typedTokenAmount('afitx-se-he', 'AFITX');
 
       let confirmPopup = confirm(this.$t('confirm_transfer_afit_exchange').replace('_CUR_', amount_to_move + ' AFITX').replace('_EXCH1_', (direction == 1 ? 'SE' : 'HE')).replace('_EXCH2_', (direction == 1 ? 'HE' : 'SE')));
       if (!confirmPopup) {
@@ -6983,7 +7110,7 @@ export default {
       }
 
       //ensure we have proper values
-      if (isNaN(amount_to_move) || parseFloat(amount_to_move) < 0.01) {
+      if (!(parseFloat(amount_to_move) >= 0.01)) {
         this.afit_se_move_error_proceeding = true;
         this.afit_se_move_err_msg = this.$t('min_amount_AFITX');
         //this.movingFunds = false;
@@ -7116,9 +7243,9 @@ export default {
 
       let tokenMaxVal = this.selTokenUp.balance;
 
-      let amount_to_power = this.$refs["token-powerup-amount"].value.trim();
+      let amount_to_power = this.typedTokenAmount('token-powerup-amount', this.selTokenUp.symbol);
       //ensure we have proper values
-      if (isNaN(amount_to_power) || parseFloat(amount_to_power) < 0.01) {
+      if (!(parseFloat(amount_to_power) >= 0.01)) {
         this.afit_se_power_error_proceeding = true;
         this.afit_se_power_err_msg = this.$t('min_amount_token_power');
         //this.movingFunds = false;
@@ -7134,14 +7261,7 @@ export default {
 
       if (!localStorage.getItem('std_login')) {
         //store the transaction to Steem BC according to S-E protocol for power up
-        let link = this.$steemconnect.sign('custom_json', {
-          required_auths: "[\"" + this.user.account.name + "\"]",
-          required_posting_auths: "[]",
-          id: 'ssc-mainnet1',
-          json: "{\"contractName\":\"tokens\",\"contractAction\":\"stake\",\"contractPayload\":{\"symbol\":\"" + this.selTokenUp.symbol + "\",\"to\":\"" + this.user.account.name + "\",\"quantity\":\"" + amount_to_power + "\",\"memo\":\"\"}}",
-          authority: 'active',
-          auto_return: true,
-        }, window.location.origin + '/wallet?op=' + this.$t('Power_up_token') + '&status=success');
+        let link = this.engineSignLink('tokens', 'stake', { symbol: this.selTokenUp.symbol, to: this.user.account.name, quantity: amount_to_power, memo: '' }, 'Power_up_token');
 
         //redirect to proper action
         window.location = link;
@@ -7167,6 +7287,7 @@ export default {
           }
 
           window.hive_keychain.requestCustomJson(this.user.account.name, transId, 'Active', JSON.stringify(json_data), this.$t('Power_Up'), (response) => {
+            resolve();
             console.log(response);
             //notify of success
             if (response.success) {
@@ -7209,7 +7330,7 @@ export default {
         let cstm_params = {
           required_auths: [this.user.account.name],
           required_posting_auths: [],
-          id: 'actifit',
+          id: transId,
           json: JSON.stringify(json_data)
         };
         let operation = [
@@ -7305,10 +7426,10 @@ export default {
 
 
       let tokenMaxVal = this.selTokenUp.stake;
-      let recipient = this.$refs["token-delegate-recipient"].value.trim();
-      let amount_to_powerdown = this.$refs["token-powerup-amount"].value.trim();
+      let recipient = this.$refs["token-delegate-recipient"].value.trim().toLowerCase();
+      let amount_to_powerdown = this.typedTokenAmount('token-powerup-amount', this.selTokenUp.symbol);
       //ensure we have proper values
-      if (isNaN(amount_to_powerdown) || parseFloat(amount_to_powerdown) < 0.01) {
+      if (!(parseFloat(amount_to_powerdown) >= 0.01)) {
         this.afit_se_power_error_proceeding = true;
         this.afit_se_power_err_msg = this.$t('min_amount_token_power');
         return;
@@ -7316,6 +7437,11 @@ export default {
       if (recipient == '') {
         this.afit_se_power_error_proceeding = true;
         this.afit_se_power_err_msg = this.$t('all_fields_required');
+        return;
+      }
+      if (!isValidHiveAccountName(recipient)) {
+        this.afit_se_power_error_proceeding = true;
+        this.afit_se_power_err_msg = this.$t('invalid_account_name');
         return;
       }
       //ensure user is delegating amount he has staked
@@ -7328,14 +7454,7 @@ export default {
 
       if (!localStorage.getItem('std_login')) {
         //store the transaction to Steem BC according to S-E protocol for power down
-        let link = this.$steemconnect.sign('custom_json', {
-          required_auths: "[\"" + this.user.account.name + "\"]",
-          required_posting_auths: "[]",
-          id: 'ssc-mainnet1',
-          json: "{\"contractName\":\"tokens\",\"contractAction\":\"delegate\",\"contractPayload\":{\"to\":\"" + recipient + "\",\"symbol\":\"" + this.selTokenUp.symbol + "\",\"quantity\":\"" + amount_to_powerdown + "\",\"memo\":\"\"}}",
-          authority: 'active',
-          auto_return: true,
-        }, window.location.origin + '/wallet?op=' + this.$t('delegate_token') + '&status=success');
+        let link = this.engineSignLink('tokens', 'delegate', { to: recipient, symbol: this.selTokenUp.symbol, quantity: amount_to_powerdown, memo: '' }, 'delegate_token');
 
         //redirect to proper action
         window.location = link;
@@ -7361,6 +7480,7 @@ export default {
           }
 
           window.hive_keychain.requestCustomJson(this.user.account.name, transId, 'Active', JSON.stringify(json_data), this.$t('Power_Down'), (response) => {
+            resolve();
             console.log(response);
             //notify of success
             if (response.success) {
@@ -7404,7 +7524,7 @@ export default {
         let cstm_params = {
           required_auths: [this.user.account.name],
           required_posting_auths: [],
-          id: 'actifit',
+          id: transId,
           json: JSON.stringify(json_data)
         };
         let operation = [
@@ -7441,7 +7561,7 @@ export default {
 
         let json_data = {
           contractName: 'tokens',
-          contractAction: 'unstake',
+          contractAction: 'delegate',
           contractPayload: {
             to: recipient,
             symbol: this.selTokenUp.symbol,
@@ -7493,6 +7613,7 @@ export default {
       // Keychain session with no Keychain: say so, rather than ask for a typed active key
       if (this.$keychainMissing && this.$keychainMissing()) return;
 
+      if (!confirm(this.$t('confirm_delegation_cancel'))) return;
       this.afit_se_power_error_proceeding = false;
       this.afit_se_power_err_msg = '';
 
@@ -7500,10 +7621,10 @@ export default {
 
       //let tokenMaxVal = this.selTokenUp.stake;
       let recipient = delegation.to;
-      let amount_to_powerdown = delegation.quantity;
+      let amount_to_powerdown = '' + delegation.quantity;
       let tokenSymbol = delegation.symbol;
       //ensure we have proper values
-      if (isNaN(amount_to_powerdown) || parseFloat(amount_to_powerdown) < 0.01) {
+      if (!(parseFloat(amount_to_powerdown) >= 0.01)) {
         this.afit_se_power_error_proceeding = true;
         this.afit_se_power_err_msg = this.$t('min_amount_token_power');
         return;
@@ -7523,14 +7644,7 @@ export default {
 
       if (!localStorage.getItem('std_login')) {
         //store the transaction to Steem BC according to S-E protocol for power down
-        let link = this.$steemconnect.sign('custom_json', {
-          required_auths: "[\"" + this.user.account.name + "\"]",
-          required_posting_auths: "[]",
-          id: 'ssc-mainnet1',
-          json: "{\"contractName\":\"tokens\",\"contractAction\":\"undelegate\",\"contractPayload\":{\"from\":\"" + recipient + "\",\"symbol\":\"" + tokenSymbol + "\",\"quantity\":\"" + amount_to_powerdown + "\",\"memo\":\"\"}}",
-          authority: 'active',
-          auto_return: true,
-        }, window.location.origin + '/wallet?op=' + this.$t('undelegate_token') + '&status=success');
+        let link = this.engineSignLink('tokens', 'undelegate', { from: recipient, symbol: tokenSymbol, quantity: amount_to_powerdown, memo: '' }, 'undelegate_token');
 
         //redirect to proper action
         window.location = link;
@@ -7556,6 +7670,7 @@ export default {
           }
 
           window.hive_keychain.requestCustomJson(this.user.account.name, transId, 'Active', JSON.stringify(json_data), this.$t('Power_Down'), (response) => {
+            resolve();
             console.log(response);
             //notify of success
             if (response.success) {
@@ -7599,7 +7714,7 @@ export default {
         let cstm_params = {
           required_auths: [this.user.account.name],
           required_posting_auths: [],
-          id: 'actifit',
+          id: transId,
           json: JSON.stringify(json_data)
         };
         let operation = [
@@ -7636,7 +7751,7 @@ export default {
 
         let json_data = {
           contractName: 'tokens',
-          contractAction: 'unstake',
+          contractAction: 'undelegate',
           contractPayload: {
             from: recipient,
             symbol: tokenSymbol,
@@ -7696,9 +7811,9 @@ export default {
 
 
       let tokenMaxVal = this.selTokenUp.stake;
-      let amount_to_powerdown = this.$refs["token-powerup-amount"].value.trim();
+      let amount_to_powerdown = this.typedTokenAmount('token-powerup-amount', this.selTokenUp.symbol);
       //ensure we have proper values
-      if (isNaN(amount_to_powerdown) || parseFloat(amount_to_powerdown) < 0.01) {
+      if (!(parseFloat(amount_to_powerdown) >= 0.01)) {
         this.afit_se_power_error_proceeding = true;
         this.afit_se_power_err_msg = this.$t('min_amount_token_power');
         return;
@@ -7713,14 +7828,7 @@ export default {
 
       if (!localStorage.getItem('std_login')) {
         //store the transaction to Steem BC according to S-E protocol for power down
-        let link = this.$steemconnect.sign('custom_json', {
-          required_auths: "[\"" + this.user.account.name + "\"]",
-          required_posting_auths: "[]",
-          id: 'ssc-mainnet1',
-          json: "{\"contractName\":\"tokens\",\"contractAction\":\"unstake\",\"contractPayload\":{\"symbol\":\"" + this.selTokenUp.symbol + "\",\"quantity\":\"" + amount_to_powerdown + "\",\"memo\":\"\"}}",
-          authority: 'active',
-          auto_return: true,
-        }, window.location.origin + '/wallet?op=' + this.$t('Power_down_token') + '&status=success');
+        let link = this.engineSignLink('tokens', 'unstake', { symbol: this.selTokenUp.symbol, quantity: amount_to_powerdown, memo: '' }, 'Power_down_token');
 
         //redirect to proper action
         window.location = link;
@@ -7745,6 +7853,7 @@ export default {
           }
 
           window.hive_keychain.requestCustomJson(this.user.account.name, transId, 'Active', JSON.stringify(json_data), this.$t('Power_Down'), (response) => {
+            resolve();
             console.log(response);
             //notify of success
             if (response.success) {
@@ -7787,7 +7896,7 @@ export default {
         let cstm_params = {
           required_auths: [this.user.account.name],
           required_posting_auths: [],
-          id: 'actifit',
+          id: transId,
           json: JSON.stringify(json_data)
         };
         let operation = [
@@ -7880,7 +7989,7 @@ export default {
 
 
       let tokenMaxVal = this.selTokenUp.balance;
-      let amount_to_send = this.$refs["token-powerup-amount"].value.trim();
+      let amount_to_send = this.typedTokenAmount('token-powerup-amount', this.selTokenUp.symbol);
 
 
       let target_account = this.$refs["token-target-account"].$refs['input'].value.trim().toLowerCase();//this.$refs["token-target-account"].value.trim();
@@ -7904,7 +8013,7 @@ export default {
         return;
       }
 
-      if (isNaN(amount_to_send) || parseFloat(amount_to_send) < 0.01) {
+      if (!(parseFloat(amount_to_send) >= 0.01)) {
         this.afit_se_power_error_proceeding = true;
         this.afit_se_power_err_msg = this.$t('min_amount_token_power');
         return;
@@ -7928,14 +8037,7 @@ export default {
 
       if (!localStorage.getItem('std_login')) {
         //store the transaction to Steem BC according to S-E protocol for transfer
-        let link = this.$steemconnect.sign('custom_json', {
-          required_auths: "[\"" + this.user.account.name + "\"]",
-          required_posting_auths: "[]",
-          id: 'ssc-mainnet1',
-          json: "{\"contractName\":\"tokens\",\"contractAction\":\"transfer\",\"contractPayload\":{\"symbol\":\"" + this.selTokenUp.symbol + "\",\"to\":\"" + target_account + "\",\"quantity\":\"" + amount_to_send + "\",\"memo\":\"" + memo + "\"}}",
-          authority: 'active',
-          auto_return: true,
-        }, window.location.origin + '/wallet?op=' + this.$t('Transfer_token') + '&status=success');
+        let link = this.engineSignLink('tokens', 'transfer', { symbol: this.selTokenUp.symbol, to: target_account, quantity: amount_to_send, memo: memo }, 'Transfer_token');
 
         //redirect to proper action
         window.location = link;
@@ -7960,6 +8062,7 @@ export default {
             }
           }
           window.hive_keychain.requestCustomJson(this.user.account.name, transId, 'Active', JSON.stringify(json_data), this.$t('Transfer_token'), (response) => {
+            resolve();
             console.log(response);
             //notify of success
             if (response.success) {
@@ -8003,7 +8106,7 @@ export default {
         let cstm_params = {
           required_auths: [this.user.account.name],
           required_posting_auths: [],
-          id: 'actifit',
+          id: transId,
           json: JSON.stringify(json_data)
         };
         let operation = [
@@ -8324,10 +8427,11 @@ export default {
       }
 
       let tokenMaxVal = this.selTokenUp.balance;
-      let amount_to_withdraw = this.$refs["token-powerup-amount"].value.trim();
+      // paid out in HIVE, which has 3 decimals
+      let amount_to_withdraw = tokenAmount(this.$refs["token-powerup-amount"].value, 3);
       //ensure we have proper values
 
-      if (isNaN(amount_to_withdraw) || parseFloat(amount_to_withdraw) < 0.01) {
+      if (!(parseFloat(amount_to_withdraw) >= 0.01)) {
         this.afit_se_power_error_proceeding = true;
         this.afit_se_power_err_msg = this.$t('min_amount_token_power');
         return;
@@ -8342,14 +8446,7 @@ export default {
       if (!localStorage.getItem('std_login')) {
 
         //store the transaction to Steem BC according to S-E protocol for withdraw
-        let link = this.$steemconnect.sign('custom_json', {
-          required_auths: "[\"" + this.user.account.name + "\"]",
-          required_posting_auths: "[]",
-          id: 'ssc-mainnet1',
-          json: "{\"contractName\":\"steempegged\",\"contractAction\":\"withdraw\",\"contractPayload\":{\"quantity\":\"" + amount_to_withdraw + "\"}}",
-          authority: 'active',
-          auto_return: true,
-        }, window.location.origin + '/wallet?op=' + this.$t('Withdraw_token') + '&status=success');
+        let link = this.engineSignLink('hivepegged', 'withdraw', { quantity: amount_to_withdraw }, 'Withdraw_token');
 
         //redirect to proper action
         window.location = link;
@@ -8379,6 +8476,7 @@ export default {
 
 
           window.hive_keychain.requestCustomJson(this.user.account.name, transId, 'Active', JSON.stringify(json_data), this.$t('Withdraw_token'), (response) => {
+            resolve();
             console.log(response);
             //notify of success
             if (response.success) {
@@ -8421,7 +8519,7 @@ export default {
         let cstm_params = {
           required_auths: [this.user.account.name],
           required_posting_auths: [],
-          id: 'actifit',
+          id: transId,
           json: JSON.stringify(json_data)
         };
         let operation = [

@@ -8,9 +8,10 @@ global.Uint8Array = Object.getPrototypeOf(Buffer)
 const { bscAddress } = require('~/utils/bscAddress')
 const { looksLikeKey } = require('~/utils/keyShape')
 const { isValidHiveAccountName } = require('~/utils/hiveAccount')
+const { chainAmount, tokenAmount } = require('~/utils/tokenAmount')
 
 const src = fs.readFileSync(path.join(__dirname, '../../../../pages/_username/wallet.vue'), 'utf8').replace(/\r\n/g, '\n')
-const NAMES = ['bscAddress', 'looksLikeKey', 'isValidHiveAccountName', 'badActors', 'ethereum', 'web3', 'fetch', 'localStorage', 'Headers', 'process', 'console', 'confirm']
+const NAMES = ['bscAddress', 'looksLikeKey', 'isValidHiveAccountName', 'badActors', 'ethereum', 'web3', 'fetch', 'localStorage', 'Headers', 'process', 'console', 'confirm', 'chainAmount']
 function method (head) {
   const start = src.indexOf(`\n    ${head} {\n`)
   if (start < 0) throw new Error(`${head} not found`)
@@ -36,10 +37,10 @@ function setup (value, extra = {}, { ethereum = true, request, replies = {} } = 
   const vm = {
     $refs: { 'bsc-wallet-address': input }, error_wallet: '', bsc_wallet_address: '', bsc_wallet_typed: value, getBalance: jest.fn(), $t: (k) => k,
     $gateMessage: () => '', $notify: jest.fn(), generatePassword: () => 'nonce', user: { account: { name: 'alice' } },
-    processTrxFunc: io.broadcast, ...extra
+    processTrxFunc: io.broadcast, typedTokenAmount: (ref) => tokenAmount(vm.$refs[ref].value), signFailed: jest.fn(), ...extra
   }
   const env = [bscAddress, looksLikeKey, isValidHiveAccountName, [], ethereum ? { request: io.request } : undefined, { eth: { personal: { sign: io.sign } } }, io.fetch,
-    { getItem: () => 'token' }, class {}, { env: { actiAppUrl: 'https://bot.test/' } }, { log: io.log, error: io.log }, () => true]
+    { getItem: () => 'token' }, class {}, { env: { actiAppUrl: 'https://bot.test/' } }, { log: io.log, error: io.log }, () => true, chainAmount]
   return { vm, io, input, call: (head, ...args) => method(head)(...env).apply(vm, args) }
 }
 const UPDATE = 'async updateWalletAddress()'
@@ -75,6 +76,13 @@ describe.each([['password login', {}], ['Keychain login', { isKeychainLogin: tru
     }
     expect([vm.bsc_wallet_address, vm.bsc_wallet_typed]).toEqual([ADDRESS, null])
     expect(vm.getBalance).toHaveBeenCalledTimes(1)
+  })
+
+  it('what is typed while an address is being saved stays', async () => {
+    const { vm, call } = setup(ADDRESS, extra)
+    vm.generatePassword = () => { Promise.resolve().then(() => { vm.bsc_wallet_typed = '0xnew' }); return 'nonce' }
+    await call(UPDATE)
+    expect([vm.bsc_wallet_address, vm.bsc_wallet_typed]).toEqual([ADDRESS, '0xnew'])
   })
 
   it('without a wallet extension it says so and keeps what was typed', async () => {
@@ -129,6 +137,15 @@ describe('Reset', () => {
     expect(paths(io)).toEqual(['deleteUserWalletAddress'])
     expect([vm.bsc_wallet_address, input.value, vm.afitBalanceBSC, vm.error_wallet]).toEqual(['', '', 0, ''])
   })
+  it('drops the typed text too', async () => {
+    const { vm, call } = setup('0xhalf', { bsc_wallet_address: ADDRESS })
+    await call(RESET)
+    expect(vm.bsc_wallet_typed).toBe(null)
+  })
+  it('closing the form or changing the account drops the typed text', () => {
+    expect(src).toContain('    afitActivityMode() { this.bsc_wallet_typed = null;')
+    expect(src).toContain("    'user.account.name'() { this.bsc_wallet_typed = null;")
+  })
   it('a refused reset keeps the address', async () => {
     const { vm, call } = setup(ADDRESS, { bsc_wallet_address: ADDRESS }, { replies: { deleteUserWalletAddress: { error: 'no' } } })
     await call(RESET)
@@ -177,7 +194,7 @@ describe('the recipient has to be an account name', () => {
     window.hive_keychain = {}
     const run = method('async proceedTransferSavings()')
     const store = { getItem: (k) => (k === 'acti_login_method' ? 'keychain' : 'token') }
-    const env = NAMES.map((n) => ({ looksLikeKey, isValidHiveAccountName, badActors: [], localStorage: store, console: { log () {} } }[n]))
+    const env = NAMES.map((n) => ({ looksLikeKey, isValidHiveAccountName, badActors: [], localStorage: store, console: { log () {} }, chainAmount }[n]))
     await run(...env).call(vm)
     delete window.hive_keychain
     expect(io.broadcast.mock.calls[0][1]).toMatchObject({ to: 'bob.two', amount: '1.000 HIVE' })

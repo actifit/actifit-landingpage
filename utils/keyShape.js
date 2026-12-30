@@ -9,8 +9,10 @@ const WIF = /(^|[^A-Za-z0-9])P?5[HJK][1-9A-HJ-NP-Za-km-z]{49}(?![A-Za-z0-9])/
 // 64 hex characters, with or without 0x
 const HEX_KEY = /(^|[^A-Za-z0-9])(0x)?[0-9a-f]{64}(?![A-Za-z0-9])/i
 // a password made by our own sign-up and password pages: 40 to 53 lower-case letters and digits, with
-// a digit and a letter past f. Not a 0x address, nor another coin's (bc1q..., ltc1q..., cosmos1...)
-const SITE_PASSWORD = /(^|[^A-Za-z0-9])(?!0x[0-9a-f]{40}(?![a-z0-9]))(?!(bc|ltc|bnb|cosmos|osmo|celestia|inj|thor|maya|kava|terra|dydx|noble|sei)1[ac-hj-np-z02-9]{38,39}(?![a-z0-9]))(?=[a-z0-9]*[g-z])(?=[a-z0-9]*[0-9])[a-z0-9]{40,53}(?![A-Za-z0-9])/
+// a digit and a letter past f. Not another coin's address of the same length: 0x or xdc with 40 hex,
+// bech32 (bc1q..., cosmos1...: any prefix), Bitcoin Cash and eCash (q or p), Filecoin (f1, f2)
+const COIN_ADDRESS = '(0x[0-9a-f]{40}|xdc[0-9a-f]{40}|[a-z]{2,15}1[ac-hj-np-z02-9]{38,39}|[qp][ac-hj-np-z02-9]{41}|f[12][a-z2-7]{39})(?![a-z0-9])'
+const SITE_PASSWORD = new RegExp(`(^|[^A-Za-z0-9])(?!${COIN_ADDRESS})(?=[a-z0-9]*[g-z])(?=[a-z0-9]*[0-9])[a-z0-9]{40,53}(?![A-Za-z0-9])`)
 
 /** A Hive key or generated password. For posts and comments, where a 64-hex text can be a file hash. */
 export function hasHiveKey (text) {

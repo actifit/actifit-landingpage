@@ -637,7 +637,7 @@ export default {
       try {
         const response = await fetch(process.env.actiAppUrl + 'transactionsByType?type=Delegation&sortByToken=-1');
         const rewards = await response.json();
-        this.delegationRewards = rewards;
+        this.delegationRewards = Array.isArray(rewards) ? rewards : [];
         if (this.topDelegators && this.topDelegators.hive && this.topDelegators.hive.length > 0) {
           this.enrichDelegatorData(this.topDelegators.hive);
         }

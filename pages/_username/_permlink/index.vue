@@ -862,7 +862,7 @@ export default {
           this.replyBody,
           meta,
           (err) => {
-            this.commentSuccess(err, true, 'STEEM');
+            this.commentSuccess(err, !err, 'HIVE');
           }
         )
       } else if (localStorage.getItem('acti_login_method') == 'keychain' && window.hive_keychain) {
@@ -900,6 +900,7 @@ export default {
       }
     },
     commentSuccess(err, finalize, bchain) {
+      if (err) this.loading = false;
       this.$notify({
         group: err ? 'error' : 'success',
         text: err ? this.$t('Comment_Error') : this.$t('Comment_Success'),
