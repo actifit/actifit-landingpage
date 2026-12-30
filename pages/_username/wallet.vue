@@ -1996,6 +1996,10 @@ const afitxContract = new web3.eth.Contract(minABI, afitxTokenAddress);
 const afitBNBLPContract = new web3.eth.Contract(minABI, afitBNBLPTokenAddress);
 const afitxBNBLPContract = new web3.eth.Contract(minABI, afitxBNBLPTokenAddress);
 
+// what the HiveSigner links below come back with (/wallet?op=...&status=success)
+const RETURN_OPS = ['claim rewards', 'transfer', 'power up', 'delegate', 'power down', 'cancel power down'];
+const RETURN_OP_KEYS = ['Move_AFIT_to_Wallet', 'Power_up_token', 'delegate_token', 'undelegate_token', 'Power_down_token', 'Transfer_token', 'Withdraw_token'];
+
 export default {
   head() {
     return {
@@ -2180,9 +2184,8 @@ export default {
         { afit: 200, upvote: 25 },
       ],
       //airdropResults: {},
-      withdrawableTokens: ['SWAP.HIVE', 'STEEMP', 'SWAP.BLURT'],
+      withdrawableTokens: ['SWAP.HIVE'], // proceedWithdrawToken always withdraws SWAP.HIVE
       withdrawableSpecialInstrs: {
-        'SWAP.BLURT': 'Minimum withdrawal 5 BLURT. 0.75% fee on withdrawals as well as 0.100 SWAP.BLURT network transaction fee',
         'SWAP.HIVE': '0.75% fee on withdrawals',
       },
       refreshinBal: false,
@@ -8313,6 +8316,13 @@ export default {
 
 
 
+      // the operation names no token: it would take SWAP.HIVE whatever was selected
+      if (!this.withdrawableTokens.includes(this.selTokenUp.symbol)) {
+        this.afit_se_power_error_proceeding = true;
+        this.afit_se_power_err_msg = this.$t('error_performing_operation');
+        return;
+      }
+
       let tokenMaxVal = this.selTokenUp.balance;
       let amount_to_withdraw = this.$refs["token-powerup-amount"].value.trim();
       //ensure we have proper values
@@ -8792,11 +8802,15 @@ export default {
         this.screenWidth = screen.width;
 
         if (this.$route.query.op && this.$route.query.status) {
-          this.$notify({
-            group: 'success',
-            text: this.$t('Your') + ' "' + this.$route.query.op + '" ' + this.$t('completed_success'),
-            position: 'top center'
-          });
+          const op = this.$route.query.op;
+          // only the names our own HiveSigner links return with: any link can fill this address
+          if (RETURN_OPS.includes(op) || RETURN_OP_KEYS.some((key) => this.$t(key) === op)) {
+            this.$notify({
+              group: 'success',
+              text: this.$t('Your') + ' "' + op + '" ' + this.$t('completed_success'),
+              position: 'top center'
+            });
+          }
           if (history && history.pushState) {
             history.pushState('wallet', document.title, window.location.href.split('?')[0]);
           }
