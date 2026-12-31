@@ -212,62 +212,6 @@
 		console.log('testttt');
 		this.showModal = false;
 	  },
-	  /*async processTrxFunc(op_name, cstm_params){
-		if (!localStorage.getItem('std_login')){
-		//if (!this.stdLogin){
-			let res = await this.$steemconnect.broadcast([[op_name, cstm_params]]);
-			//console.log(res);
-			if (res.result.ref_block_num) {
-				console.log('success');
-				return {success: true, trx: res.result};
-			}else{
-				//console.log(err);
-				return {success: false, trx: null};
-			}
-		}else{
-			let operation = [
-			   [op_name, cstm_params]
-			];
-			console.log('broadcasting');
-			console.log(operation);
-
-			//console.log(this.$steemconnect.accessToken);
-			//console.log(this.$store.state.accessToken);
-			//grab token
-			let accToken = localStorage.getItem('access_token')
-
-			let op_json = JSON.stringify(operation)
-
-			// Signed IN THE BROWSER with the user's own key - /performTrx is gone.
-			// Same response shape as before, so the handling below is unchanged.
-			let outcome = await this.$broadcastWithKey(operation, { active: false, bchain: this.cur_bchain });
-			console.log(outcome);
-			if (outcome.error){
-				console.log(outcome.error);
-
-				//if this is authority error, means needs to be logged out
-				//example "missing required posting authority:Missing Posting Authority"
-				let err_msg = outcome.trx.tx.error;
-				if (err_msg.includes('missing') && err_msg.includes('authority')){
-					//clear entry
-					localStorage.removeItem('access_token');
-					//this.$store.commit('setStdLoginUser', false);
-					this.error_msg = this.$t('session_expired_login_again');
-					this.$store.dispatch('steemconnect/logout');
-				}
-
-				this.$notify({
-				  group: 'error',
-				  text: err_msg,
-				  position: 'top center'
-				})
-				return false;
-				//this.$router.push('/login');
-			}else{
-				return true;
-			}
-		}
-	  },*/
 	  //handles sending add friend request
 	  async addFriend(targetUser) {
 		this.addFriendError = '';
@@ -603,17 +547,6 @@
 	  async fetchUserData () {
 		if (typeof this.user != 'undefined' && this.user != null){
 
-		  //update user info from blockchain
-		  console.log(this.stdLogin);
-		  if (!localStorage.getItem('std_login')){
-		  //if (!this.stdLogin){
-			try{
-				let user_data = await this.$steemconnect.me();
-				this.user.account = user_data.account;
-			}catch(excp){
-				console.log(excp);
-			}
-		  }
 
 		  //ensure we fetch proper logged in user data
 		  this.$store.dispatch('fetchUserTokens')

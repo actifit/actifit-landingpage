@@ -203,12 +203,6 @@
       async fetchUserData () {
 		if (typeof this.user != 'undefined' && this.user != null){
 
-		  if (!localStorage.getItem('std_login')){
-		  //if (!this.stdLogin){
-			  //update user info from blockchain
-			  let user_data = await this.$steemconnect.me();
-			  this.user.account = user_data.account;
-		  }
 		  //ensure we fetch proper logged in user data
 		  this.$store.dispatch('fetchUserTokens')
 		  this.$store.dispatch('fetchUserRank')

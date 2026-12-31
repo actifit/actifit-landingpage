@@ -36,7 +36,6 @@ const modal = ({ listing = [], chainVotes = null, voteWeight = 100, paid = false
     postToVote: { author: 'bob', permlink: 'post', active_votes: listing },
     $t: (k) => (k === 'vote_identical' ? 'You already voted _WEIGHT_% on this post.' : k),
     $notify: jest.fn(),
-    $steemconnect: { broadcast: jest.fn(async () => ({ result: { ref_block_num: 1 } })) },
     processTrxFunc: jest.fn(async () => ({ success: true })),
     voteSuccess: jest.fn(),
     postPaid: () => paid,
@@ -64,7 +63,7 @@ const sync = {
   userVotedThisPost: syncFn('userVotedThisPost(votes)', ['votes']),
 }
 
-const broadcasts = (v) => v.$steemconnect.broadcast.mock.calls.length + v.processTrxFunc.mock.calls.length +
+const broadcasts = (v) => v.processTrxFunc.mock.calls.length +
   (window.hive_keychain ? window.hive_keychain.requestBroadcast.mock.calls.length : 0)
 
 beforeEach(() => {
@@ -179,13 +178,13 @@ describe('logged in with Keychain, but Keychain is not on the page', () => {
     expect(v.loading).toBe(false)
   })
 
-  it('a HiveSigner session with a leftover Keychain login method still votes through HiveSigner', async () => {
-    localStorage.setItem('acti_login_method', 'keychain')
-    localStorage.removeItem('std_login')
+  it('a session that ended in another tab: one try through the normal path, whose failure is shown', async () => {
+    localStorage.clear()
     const { v } = modal({ chainVotes: [] })
+    v.processTrxFunc.mockResolvedValue({ success: false, trx: null })
     await call('vote', v, libs(), {})
-    expect(v.$steemconnect.broadcast).toHaveBeenCalledTimes(1)
-    expect(v.$notify).not.toHaveBeenCalledWith(expect.objectContaining({ text: 'keychain_not_detected' }))
+    expect(v.processTrxFunc).toHaveBeenCalledTimes(1)
+    expect(v.voteSuccess.mock.calls).toEqual([['error voting', false, 'HIVE']])
   })
 
   it('with Keychain present, the vote goes to Keychain as before', async () => {

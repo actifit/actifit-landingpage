@@ -1130,7 +1130,6 @@ module.exports = {
   more_token_rewards: '更多代币奖励',
   Username: '用户名',
   Ppkey: '私有发帖密钥',
-  Login_sc: '通过SteemConnect登录',
   Login_via: '通过',
   Login_actifit: '登录Actifit',
   login_error: '您的账户和/或私有发帖密钥不正确。',

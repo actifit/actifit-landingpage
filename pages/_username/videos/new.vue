@@ -687,7 +687,6 @@ export default {
         console.log('broadcasting');
         console.log(operation);
 
-        //console.log(this.$steemconnect.accessToken);
         //console.log(this.$store.state.accessToken);
         //grab token
         let accToken = localStorage.getItem('access_token')

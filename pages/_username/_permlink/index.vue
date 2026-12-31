@@ -800,13 +800,8 @@ export default {
       }
       this.deleting = true;
       if (!localStorage.getItem('std_login')) {
-        this.$steemconnect.deleteComment(
-          this.report.author,
-          this.report.permlink,
-          (err) => {
-            this.deleteSuccess(err);
-          }
-        );
+        // the session ended, e.g. a logout in another tab
+        this.deleteSuccess(true);
       } else if (localStorage.getItem('acti_login_method') == 'keychain' && window.hive_keychain) {
         let cstm_params = {
           "author": this.report.author,
@@ -852,20 +847,7 @@ export default {
       };
       this.replyBody = this.$refs.editor.content;
 
-      if (!localStorage.getItem('std_login')) {
-        this.$steemconnect.comment(
-          this.report.author,
-          this.report.permlink,
-          this.user.account.name,
-          comment_perm,
-          '',
-          this.replyBody,
-          meta,
-          (err) => {
-            this.commentSuccess(err, !err, 'HIVE');
-          }
-        )
-      } else if (localStorage.getItem('acti_login_method') == 'keychain' && window.hive_keychain) {
+      if (localStorage.getItem('acti_login_method') == 'keychain' && window.hive_keychain) {
         let comment_options = {
           author: this.user.account.name,
           permlink: comment_perm,
@@ -925,12 +907,8 @@ export default {
     },
     async processTrxFunc(op_name, cstm_params) {
       if (!localStorage.getItem('std_login')) {
-        let res = await this.$steemconnect.broadcast([[op_name, cstm_params]]);
-        if (res.result.ref_block_num) {
-          return { success: true, trx: res.result };
-        } else {
-          return { success: false, trx: null };
-        }
+        // the session ended, e.g. a logout in another tab
+        return { success: false, trx: null };
       } else if (localStorage.getItem('acti_login_method') == 'keychain' && window.hive_keychain) {
         await window.hive_keychain.requestBroadcast(
           this.user.account.name,

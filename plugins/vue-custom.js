@@ -220,13 +220,8 @@ export function getTransactionErrorMessage(outcome) {
 
 Vue.prototype.$processTrxFunc = async function (op_name, cstm_params, active) {
   if (!localStorage.getItem('std_login')) {
-	let res = await this.$steemconnect.broadcast([[op_name, cstm_params]]);
-	if (res.result.ref_block_num) {
-	  console.log('success');
-	  return { success: true, trx: res.result };
-	} else {
-	  return { success: false, trx: null };
-	}
+    // the session ended, e.g. a logout in another tab
+    return { success: false, trx: null };
   } else if (localStorage.getItem('acti_login_method') == 'keychain' && window.hive_keychain) {
 	return new Promise((resolve) => {
 	  window.hive_keychain.requestBroadcast(

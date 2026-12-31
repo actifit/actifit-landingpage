@@ -270,7 +270,6 @@
 			this.startPostingSession(json, postingKey);
 			this.captureSecurityNotice(json);
 			//this.$store.commit('steemconnect/setAccessToken',)
-			//this.$steemconnect.login(this.$store.state, json.userdata);
 			//console.log(this.$store.state.stdLoginUser);
 			//await
 			this.postLoginRedirect();
@@ -433,18 +432,6 @@
 
 </script>
 <style>
-.icon-steemconnect:before {
-    content: "\e6c1";
-}
-.icon-steemconnect{
-	font-family: "iconfont" !important;
-	font-size: 16px;
-	font-style: normal;
-	-webkit-font-smoothing: antialiased;
-	-moz-osx-font-smoothing: grayscale;
-	font-size: 32px;
-    color: #1500ff;
-}
 .std-login{
 	border-right: 2px solid red;
 }

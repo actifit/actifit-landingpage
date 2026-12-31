@@ -533,13 +533,8 @@ export default {
     },
     async processTrxFunc(op_name, cstm_params, bchain_option) {
       if (!localStorage.getItem('std_login')) {
-        let res = await this.$steemconnect.broadcast([[op_name, cstm_params]]);
-        if (res.result.ref_block_num) {
-          console.log('success');
-          return { success: true, trx: res.result };
-        } else {
-          return { success: false, trx: null };
-        }
+        // the session ended, e.g. a logout in another tab
+        return { success: false, trx: null };
       } else if (localStorage.getItem('acti_login_method') == 'keychain' && window.hive_keychain) {
         await window.hive_keychain.requestBroadcast(
           this.user.account.name,
@@ -646,12 +641,8 @@ export default {
       }
       this.deleting = true
       if (!localStorage.getItem('std_login')) {
-        this.$steemconnect.deleteComment(
-          this.full_data.author,
-          this.full_data.permlink, (err) => {
-            this.deleteSuccess(err);
-          }
-        )
+        // the session ended, e.g. a logout in another tab
+        this.deleteSuccess(true);
       } else if (localStorage.getItem('acti_login_method') == 'keychain' && window.hive_keychain) {
         let cstm_params = {
           "author": this.full_data.author,
@@ -698,20 +689,7 @@ export default {
       meta.app = 'actifit/0.5.0';
       meta.suppEdit = 'actifit.io.comment';
       this.replyBody = this.$refs.editor.content;
-      if (!localStorage.getItem('std_login')) {
-        this.$steemconnect.comment(
-          this.full_data.author,
-          this.full_data.permlink,
-          this.user.account.name,
-          comment_perm,
-          '',
-          this.replyBody,
-          meta,
-          (err) => {
-            this.commentSuccess(err, !err, 'HIVE');
-          }
-        )
-      } else if (localStorage.getItem('acti_login_method') == 'keychain' && window.hive_keychain) {
+      if (localStorage.getItem('acti_login_method') == 'keychain' && window.hive_keychain) {
         let comment_options = {
           author: this.user.account.name,
           permlink: comment_perm,
@@ -770,27 +748,7 @@ export default {
       meta.app = 'actifit/0.4.1';
       meta.suppEdit = 'actifit.io.comment';
       this.full_data.body = this.$refs.editor.content;
-      if (!localStorage.getItem('std_login')) {
-        this.$steemconnect.comment(
-          this.full_data.parent_author,
-          this.full_data.parent_permlink,
-          this.full_data.author,
-          this.full_data.permlink,
-          this.full_data.title,
-          this.full_data.body,
-          meta,
-          (err) => {
-            this.loading = false
-            this.$notify({
-              group: err ? 'error' : 'success',
-              text: err ? this.$t('Edit_Error') : this.$t('Edit_Success'),
-              position: 'top center'
-            })
-            this.editBoxOpen = false;
-            setTimeout(this.fetchReportCommentData, 10000);
-          }
-        )
-      } else if (localStorage.getItem('acti_login_method') == 'keychain' && window.hive_keychain) {
+      if (localStorage.getItem('acti_login_method') == 'keychain' && window.hive_keychain) {
         let comment_options = {
           author: this.user.account.name,
           permlink: this.full_data.permlink,

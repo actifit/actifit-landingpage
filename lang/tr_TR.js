@@ -1130,7 +1130,6 @@ module.exports = {
   more_token_rewards: 'Daha Fazla Token Ödülü',
   Username: 'Kullanıcı Adı',
   Ppkey: 'Özel Gönderi Anahtarı',
-  Login_sc: 'SteemConnect ile Giriş Yap',
   Login_via: 'İle Giriş Yap',
   Login_actifit: 'Actifit\'e Giriş Yap',
   login_error: 'Hesabınız ve/veya özel gönderi anahtarınız yanlış.',

@@ -11,7 +11,7 @@ const { isValidHiveAccountName } = require('~/utils/hiveAccount')
 const { chainAmount, tokenAmount } = require('~/utils/tokenAmount')
 
 const src = fs.readFileSync(path.join(__dirname, '../../../../pages/_username/wallet.vue'), 'utf8').replace(/\r\n/g, '\n')
-const NAMES = ['bscAddress', 'looksLikeKey', 'isValidHiveAccountName', 'badActors', 'ethereum', 'web3', 'fetch', 'localStorage', 'Headers', 'process', 'console', 'confirm', 'chainAmount']
+const NAMES = ['bscAddress', 'looksLikeKey', 'isValidHiveAccountName', 'badActors', 'ethereum', 'web3', 'fetch', 'localStorage', 'Headers', 'process', 'console', 'confirm', 'chainAmount', 'hiveSignerLink']
 function method (head) {
   const start = src.indexOf(`\n    ${head} {\n`)
   if (start < 0) throw new Error(`${head} not found`)
@@ -32,7 +32,8 @@ function setup (value, extra = {}, { ethereum = true, request, replies = {} } = 
     sign: jest.fn(async () => '0xsign'),
     fetch: jest.fn(async (url) => ({ json: async () => replies[url.pathname.split('/')[1]] || { success: true, status: 'success' } })),
     log: jest.fn(),
-    broadcast: jest.fn(async () => ({ success: true, txID: 't1' }))
+    broadcast: jest.fn(async () => ({ success: true, txID: 't1' })),
+    link: jest.fn()
   }
   const vm = {
     $refs: { 'bsc-wallet-address': input }, error_wallet: '', bsc_wallet_address: '', bsc_wallet_typed: value, getBalance: jest.fn(), $t: (k) => k,
@@ -40,7 +41,7 @@ function setup (value, extra = {}, { ethereum = true, request, replies = {} } = 
     processTrxFunc: io.broadcast, typedTokenAmount: (ref) => tokenAmount(vm.$refs[ref].value), signFailed: jest.fn(), ...extra
   }
   const env = [bscAddress, looksLikeKey, isValidHiveAccountName, [], ethereum ? { request: io.request } : undefined, { eth: { personal: { sign: io.sign } } }, io.fetch,
-    { getItem: () => 'token' }, class {}, { env: { actiAppUrl: 'https://bot.test/' } }, { log: io.log, error: io.log }, () => true, chainAmount]
+    { getItem: () => 'token' }, class {}, { env: { actiAppUrl: 'https://bot.test/' } }, { log: io.log, error: io.log }, () => true, chainAmount, io.link]
   return { vm, io, input, call: (head, ...args) => method(head)(...env).apply(vm, args) }
 }
 const UPDATE = 'async updateWalletAddress()'
@@ -182,11 +183,10 @@ describe('the recipient has to be an account name', () => {
   }
   it.each(['async proceedTransferSavings()', 'async proceedTransfer()'])('%s', async (head) => {
     for (const to of BAD) {
-      const { vm, call } = transfer(to)
-      vm.$steemconnect = { sign: jest.fn() }
+      const { vm, io, call } = transfer(to)
       await call(head)
       expect([vm.error_proceeding, vm.error_msg]).toEqual([true, 'invalid_account_name'])
-      expect(vm.$steemconnect.sign).not.toHaveBeenCalled()
+      expect(io.link).not.toHaveBeenCalled()
     }
   })
   it('a savings transfer to a name goes on', async () => {

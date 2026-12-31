@@ -29,7 +29,6 @@ export default ({ app }) => {
   // it would stop somebody whose profile holds a key from changing that key
   const newText = ([tx]) => tx && Array.isArray(tx.operations) && tx.operations.filter((op) => !op || op[0] !== 'account_update')
   for (const chain of [hive, blurt]) guardKeyText(chain.broadcast, 'send', newText, refuseKey)
-  guardKeyText(Vue.prototype.$steemconnect, 'broadcast', ([operations]) => operations, refuseKey)
 
   const guard = (keychain) => guardKeychain(keychain, localStorage, refuse, refuseKey)
   guard(window.hive_keychain)

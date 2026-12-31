@@ -336,14 +336,6 @@
   2. All styles below are from your CURRENT file, but now prefixed with ".login-modal-final"
   to prevent them from affecting any other element on your site.
 */
-.login-modal-final .icon-steemconnect:before {
-    content: "\e6c1";
-}
-.login-modal-final .icon-steemconnect{
-    font-family: "iconfont" !important; font-size: 16px; font-style: normal;
-    -webkit-font-smoothing: antialiased; -moz-osx-font-smoothing: grayscale;
-    font-size: 32px; color: #1500ff;
-}
 .login-modal-final .std-login{
     border-right: 2px solid red;
 }

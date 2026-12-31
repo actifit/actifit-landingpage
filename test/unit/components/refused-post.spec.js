@@ -21,9 +21,23 @@ describe.each(FILES)('%s', (file) => {
     expect(vm.resetOpenComment).not.toHaveBeenCalled()
     expect([vm.replyBody, vm.responsePosted]).toEqual(['my text', undefined])
   })
-  it('HiveSigner: finished only without an error', () => {
-    expect(src).toContain("this.commentSuccess(err, !err, 'HIVE'")
-    expect(src).not.toMatch(/commentSuccess\(err, true/)
+})
+
+// the account can still be on screen after a logout in another tab
+describe('a session that ended', () => {
+  const run = (src, name, vm) => {
+    const [, , args, body] = new RegExp(`\\n([ \\t]+)async ${name} ?\\(([^)]*)\\) ?\\{\\n([\\s\\S]*?)\\n\\1\\}`).exec(src)
+    // eslint-disable-next-line no-new-func
+    return new Function('confirm', `return (async function (${args}) {${body}\n})`)(() => true).call(vm, 'comment', {})
+  }
+  beforeEach(() => localStorage.clear())
+  it.each([...FILES, 'components/VoteModal.vue', 'components/CartModal.vue', 'components/Product.vue', 'pages/settings.vue', 'pages/_username/wallet.vue'])('%s: nothing is signed, and the caller is told', async (file) => {
+    expect(await run(read(file), 'processTrxFunc', {})).toEqual({ success: false, trx: null })
+  })
+  it.each([['components/Comments.vue', 'deleteComment'], ['pages/_username/_permlink/index.vue', 'deletePost']])('%s: a delete says it failed', async (file, name) => {
+    const vm = { $t: (k) => k, deleteSuccess: jest.fn() }
+    await run(read(file), name, vm)
+    expect(vm.deleteSuccess.mock.calls).toEqual([[true]])
   })
 })
 
