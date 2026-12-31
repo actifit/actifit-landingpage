@@ -27,7 +27,7 @@
               <span v-if="arenaCountdown(ch)" class="badge-pill is-countdown"><i class="far fa-clock" aria-hidden="true"></i> {{ arenaCountdown(ch) }}</span>
             </div>
             <h1 class="arena-hero__title">{{ ch.title || ch.id }}</h1>
-            <p class="arena-hero__tagline">{{ cat.tagline }}</p>
+            <p class="arena-hero__tagline">{{ tagline }}</p>
           </div>
         </div>
 
@@ -76,14 +76,14 @@
             <!-- How it works -->
             <section class="arena-block">
               <h2 class="arena-block__h">{{ $t('Arena_How_It_Works') }}</h2>
-              <p>{{ cat.howItWorks }}</p>
+              <p>{{ howItWorks }}</p>
             </section>
 
             <!-- Today's routine (routine challenges only) -->
             <section v-if="routine" id="arena-routine" class="arena-block">
               <h2 class="arena-block__h">
                 {{ isScheduled ? $t('Arena_Session_Routine') : $t('Arena_Todays_Routine') }}
-                <span class="arena-block__sub">· {{ $t('Arena_Routine_Meta', { n: routine.minutes }) }}</span>
+                <span class="arena-block__sub">· {{ $t('Arena_Routine_Meta', { n: routine.minutes, min: routineMinutes }) }}</span>
               </h2>
               <!-- Level picker (served routines with more than one level, #203) -->
               <div v-if="routine.levels && routine.levels.length > 1" class="arena-levels" role="group" aria-labelledby="arena-level-label">
@@ -259,7 +259,7 @@
 
             <div v-else class="arena-participate">
               <h2 class="arena-participate__h">{{ $t('Arena_Participate') }}</h2>
-              <p class="arena-participate__p">{{ isRoutine && routine ? (isScheduled && !everyDaySchedule ? $t('Arena_Sessions_Join_Copy', { n: routine.minutes, days: scheduleDaysLabel, sessions: windowCells.length }) : $t('Arena_Routine_Join_Copy', { n: routine.minutes, days: windowCells.length })) : cat.howItWorks }}</p>
+              <p class="arena-participate__p">{{ isRoutine && routine ? (isScheduled && !everyDaySchedule ? $t('Arena_Sessions_Join_Copy', { n: routine.minutes, min: routineMinutes, days: scheduleDaysLabel, sessions: windowCells.length }) : $t('Arena_Routine_Join_Copy', { n: routine.minutes, min: routineMinutes, days: windowCells.length })) : howItWorks }}</p>
 
               <!-- said before joining; the Hold Strong hero says it next to its own button -->
               <template v-if="!holdStrong">
@@ -337,8 +337,8 @@
   import Footer from '~/components/Footer'
   import LoginModal from '~/components/LoginModal'
   import ArenaRoutinePlayer from '~/components/ArenaRoutinePlayer'
-  import { catalogFor, artUrl, formatDuration, formatDate, scoredByLabel, humanize, seriesIdOf, currentRound, isRoundOver, isSeriesChallenge, isOfficialChallenge } from '~/utils/arenaCatalog'
-  import { routineFor, isRoutineChallenge, isScheduledChallenge, isScheduledDay, inSessionCutoff, fromServedRoutine, doseText, routineCells, currentSessionStreak, moveArtUrl, moveLoopUrl, dayCells, dayIndex, currentStreak, sharedRanks, localResetTime, utcDay, streakClock, lastUsefulStart } from '~/utils/arenaRoutine'
+  import { catalogFor, artUrl, formatDuration, formatDate, formatUnit, scoredByLabel, recurrenceKey, metricKey, humanize, seriesIdOf, currentRound, isRoundOver, isSeriesChallenge, isOfficialChallenge } from '~/utils/arenaCatalog'
+  import { routineFor, isRoutineChallenge, isScheduledChallenge, isScheduledDay, inSessionCutoff, fromServedRoutine, doseText, routineCells, currentSessionStreak, moveArtUrl, moveLoopUrl, dayCells, dayIndex, currentStreak, sharedRanks, clockLocale, localResetTime, utcDay, streakClock, lastUsefulStart } from '~/utils/arenaRoutine'
 
   // Check-in confirmation: the tailer indexes irreversible blocks, so poll the
   // status route every few seconds and give up (error state) after about a minute.
@@ -352,7 +352,7 @@
   import ArenaCampaign from '~/components/ArenaCampaign'
   import { campaignFor } from '~/utils/arenaCampaigns'
   import ArenaHoldStrong from '~/components/ArenaHoldStrong'
-  import { isHoldStrong } from '~/utils/arenaHoldStrong'
+  import { isHoldStrong, holdStrongCopy } from '~/utils/arenaHoldStrong'
   import { cleanReferrer, cleanPromo, inviteSignupPath, buildInviteUrl, rememberReferrer } from '~/utils/arenaInvite'
   import { fetchSignupOffer } from '~/utils/signupOffer'
 
@@ -361,7 +361,7 @@
     head () {
       const ch = this.ch
       const title = ch ? `${ch.title || ch.id} — The Arena | Actifit.io` : 'The Arena | Actifit.io'
-      const desc = ch ? this.cat.tagline : 'A fitness challenge on Actifit.'
+      const desc = ch ? this.tagline : 'A fitness challenge on Actifit.'
       return {
         title,
         meta: [
@@ -547,11 +547,21 @@
       cat () {
         return catalogFor(this.ch)
       },
+      tagline () {
+        return holdStrongCopy(this.ch, 'Arena_HS_Tagline', this.cat.tagline, (k, l) => this.$t(k, l))
+      },
+      howItWorks () {
+        return holdStrongCopy(this.ch, 'Arena_HS_How', this.cat.howItWorks, (k, l) => this.$t(k, l))
+      },
+      // "15 minutes" for texts whose noun changes with the number (Arabic)
+      routineMinutes () {
+        return formatUnit(this.routine.minutes, 'minute', this.$i18n && this.$i18n.locale)
+      },
       rows () {
         return (this.arenaStandings && Array.isArray(this.arenaStandings.rows)) ? this.arenaStandings.rows : []
       },
       duration () {
-        return formatDuration(this.ch && this.ch.window)
+        return formatDuration(this.ch && this.ch.window, this.$i18n && this.$i18n.locale)
       },
       starts () {
         return formatDate(this.ch && this.ch.window && this.ch.window.start, this.$i18n && this.$i18n.locale)
@@ -560,7 +570,8 @@
         return formatDate(this.ch && this.ch.window && this.ch.window.end, this.$i18n && this.$i18n.locale, true)
       },
       scoredBy () {
-        return scoredByLabel(this.ch)
+        const key = metricKey(this.ch)
+        return key ? this.$t(key) : scoredByLabel(this.ch)
       },
       // Collectible badge(s) this challenge awards its winners, from the challenge's
       // own rewards (a friendly/badge-only challenge carries rewards.badges).
@@ -609,7 +620,10 @@
       },
       recurrenceLabel () {
         // Seasonal = the engine's 14-day cadence; say it plainly on routine pages.
-        return this.isRoutine && this.cat.recurrence === 'Seasonal' ? this.$t('Arena_Every_2_Weeks') : this.cat.recurrence
+        const value = this.cat.recurrence
+        if (this.isRoutine && value === 'Seasonal') return this.$t('Arena_Every_2_Weeks')
+        const key = recurrenceKey(value)
+        return key ? this.$t(key) : value
       },
       joinLabel () {
         return this.isRoutine ? this.$t('Arena_Routine_Join') : this.$t('Arena_Join')
@@ -693,7 +707,7 @@
         return next ? this.sessionLabel(next.day) : ''
       },
       resetTime () {
-        return localResetTime(this.clockMs)
+        return localResetTime(this.clockMs, clockLocale(this.$i18n && this.$i18n.locale))
       },
       // Routine standings from participant scores (days completed, streak, day
       // list). Ties share a rank. My own row uses the live check-in status, which
@@ -1141,8 +1155,10 @@
     font-size: 0.98rem;
     font-weight: 600;
     color: #2a2f3a;
-    text-transform: capitalize;
+    display: block;
   }
+  /* the first letter only: dates such as "4 de jan. de 2027" keep their own case */
+  .arena-facts__v::first-letter { text-transform: uppercase; }
 
   /* Content blocks */
   .arena-block {

@@ -32,7 +32,7 @@ export default {
     // '' until mounted, and once the window is over
     arenaCountdown (ch) {
       if (!this.now) return ''
-      const c = countdownFor(ch, this.now)
+      const c = countdownFor(ch, this.now, this.$i18n && this.$i18n.locale)
       if (!c || !c.text) return ''
       return this.$t(c.kind === 'starts' ? 'Arena_Starts_In' : 'Arena_Ends_In') + ' ' + c.text
     }

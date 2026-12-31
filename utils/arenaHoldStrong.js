@@ -27,6 +27,13 @@ export function isHoldStrong (ch) {
   return isOfficialChallenge(ch) && seriesIdOf(ch) === HOLD_STRONG_SERIES
 }
 
+// The challenge's own text comes from the chain, in English only. This gives its translation
+// (`key`) while that text is still the one translated, i.e. the English entry; a round with
+// other text shows its own. `t` is $t(key, locale).
+export function holdStrongCopy (ch, key, served, t) {
+  return isHoldStrong(ch) && served === t(key, 'en') ? t(key) : served
+}
+
 export function insetCorner (move) {
   return move && move.inset === 'top' ? 'top-right' : 'bottom-right'
 }

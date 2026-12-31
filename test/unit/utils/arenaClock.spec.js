@@ -36,6 +36,12 @@ describe('countdown', () => {
     expect(formatCountdown(0)).toBe('')
     expect(formatCountdown(NaN)).toBe('')
   })
+  it('uses the page language', () => {
+    expect(formatCountdown(3 * D + 15 * H, 'ar')).toBe('3 أيام 15 س')
+    expect(formatCountdown(3 * D + 15 * H, 'ja')).toBe('3 日 15 時間')
+    expect(countdownFor({ window: win(2 * D + 4 * H, 4 * D) }, NOW, 'de').text).toBe('2 Tg. 4 Std.')
+    expect(countdownFor({ window: win(-D, 5 * H + 12 * 60000) }, NOW, 'pl').text).toBe('5 godz. 12 min')
+  })
   it('counts to the start, then to the end, then stops', () => {
     expect(countdownFor({ window: win(2 * D + 4 * H, 4 * D) }, NOW)).toEqual({ kind: 'starts', text: '2d 4h' })
     expect(countdownFor({ window: win(-D, 5 * H + 12 * 60000) }, NOW)).toEqual({ kind: 'ends', text: '5h 12m' })
@@ -58,6 +64,9 @@ describe('arenaClock mixin', () => {
   it('labels the state and the countdown', () => {
     expect(vm(NOW).arenaStateLabel(ch)).toBe('Arena_State_Upcoming')
     expect(vm(NOW).arenaCountdown(ch)).toBe('Arena_Starts_In 1d 2h')
+    const ar = vm(NOW)
+    ar.$i18n = { locale: 'ar' }
+    expect(ar.arenaCountdown(ch)).toBe('Arena_Starts_In يوم 2 س')
     expect(vm(NOW).arenaStateLabel({ state: 'league_fixture_done' })).toBe('league fixture done')
   })
   it('starts one timer in mounted and clears it on destroy', () => {

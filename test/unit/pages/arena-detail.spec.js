@@ -21,7 +21,8 @@ describe('pages/arena/_id (detail)', () => {
       expect(DetailPage.computed.duration.call(c)).toBe('7 days')
       expect(DetailPage.computed.starts.call(c)).not.toBe('')
       expect(DetailPage.computed.ends.call(c)).not.toBe('')
-      expect(DetailPage.computed.scoredBy.call(c)).toBe('total activity')
+      expect(DetailPage.computed.scoredBy.call({ ...c, $t: k => k })).toBe('Arena_Metric_Activity')
+      expect(DetailPage.computed.scoredBy.call({ ch: { scoring: { metric: 'floors_climbed' } }, $t: k => k })).toBe('floors climbed')
     })
     it('cat exposes catalog copy for the challenge', () => {
       const c = ctx()
@@ -229,7 +230,7 @@ describe('pages/arena/_id (detail)', () => {
       expect(ctx.isRoutine).toBe(true)
       expect(C.routine.call(ctx).moves).toHaveLength(5)
       expect(C.recurrenceLabel.call(ctx)).toBe('Arena_Every_2_Weeks')
-      expect(C.recurrenceLabel.call({ ...ctx, isRoutine: false })).toBe('Seasonal')
+      expect(C.recurrenceLabel.call({ ...ctx, isRoutine: false })).toBe('Arena_Rec_Seasonal')
       ctx.offeredBadges = C.offeredBadges.call(ctx)
       ctx.badgeLabel = DetailPage.methods.badgeLabel
       ctx.windowCells = new Array(14)
