@@ -146,9 +146,26 @@ describe('components/ArenaHoldStrong: hero', () => {
   })
 
   it('shows no currency figure, token, prize or video link', () => {
-    const text = make().text()
+    const text = make({ freeOpen: true }).text()
+    expect(text).toContain(en.Arena_Join_Free)
     expect(text).not.toMatch(/[$€£¥₹]|\b0\s*(AFIT|HIVE)\b|AFIT|Tribaldex|Hive-Engine|Steem|watch|18\+/i)
     expect(make().find('a[href*="youtube"], video').exists()).toBe(false)
+  })
+
+  it('says free signup only while it is on offer; otherwise what an account costs', () => {
+    const closed = make().text()
+    expect(closed).toContain('Join Hold Strong')
+    expect(closed).toContain('A new Actifit account costs $2 once')
+    expect(closed).not.toContain(en.Arena_Join_Free)
+    expect(make({ freeOpen: true }).text()).not.toContain('$2')
+    // nothing to sell to someone with an account, or once it is over
+    expect(make({ isLoggedIn: true }).text()).not.toContain('$2')
+    expect(make({ joinable: false }).text()).not.toContain('$2')
+  })
+
+  it('shows the page\'s notes on when to start and when sessions close', () => {
+    const notes = make({ notes: ['start by', 'closes at'] }).findAll('.hs-hero__note').wrappers.map(n => n.text())
+    expect(notes).toEqual([en.Arena_Signup_Cost, 'start by', 'closes at'])
   })
 
   it('logged out: the page\'s signup path and login', async () => {
@@ -205,7 +222,7 @@ describe('lang: Arena_HS_* strings', () => {
   const LANG = path.resolve(__dirname, '../../../lang')
   const files = fs.readdirSync(LANG).filter(f => /^[a-z]{2}_[A-Z]{2}\.js$/.test(f))
   const keys = Object.keys(en).filter(k => k.startsWith('Arena_HS_'))
-  const used = ['Arena_HS_Hero_Headline', 'Arena_HS_Hero_Meta', 'Arena_HS_Hero_Free', 'Arena_HS_Free', 'Arena_HS_Hero_Alt', 'Arena_HS_Cards_Title']
+  const used = ['Arena_HS_Hero_Headline', 'Arena_HS_Join', 'Arena_HS_Hero_Meta', 'Arena_HS_Hero_Free', 'Arena_HS_Free', 'Arena_HS_Hero_Alt', 'Arena_HS_Cards_Title']
     .concat(...HOLD_STRONG_MOVES.map(m => ['Arena_HS_Move_' + m.id, 'Arena_HS_Alt_' + m.id]))
 
   it('every key the section builds exists in English', () => {

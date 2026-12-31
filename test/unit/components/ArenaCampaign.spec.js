@@ -54,6 +54,15 @@ describe('components/ArenaCampaign', () => {
     expect(w.find('.arena-campaign__more a').attributes('href')).toBe('#arena-routine')
   })
 
+  it('says free only while a free account is on offer, and the cost otherwise', () => {
+    const open = make({ freeOpen: true })
+    expect(open.find('.arena-campaign__cta').text()).toBe('Arena_Join_Free')
+    expect(open.find('.arena-campaign__terms').exists()).toBe(false)
+    const closed = make({ freeOpen: false })
+    expect(closed.find('.arena-campaign__cta').text()).toBe('Arena_Invite_Signup')
+    expect(closed.find('.arena-campaign__terms').text()).toBe('Arena_Signup_Cost')
+  })
+
   it('hides the routine link until the routine has loaded', () => {
     expect(make({ hasRoutine: false }).find('.arena-campaign__more').exists()).toBe(false)
   })

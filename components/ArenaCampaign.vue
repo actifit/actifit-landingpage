@@ -7,10 +7,11 @@
       <p class="arena-campaign__about">{{ $t('Arena_Campaign_About') }}</p>
       <div class="arena-campaign__actions">
         <nuxt-link :to="signupPath" no-prefetch class="arena-campaign__cta" @click.native="track('signup')">
-          {{ $t('Arena_Join_Free') }} <i class="fas fa-arrow-right" aria-hidden="true"></i>
+          {{ $t(freeOpen ? 'Arena_Join_Free' : 'Arena_Invite_Signup') }} <i class="fas fa-arrow-right" aria-hidden="true"></i>
         </nuxt-link>
         <a href="#" class="arena-campaign__login" @click.prevent="login">{{ $t('Arena_Have_Account') }}</a>
       </div>
+      <p v-if="!freeOpen" class="arena-campaign__terms">{{ $t('Arena_Signup_Cost') }}</p>
     </div>
     <ul class="arena-campaign__points">
       <li v-for="p in campaign.points" :key="p.key">
@@ -36,6 +37,7 @@
       ch: { type: Object, required: true },
       signupPath: { type: String, required: true },
       promoCode: { type: String, default: '' },
+      freeOpen: { type: Boolean, default: false }, // a free account is on offer right now
       hasRoutine: { type: Boolean, default: false }
     },
     computed: {
@@ -71,6 +73,7 @@
     background: #fdecef;
     border-radius: 16px;
   }
+  .arena-campaign__terms { margin: 12px 0 0; font-size: 0.9rem; }
   .arena-campaign__eyebrow {
     margin: 0 0 6px;
     font-size: 0.78rem;

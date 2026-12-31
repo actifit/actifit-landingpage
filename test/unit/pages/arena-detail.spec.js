@@ -420,13 +420,15 @@ describe('pages/arena/_id (detail)', () => {
         const ctx = { stopPolling: jest.fn() }
         DetailPage.beforeDestroy.call(ctx)
         expect(ctx.stopPolling).toHaveBeenCalled()
-        const nav = { stopPolling: jest.fn(), isLoggedIn: false, isRoutine: true, loadCheckinStatus: jest.fn(), loadRoutine: jest.fn(), loadSpotlight: jest.fn(), servedRoutine: { id: 'old' }, routineLevel: 'hard', routineFailed: true }
+        const nav = { stopPolling: jest.fn(), isLoggedIn: false, isRoutine: true, loadCheckinStatus: jest.fn(), loadRoutine: jest.fn(), loadSpotlight: jest.fn(), loadSignupOffer: jest.fn(), signupOffer: { open: true, code: 'old' }, servedRoutine: { id: 'old' }, routineLevel: 'hard', routineFailed: true }
         DetailPage.watch['$route.params.id'].call(nav)
         expect(nav.stopPolling).toHaveBeenCalled()
         expect(nav.checkin).toBe(null)
         expect(nav.recording).toBe(false)
         // the previous challenge's served routine never shows on the next one
         expect(nav).toMatchObject({ servedRoutine: null, routineLevel: null, routineFailed: false })
+        expect(nav.signupOffer).toBe(null) // no free signup carried over from the last page
+        expect(nav.loadSignupOffer).toHaveBeenCalled()
         expect(nav.loadRoutine).toHaveBeenCalled()
         expect(nav.loadSpotlight).toHaveBeenCalled() // the next round's draw, never the previous one's
       })

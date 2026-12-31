@@ -13,7 +13,7 @@ const HOLD = {
 }
 
 const mountPage = (over = {}) => {
-  global.fetch = jest.fn(() => Promise.resolve({ ok: false, json: () => Promise.resolve({}) }))
+  global.fetch = jest.fn(() => Promise.resolve({ ok: !!over.offer, json: () => Promise.resolve(over.offer || {}) }))
   const loaders = {
     loadAfitBalance: jest.fn(), loadCheckinStatus: jest.fn(), loadSpotlight: jest.fn(),
     loadRoutine: jest.fn(), loadStandings: jest.fn()
@@ -34,7 +34,7 @@ const mountPage = (over = {}) => {
       $t: (k) => k,
       $i18n: { locale: 'en' },
       $route: { params: { id: HOLD.id }, query: {}, path: '/arena/' + HOLD.id },
-      $store: { getters: {}, state: {}, dispatch: jest.fn(() => Promise.resolve()), commit: jest.fn() },
+      $store: { getters: {}, state: {}, dispatch: jest.fn(over.dispatch || (() => Promise.resolve())), commit: jest.fn() },
       $processTrxFunc: over.processTrx || jest.fn(() => Promise.resolve({ success: true })),
       $keychainMissing: () => false
     },
@@ -50,6 +50,16 @@ describe('pages/arena/_id: the Hold Strong hero is wired to the page', () => {
     const { hero, w } = mountPage()
     expect(hero().exists()).toBe(true)
     expect(w.find('.arena-hero').exists()).toBe(false)
+  })
+
+  it('a logged-out visitor gets the free signup when it is open, though the login step never finishes', async () => {
+    const { w, hero } = mountPage({ dispatch: () => new Promise(() => {}), offer: { open: true, code: 'hs_page' } })
+    expect(hero().props('freeOpen')).toBe(false) // honest until the bot has answered
+    await new Promise((resolve) => setTimeout(resolve, 0))
+    await w.vm.$nextTick()
+    expect(global.fetch.mock.calls.map(c => c[0])).toContain(process.env.actiAppUrl + 'app/signupOffer?page=def_hold_strong')
+    expect(hero().props('freeOpen')).toBe(true)
+    expect(hero().props('signupPath')).toBe('/signup?promo=hs_page&redirect=%2Farena%2Fdef_hold_strong')
   })
 
   it('login: the modal is rendered on the first click (not only on the second)', () => {
