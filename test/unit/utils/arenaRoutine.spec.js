@@ -1,4 +1,4 @@
-import { MOBILITY_ROUTINE, isRoutineChallenge, routineFor, dayCells, dayIndex, currentStreak, sharedRanks, localResetTime, utcDay, moveArtUrl, moveLoopUrl, streakClock } from '~/utils/arenaRoutine'
+import { MOBILITY_ROUTINE, isRoutineChallenge, routineFor, dayCells, dayIndex, currentStreak, sharedRanks, localResetTime, clockLocale, utcDay, moveArtUrl, moveLoopUrl, streakClock } from '~/utils/arenaRoutine'
 
 const WIN = { start: '2026-12-01T00:00:00.000Z', end: '2026-12-15T00:00:00.000Z' }
 const at = s => Date.parse(s)
@@ -75,6 +75,14 @@ describe('utils/arenaRoutine', () => {
     expect(streakClock(WIN, at('2026-12-20T00:00:00Z'))).toBe(at('2026-12-15T00:00:00Z') - 1)
     expect(streakClock(WIN, at('2026-12-05T00:00:00Z'))).toBe(at('2026-12-05T00:00:00Z'))
     expect(streakClock(null, 5)).toBe(5)
+  })
+
+  it('clockLocale follows the page language, in the visitor\'s own variant', () => {
+    expect(clockLocale('ar', ['en-US', 'en'])).toBe('ar')
+    expect(clockLocale('en', ['fr', 'en-GB', 'en-US'])).toBe('en-GB')
+    expect(clockLocale(undefined, undefined)).toMatch(/^en/)
+    expect(clockLocale('de', null)).toBe('de')
+    expect(localResetTime(at('2026-12-05T10:00:00Z'), 'ar')).not.toMatch(/[AP]M/)
   })
 
   it('localResetTime formats the next 00:00 UTC; utcDay is the ISO date', () => {

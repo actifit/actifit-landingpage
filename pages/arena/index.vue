@@ -29,7 +29,7 @@
         <div class="arena-feature__body">
           <span class="arena-feature__eyebrow"><i class="fas fa-star" aria-hidden="true"></i> {{ $t('Arena_Featured_Event') }}</span>
           <h2 class="arena-feature__title">{{ featured.title || featured.id }}</h2>
-          <p class="arena-feature__tagline">{{ cat(featured).tagline }}</p>
+          <p class="arena-feature__tagline">{{ tagline(featured) }}</p>
           <ul class="arena-card__meta">
             <li v-if="duration(featured)"><i class="fas fa-hourglass-half" aria-hidden="true"></i> {{ duration(featured) }}</li>
             <li v-if="arenaState(featured) === 'upcoming' && starts(featured)"><i class="fas fa-play" aria-hidden="true"></i> {{ $t('Arena_Starts') }} {{ starts(featured) }}</li>
@@ -53,10 +53,10 @@
 
             <div class="arena-card__body">
               <h2 class="arena-card__title">{{ ch.title || ch.id }}</h2>
-              <p class="arena-card__tagline">{{ cat(ch).tagline }}</p>
+              <p class="arena-card__tagline">{{ tagline(ch) }}</p>
 
               <ul class="arena-card__meta">
-                <li><i class="fas fa-sync-alt" aria-hidden="true"></i> {{ isRoutine(ch) && cat(ch).recurrence === 'Seasonal' ? $t('Arena_Every_2_Weeks') : cat(ch).recurrence }}</li>
+                <li><i class="fas fa-sync-alt" aria-hidden="true"></i> {{ recurrence(ch) }}</li>
                 <li v-if="duration(ch)"><i class="fas fa-hourglass-half" aria-hidden="true"></i> {{ duration(ch) }}</li>
                 <li v-if="arenaState(ch) === 'upcoming' && starts(ch)"><i class="fas fa-play" aria-hidden="true"></i> {{ $t('Arena_Starts') }} {{ starts(ch) }}</li>
                 <li v-if="ends(ch)"><i class="fas fa-flag-checkered" aria-hidden="true"></i> {{ $t('Arena_Ends') }} {{ ends(ch) }}</li>
@@ -82,8 +82,9 @@
   import NavbarBrand from '~/components/NavbarBrand'
   import Footer from '~/components/Footer'
   import ListHeadingSection from '~/components/ListHeadingSection'
-  import { catalogFor, artUrl, formatDuration, formatDate, humanize, featuredEvent } from '~/utils/arenaCatalog'
+  import { catalogFor, artUrl, formatDuration, formatDate, humanize, featuredEvent, recurrenceKey } from '~/utils/arenaCatalog'
   import { isRoutineChallenge } from '~/utils/arenaRoutine'
+  import { holdStrongCopy } from '~/utils/arenaHoldStrong'
   import arenaClock from '~/mixins/arenaClock'
 
   export default {
@@ -136,8 +137,17 @@
       cat (ch) {
         return catalogFor(ch)
       },
+      tagline (ch) {
+        return holdStrongCopy(ch, 'Arena_HS_Tagline', catalogFor(ch).tagline, (k, l) => this.$t(k, l))
+      },
+      recurrence (ch) {
+        const value = catalogFor(ch).recurrence
+        if (isRoutineChallenge(ch) && value === 'Seasonal') return this.$t('Arena_Every_2_Weeks')
+        const key = recurrenceKey(value)
+        return key ? this.$t(key) : value
+      },
       duration (ch) {
-        return formatDuration(ch && ch.window)
+        return formatDuration(ch && ch.window, this.$i18n && this.$i18n.locale)
       },
       starts (ch) {
         return formatDate(ch && ch.window && ch.window.start, this.$i18n && this.$i18n.locale)

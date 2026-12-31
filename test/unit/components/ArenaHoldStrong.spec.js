@@ -226,7 +226,8 @@ describe('lang: Arena_HS_* strings', () => {
     .concat(...HOLD_STRONG_MOVES.map(m => ['Arena_HS_Move_' + m.id, 'Arena_HS_Alt_' + m.id]))
 
   it('every key the section builds exists in English', () => {
-    expect(keys.sort()).toEqual([...used].sort())
+    // the page itself uses the two texts below (arena-hold-strong-languages.spec.js)
+    expect(keys.sort()).toEqual([...used, 'Arena_HS_How', 'Arena_HS_Tagline'].sort())
   })
 
   it.each(files)('%s has every key, translated, with the same placeholders and no money or age line', (file) => {

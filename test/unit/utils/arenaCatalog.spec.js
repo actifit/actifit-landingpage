@@ -1,4 +1,4 @@
-import { catalogFor, artUrl, formatDuration, formatDate, scoredByLabel, humanize, featuredEvent } from '@/utils/arenaCatalog'
+import { catalogFor, artUrl, formatDuration, formatDate, scoredByLabel, humanize, featuredEvent, formatUnit, recurrenceKey, metricKey } from '@/utils/arenaCatalog'
 
 describe('utils/arenaCatalog', () => {
   describe('catalogFor', () => {
@@ -47,10 +47,40 @@ describe('utils/arenaCatalog', () => {
       expect(formatDuration(win(14))).toBe('2 weeks')
       expect(formatDuration(win(30))).toBe('1 month')
     })
+    it('uses the page language', () => {
+      expect(formatDuration(win(28), 'ar')).toBe('شهر')
+      expect(formatDuration(win(7), 'de')).toBe('7 Tage')
+      expect(formatDuration(win(14), 'ru')).toBe('2 недели')
+    })
     it('returns empty string for a missing/invalid window', () => {
       expect(formatDuration(null)).toBe('')
       expect(formatDuration({ start: 'x', end: 'y' })).toBe('')
       expect(formatDuration({ start: '2026-01-02T00:00:00Z', end: '2026-01-01T00:00:00Z' })).toBe('')
+    })
+  })
+
+  describe('formatUnit', () => {
+    it('picks the Arabic noun by the number', () => {
+      const min = n => formatUnit(n, 'minute', 'ar')
+      expect([1, 2, 3, 6, 10, 11, 15].map(min)).toEqual(['دقيقة', 'دقيقتان', '3 دقائق', '6 دقائق', '10 دقائق', '11 دقيقة', '15 دقيقة'])
+    })
+    it('falls back to English where units are not supported', () => {
+      const spy = jest.spyOn(Intl, 'NumberFormat').mockImplementation(() => { throw new RangeError('unit') })
+      expect(formatUnit(1, 'week', 'pl')).toBe('1 week')
+      expect(formatUnit(3, 'week', 'pl')).toBe('3 weeks')
+      expect(formatUnit(3, 'week', 'pl', 'narrow')).toBe('3w')
+      spy.mockRestore()
+    })
+  })
+
+  describe('lang keys', () => {
+    it('knows the catalog words and leaves others alone', () => {
+      expect(recurrenceKey('Series')).toBe('Arena_Rec_Series')
+      expect(recurrenceKey('Fortnightly')).toBeFalsy()
+      expect(recurrenceKey('constructor')).toBeFalsy()
+      expect(metricKey({ scoring: { metric: 'routine_sessions' } })).toBe('Arena_Metric_Sessions')
+      expect(metricKey({ scoring: { metric: 'constructor' } })).toBeFalsy()
+      expect(metricKey(null)).toBeFalsy()
     })
   })
 

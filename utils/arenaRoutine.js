@@ -315,6 +315,13 @@ export function streakClock (win, nowMs) {
   return Number.isFinite(end) ? Math.min(nowMs, end - 1) : nowMs
 }
 
+/** The locale for clock times: the visitor's own variant of the page's language when their
+ *  browser lists one (en-GB keeps its 24 hours on the English page), else the page's language. */
+export function clockLocale (pageLocale, preferred = typeof navigator === 'undefined' ? [] : navigator.languages) {
+  const page = String(pageLocale || 'en').toLowerCase()
+  return Array.from(preferred || []).find(l => String(l).toLowerCase().split('-')[0] === page) || page
+}
+
 /** The next 00:00 UTC after `nowMs`, formatted in the viewer's local time ("02:00"). */
 export function localResetTime (nowMs, locale) {
   const next = (Math.floor(nowMs / DAY_MS) + 1) * DAY_MS
