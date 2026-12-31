@@ -254,6 +254,7 @@
                 <span class="boost-target" v-if="boost.boost_beneficiary == 'friend'">{{ $t('to_a_friend') }}</span>
                 <span class="boost-target" v-else>{{ $t('to_you') }}</span>
                 <span class="boost-condition" v-if="boostConditionText(boost)">{{ boostConditionText(boost) }}</span>
+                <span class="boost-condition" v-if="boostLimit(boost)">{{ $t('boost_limit', { limit: boostLimit(boost) }) }}</span>
               </li>
             </ul>
           </div>
@@ -330,6 +331,7 @@
       </div>
 
       <div v-else-if="product.type == 'ingame'">
+        <p v-if="waitWarning" class="boost-wait-note" role="status"><i class="fas fa-hourglass-half" aria-hidden="true"></i> {{ waitWarning }}</p>
         <div v-if="grabConsumableItem()" class="ingame-status-panel">
           <a
             class="btn btn-lg w-100 book-button ingame-action-btn"
@@ -354,6 +356,7 @@
                 <i class="fas" :class="grabConsumableItem().status == 'active' ? 'fa-toggle-on' : 'fa-toggle-off'"></i>
                 {{ grabConsumableItem().status == 'active' ? $t('Active') : $t('Inactive') }}
               </span>
+              <small v-if="boostState()" class="d-block boost-state" :class="'is-' + boostState()">{{ $t(boostState() === 'waiting' ? 'boost_state_waiting' : 'boost_state_boosting') }}</small>
             </div>
 
             <div class="count-summary-item">
@@ -1281,6 +1284,36 @@
   flex-wrap: wrap;
 }
 
+.boost-wait-note {
+  margin: 0 0 12px;
+  padding: 10px 12px;
+  border-radius: 8px;
+  background: #fff4d6;
+  color: #6b4700;
+  font-size: 0.88rem;
+}
+
+html.dark-mode .boost-wait-note {
+  background: #3a2f14;
+  color: #ffdf94;
+}
+
+.boost-state.is-waiting {
+  color: #8a5a00;
+}
+
+.boost-state.is-boosting {
+  color: #1d7a3a;
+}
+
+html.dark-mode .boost-state.is-waiting {
+  color: #ffcf66;
+}
+
+html.dark-mode .boost-state.is-boosting {
+  color: #7fdc9b;
+}
+
 .boost-condition {
   display: block;
   font-size: 0.85em;
@@ -1714,6 +1747,8 @@ import BuyOptionsModal from '~/components/BuyOptionsModal'
 import { getProductPurchaseCurrencies } from '~/utils/marketPricing'
 import { getGadgetLevelClass, eventLastDay, eventSaleState } from '~/utils/marketCatalog'
 import gadgetImageUrl from '~/utils/gadgetImage'
+import { ownEntry } from '~/utils/arenaCatalog'
+import { capLabel, wouldWaitFor } from '~/utils/gadgetBoostLimits'
 import { requestReissueDownloadToken, reissueErrorText, ebookDownloadHref, EBOOK_PURCHASE_AVAILABLE, REAL_PRODUCT_PURCHASE_AVAILABLE } from '~/utils/sessionActions'
 import { gadgetBuyErrorText, gadgetCheckText, fetchBuyCheck, gadgetActivateErrorText, giftFriendNeed, cleanFriendName } from '~/utils/gadgetErrors'
 import escapeHtml from '~/utils/escapeHtml'
@@ -1727,7 +1762,7 @@ import '@morioh/v-lightbox/dist/lightbox.css';
 //import Lightbox from '@morioh/v-lightbox'
 
 export default {
-  props: ['product', 'pros', 'userrank', 'gadgetStats', 'afitPrice', 'realProducts', 'isSaved'],
+  props: ['product', 'pros', 'userrank', 'gadgetStats', 'afitPrice', 'realProducts', 'isSaved', 'boostCaps', 'boostUse'],
   components: {
     BuyOptionsModal,
 
@@ -1867,6 +1902,14 @@ export default {
       }
       return 0;
     },
+    // Shown before buying or activating: why this gadget would wait, or waits already.
+    waitWarning() {
+      if (!this.user || !this.boostUse || this.product.reward_only === true) return '';
+      if (this.boostState() === 'waiting') return this.$t('boost_waiting_note');
+      if (this.activeCount > 0) return '';
+      const boost = wouldWaitFor(this.product, this.boostUse.used, this.boostCaps);
+      return boost ? this.$t('boost_would_wait', { limit: capLabel(boost, this.boostCaps) }) : '';
+    },
     /* only allows user to buy more if they do not have pending orders */
     realProdBuyStatus() {
       /*
@@ -1948,6 +1991,16 @@ export default {
   methods: {
     // the words for a boost's condition (Ember Streak); an unknown one gets a generic line, never
     // its raw value, and no condition gets nothing
+    // "+100 AFIT", or '' while the limits are unknown
+    boostLimit (boost) {
+      return capLabel(boost, this.boostCaps)
+    },
+    // 'boosting' | 'waiting' for the copy the status panel shows, '' when not known
+    boostState () {
+      const item = this.grabConsumableItem()
+      if (!item || item.status !== 'active' || !this.boostUse) return ''
+      return ownEntry(this.boostUse.states, String(item._id)) || ''
+    },
     boostConditionText (boost) {
       const c = boost && boost.boost_condition
       if (c === undefined || c === null || c === '') return ''

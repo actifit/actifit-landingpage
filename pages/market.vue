@@ -282,6 +282,7 @@
 					<div class="detail-panel-inner" ref="detailPanel" v-if="selectedProduct">
 						<Product :key="selectedProduct._id" :product="selectedProduct" :pros="professionals"
 							:userrank="userRank" :gadgetStats="gadgetStats" :realProducts="realProducts"
+							:boostCaps="boostCaps" :boostUse="boostUse"
 							@update-prod="updateProd" :afitPrice="afitPrice" :isSaved="isProductSaved(selectedProduct)"
 							@toggle-save="toggleSavedProduct"
 							@refresh-tickets="refreshTickets" />
@@ -325,6 +326,7 @@
 import NavbarBrand from '~/components/NavbarBrand'
 import Product from '~/components/Product'
 import gadgetImageUrl from '~/utils/gadgetImage'
+import { fetchBoostCaps, fetchActiveGadgets, boostStates } from '~/utils/gadgetBoostLimits'
 import Footer from '~/components/Footer'
 import { mapGetters } from 'vuex'
 import hive from '@hiveio/hive-js'
@@ -370,6 +372,8 @@ export default {
 			savedProductIds: [],
 			currentSort: JSON.stringify({ value: 'price', direction: 'asc' }),
 			prodList: [],
+			boostCaps: {}, // per-report boost limits ({} = unknown)
+			activeGadgets: null, // the user's active gadget rows { own, benefic }
 			afitPrice: 0,
 			gadgetPrizeDrawAvailable: GADGET_PRIZE_DRAW_AVAILABLE, //draw job paused since the 2026-10-21 incident
 			ticketCount: 0,
@@ -411,6 +415,9 @@ export default {
 	computed: {
 		...mapGetters('steemconnect', ['user']),
 		...mapGetters(['userTokens', 'products', 'professionals', 'userRank', 'gadgetStats', 'realProducts', 'cartEntries']),
+		boostUse() {
+			return boostStates(this.activeGadgets, this.products, this.boostCaps);
+		},
 		filteredProducts() {
 			const statusFilter = this.user ? this.currentStatus : '';
 			return filterMarketProducts(
@@ -529,7 +536,9 @@ export default {
 	watch: {
 		user: 'fetchUserData',
 		currentSort: 'reorderProducts',
-		products: 'setProducts',
+		products: 'setProducts', // also reloaded after switching a gadget on or off
+		boostCaps: 'fetchActiveGadgets',
+		gadgetStats: 'fetchActiveGadgets',
 		currentFilter: 'ensureSelection',
 		currentStatus: 'ensureSelection',
 		currentCurrency: 'ensureSelection',
@@ -568,6 +577,13 @@ export default {
 		},
 		gadgetLevelClass(level) {
 			return getGadgetLevelClass(level);
+		},
+		// after the limits, a login, and every change of the user's gadgets
+		async fetchActiveGadgets() {
+			const name = this.user && this.user.account && this.user.account.name;
+			const rows = name && Object.keys(this.boostCaps).length ? await fetchActiveGadgets(process.env.actiAppUrl, name) : null;
+			// a slower answer for a previous account is dropped
+			if (name === (this.user && this.user.account && this.user.account.name)) this.activeGadgets = rows;
 		},
 		refreshTickets() {
 			this.fetchUserBuyTicketEntries();
@@ -611,6 +627,7 @@ export default {
 		},
 		setProducts() {
 			this.prodList = this.products;
+			this.fetchActiveGadgets();
 			this.reorderProducts();
 		},
 		updateProd(prod) {
@@ -1049,6 +1066,7 @@ export default {
 		this.fetchUserData();
 
 		this.fetchGadgetPrizeCycle();
+		fetchBoostCaps(process.env.actiAppUrl).then(caps => { this.boostCaps = caps; });
 
 		await this.prepareData();
 
