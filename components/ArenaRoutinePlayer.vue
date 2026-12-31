@@ -6,7 +6,7 @@
           <i class="fas fa-times" aria-hidden="true"></i>
         </button>
         <span class="rp__count">{{ $t('Arena_Routine_Move_Of', { n: index + 1, total: moves.length }) }}</span>
-        <span class="rp__left">{{ $t('Arena_Routine_Min_Left', { n: minutesLeft }) }}</span>
+        <span class="rp__left">{{ $t('Arena_Routine_Min_Left', { n: minutesLeft, min: minutesLeftText }) }}</span>
       </div>
 
       <div class="rp__bar" aria-hidden="true">
@@ -73,6 +73,7 @@
 </template>
 
 <script>
+  import { formatUnit } from '~/utils/arenaCatalog'
   import { moveArtUrl, moveLoopUrl, doseText } from '~/utils/arenaRoutine'
 
   // Pause between the two sides of a per-side hold (same on Android and iOS).
@@ -120,6 +121,10 @@
         if (this.sets > 1) parts.push(this.$t('Arena_Timer_Set', { n: Math.min(this.set, this.sets), total: this.sets }))
         if (this.perSide && this.phase === 'hold') parts.push(this.$t('Arena_Timer_Side', { n: this.side }))
         return parts.join(' · ')
+      },
+      // "6 minutes" for texts whose noun changes with the number (Arabic)
+      minutesLeftText () {
+        return formatUnit(this.minutesLeft, 'minute', this.$i18n && this.$i18n.locale)
       },
       minutesLeft () {
         const per = this.routine.minutes / this.moves.length

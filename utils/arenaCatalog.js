@@ -163,6 +163,31 @@ export function artUrl (ch) {
   return IMG_BASE + ((ch && ch.art) || c.art) + '.webp'
 }
 
+// Lang keys for the catalog's own words; a value not listed here is shown as it came.
+const RECURRENCE_KEYS = {
+  Weekly: 'Arena_Rec_Weekly',
+  Daily: 'Arena_Rec_Daily',
+  Monthly: 'Arena_Rec_Monthly',
+  Seasonal: 'Arena_Rec_Seasonal',
+  Series: 'Arena_Rec_Series',
+  Event: 'Arena_Rec_Event'
+}
+export function recurrenceKey (value) {
+  return ownEntry(RECURRENCE_KEYS, value)
+}
+
+const METRIC_KEYS = {
+  activity_count: 'Arena_Metric_Activity',
+  goal_hit: 'Arena_Metric_Goal',
+  steps: 'Arena_Metric_Steps',
+  distance: 'Arena_Metric_Distance',
+  routine_completion: 'Arena_Metric_Days',
+  routine_sessions: 'Arena_Metric_Sessions'
+}
+export function metricKey (ch) {
+  return ownEntry(METRIC_KEYS, ch && ch.scoring && ch.scoring.metric)
+}
+
 // What the challenge is scored on — human label for scoring.metric.
 const METRIC_LABELS = {
   activity_count: 'total activity',
@@ -177,20 +202,29 @@ export function scoredByLabel (ch) {
   return METRIC_LABELS[m] || String(m).replace(/_/g, ' ')
 }
 
+// "15 minutes" in the page's language, with that language's own plural form.
+// `display` is Intl's unitDisplay; English is the fallback on browsers without unit formatting.
+const unitFormats = {}
+export function formatUnit (n, unit, locale, display = 'long') {
+  const loc = locale || 'en'
+  const key = loc + unit + display
+  try {
+    unitFormats[key] = unitFormats[key] || new Intl.NumberFormat(loc, { style: 'unit', unit, unitDisplay: display })
+    return unitFormats[key].format(n)
+  } catch (e) {
+    return display === 'narrow' ? n + unit[0] : n + ' ' + unit + (n === 1 ? '' : 's')
+  }
+}
+
 // Humanized window length, e.g. "1 day", "7 days", "2 weeks", "1 month".
-export function formatDuration (win) {
+export function formatDuration (win, locale) {
   if (!win || !win.start || !win.end) return ''
   const ms = new Date(win.end).getTime() - new Date(win.start).getTime()
   if (!isFinite(ms) || ms <= 0) return ''
   const days = Math.round(ms / 86400000)
-  if (days <= 1) return '1 day'
-  if (days < 14) return days + ' days'
-  if (days < 28) {
-    const weeks = Math.round(days / 7)
-    return weeks + (weeks === 1 ? ' week' : ' weeks')
-  }
-  const months = Math.round(days / 30)
-  return months + (months === 1 ? ' month' : ' months')
+  if (days < 14) return formatUnit(Math.max(1, days), 'day', locale)
+  if (days < 28) return formatUnit(Math.round(days / 7), 'week', locale)
+  return formatUnit(Math.round(days / 30), 'month', locale)
 }
 
 // Machine enum → readable label (league_fixture → "league fixture").
@@ -233,27 +267,30 @@ export function displayState (ch, now = Date.now()) {
   return ch.state
 }
 
-// "2d 4h", "5h 12m", "12m 5s".
-export function formatCountdown (ms) {
+// "2d 4h", "5h 12m", "12m 5s". Other languages use the short units: some of their
+// one-letter ones are English or ambiguous.
+export function formatCountdown (ms, locale) {
   if (!isFinite(ms) || ms <= 0) return ''
   const s = Math.floor(ms / 1000)
   const d = Math.floor(s / 86400)
   const h = Math.floor((s % 86400) / 3600)
   const m = Math.floor((s % 3600) / 60)
-  if (d > 0) return `${d}d ${h}h`
-  if (h > 0) return `${h}h ${m}m`
-  return `${m}m ${s % 60}s`
+  const display = /^en\b/.test(locale || 'en') ? 'narrow' : 'short'
+  const u = (n, unit) => formatUnit(n, unit, locale, display)
+  if (d > 0) return `${u(d, 'day')} ${u(h, 'hour')}`
+  if (h > 0) return `${u(h, 'hour')} ${u(m, 'minute')}`
+  return `${u(m, 'minute')} ${u(s % 60, 'second')}`
 }
 
 // What the countdown chip says: { kind: 'starts' | 'ends', text }, or null once the
 // window is over or unknown.
-export function countdownFor (ch, now = Date.now()) {
+export function countdownFor (ch, now = Date.now(), locale) {
   // a cancelled or settled round has nothing left to count down to
   if (!ch || isFinishedState(ch.state)) return null
   const w = windowMs(ch)
   if (!w) return null
-  if (w.start !== null && now < w.start) return { kind: 'starts', text: formatCountdown(w.start - now) }
-  if (w.end !== null && now < w.end) return { kind: 'ends', text: formatCountdown(w.end - now) }
+  if (w.start !== null && now < w.start) return { kind: 'starts', text: formatCountdown(w.start - now, locale) }
+  if (w.end !== null && now < w.end) return { kind: 'ends', text: formatCountdown(w.end - now, locale) }
   return null
 }
 
