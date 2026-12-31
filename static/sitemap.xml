@@ -11,6 +11,21 @@
     <changefreq>monthly</changefreq>
   </url>
   <url>
+    <loc>https://actifit.io/arena</loc>
+    <priority>0.8</priority>
+    <changefreq>daily</changefreq>
+  </url>
+  <url>
+    <loc>https://actifit.io/arena/def_hold_strong</loc>
+    <priority>0.8</priority>
+    <changefreq>daily</changefreq>
+  </url>
+  <url>
+    <loc>https://actifit.io/arena/def_hops_28d</loc>
+    <priority>0.7</priority>
+    <changefreq>daily</changefreq>
+  </url>
+  <url>
     <loc>https://actifit.io/activity</loc>
     <priority>0.8</priority>
     <changefreq>daily</changefreq>

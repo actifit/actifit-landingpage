@@ -198,10 +198,16 @@ export function humanize (s) {
   return typeof s === 'string' ? s.replace(/_/g, ' ') : s
 }
 
-// Locale date (guards "Invalid Date").
-export function formatDate (iso) {
-  const d = new Date(iso)
-  return isNaN(d.getTime()) ? '' : d.toLocaleDateString()
+// The UTC day of a window's start, or of its last moment with `isEnd` (window ends are
+// exclusive: 1 Feb 00:00 is "31 Jan"). In UTC and the page's language, so every visitor
+// and the server render the same day. '' for an invalid date.
+export function formatDate (iso, locale, isEnd) {
+  const ms = Date.parse(iso) - (isEnd ? 1 : 0)
+  if (isNaN(ms)) return ''
+  const opts = { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' }
+  try {
+    return new Date(ms).toLocaleDateString(locale || 'en', opts)
+  } catch (e) { return new Date(ms).toLocaleDateString('en', opts) }
 }
 
 const HOUR = 3600000

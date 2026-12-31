@@ -140,10 +140,10 @@
         return formatDuration(ch && ch.window)
       },
       starts (ch) {
-        return formatDate(ch && ch.window && ch.window.start)
+        return formatDate(ch && ch.window && ch.window.start, this.$i18n && this.$i18n.locale)
       },
       ends (ch) {
-        return formatDate(ch && ch.window && ch.window.end)
+        return formatDate(ch && ch.window && ch.window.end, this.$i18n && this.$i18n.locale, true)
       }
     }
   }

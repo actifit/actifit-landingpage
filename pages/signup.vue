@@ -7,14 +7,17 @@
 
         <!-- Hero -->
         <div class="signup-hero text-center mb-4">
-          <!-- from an ad's free link (?promo=): no fee to explain -->
-          <h1 class="signup-headline">{{ $t(freeSignup ? 'signup.free_headline' : 'signup.headline') }}</h1>
-          <p class="signup-sub">{{ $t(freeSignup ? 'signup.free_sub' : 'signup.hero_sub') }}</p>
+          <!-- a free link (?promo=): free only once the server says it works right now -->
+          <h1 class="signup-headline">{{ checkingLink ? $t('create_account') : $t(freeSignup ? 'signup.free_headline' : 'signup.headline') }}</h1>
+          <p class="signup-sub">{{ checkingLink ? $t('signup.free_checking') : $t(freeSignup ? 'signup.free_sub' : 'signup.hero_sub') }}</p>
           <p class="signup-social-proof"><i class="fas fa-users text-brand mr-1"></i>{{ $t('signup.social_proof') }}</p>
         </div>
 
         <!-- Kill switch (utils/sessionActions.js): say so up front, before anyone sends a payment -->
         <div v-if="!signupAvailable" class="alert alert-warning text-center mb-4" role="alert">{{ $t('signup_unavailable') }}</div>
+
+        <!-- the free link they opened gives no free account now: say why, and what one costs -->
+        <div v-if="linkClosedText" class="alert alert-warning text-center mb-4" role="alert">{{ linkClosedText }} {{ $t('signup.free_closed_cost') }}</div>
 
         <!-- Step indicator -->
         <div class="signup-step-indicator mb-5">
@@ -108,7 +111,7 @@
                 <div class="alert alert-warning py-2" role="alert" v-if="recaptchaUnavailable">{{ $t('captcha_unavailable') }}</div>
 
                 <!-- Fee explanation micro-card (not for a free link) -->
-                <div class="card signup-fee-card mb-3" v-if="!freeSignup">
+                <div class="card signup-fee-card mb-3" v-if="showFee">
                   <div class="card-body py-3">
                     <h6 class="card-title mb-2 text-brand">{{ $t('signup.fee_card_title') }}</h6>
                     <ul class="mb-2 pl-4">
@@ -137,15 +140,15 @@
                      in this browser; only the public keys go to the server, which answers with the
                      amount and a memo bound to these exact details (actifit-bot signup_with_keys.js). -->
                 <template v-if="signupAvailable">
-                <!-- Promo code toggle -->
-                <div class="form-group mb-3">
+                <!-- Promo code toggle (a working free link needs no choice) -->
+                <div class="form-group mb-3" v-if="showFee">
                   <div class="custom-control custom-checkbox">
                     <input type="checkbox" class="custom-control-input" id="promo-code-chkbx" v-model="promo_code_chkbx" :disabled="!!quote || quoting">
                     <label class="custom-control-label font-weight-normal" for="promo-code-chkbx">{{ $t('promo_code') }}</label>
                   </div>
                 </div>
 
-                <div v-if="promo_code_chkbx" class="form-group mb-3">
+                <div v-if="promo_code_chkbx" v-show="showFee" class="form-group mb-3">
                   <label for="promo-code-val">{{ $t('promo_code') }}</label>
                   <input type="text" class="form-control form-control-lg" id="promo-code-val" ref="promo-code-val"
                     v-model="promo_code_val" :readonly="!!quote || quoting" />
@@ -228,7 +231,7 @@
                   <button v-on:click="checkFunds" :disabled="checkingFunds" class="btn btn-brand btn-lg w-100" v-else-if="!promo_code_chkbx && !accountCreated">
                     {{ $t('Steem_sent') }}
                   </button>
-                  <button v-on:click="checkFunds" :disabled="checkingFunds || quoting" class="btn btn-brand btn-lg w-100" v-else-if="!accountCreated">
+                  <button v-on:click="checkFunds" :disabled="checkingFunds || quoting || checkingLink" class="btn btn-brand btn-lg w-100" v-else-if="!accountCreated">
                     {{ $t('create_account') }}
                   </button>
                   <a href="#" class="d-inline-block mt-2 small" v-if="quote && !paymentSent && !checkingFunds && !accountCreated" @click.prevent="editDetails">{{ $t('swk_edit_details') }}</a>
@@ -307,7 +310,7 @@
                 <div class="card-body pb-2">
                   <h6 class="text-brand mb-3">{{ $t('signup.faq_title') }}</h6>
 
-                  <div class="mb-2">
+                  <div v-if="showFee" class="mb-2">
                     <a class="signup-faq-toggle d-block" data-toggle="collapse" href="#faqItem1" role="button"
                       aria-expanded="false">
                       {{ $t('signup.faq_q1') }}
@@ -317,7 +320,7 @@
                     </div>
                   </div>
 
-                  <div class="mb-2">
+                  <div v-if="showFee" class="mb-2">
                     <a class="signup-faq-toggle d-block" data-toggle="collapse" href="#faqItem2" role="button"
                       aria-expanded="false">
                       {{ $t('signup.faq_q2') }}
@@ -364,11 +367,11 @@
           <div class="card signup-section-card mb-4">
             <div class="card-body pb-2">
               <h6 class="text-brand mb-3">{{ $t('signup.faq_title') }}</h6>
-              <div class="mb-2">
+              <div v-if="showFee" class="mb-2">
                 <a class="signup-faq-toggle d-block" data-toggle="collapse" href="#faqItem1Mobile" role="button">{{ $t('signup.faq_q1') }}</a>
                 <div class="collapse" id="faqItem1Mobile"><p class="signup-faq-answer mt-1 mb-2">{{ $t('signup.faq_a1') }}</p></div>
               </div>
-              <div class="mb-2">
+              <div v-if="showFee" class="mb-2">
                 <a class="signup-faq-toggle d-block" data-toggle="collapse" href="#faqItem2Mobile" role="button">{{ $t('signup.faq_q2') }}</a>
                 <div class="collapse" id="faqItem2Mobile"><p class="signup-faq-answer mt-1 mb-2">{{ $t('signup.faq_a2') }}</p></div>
               </div>
@@ -398,6 +401,7 @@ import { SIGNUP_AVAILABLE } from '~/utils/sessionActions'
 import { AGE_RESTRICTED } from '~/utils/ageRestriction'
 import { generatePassword } from '~/utils/generatePassword'
 import { arenaReturnPath, rememberedReferrer, forgetReferrer, cleanPromo } from '~/utils/arenaInvite'
+import { fetchSignupOffer } from '~/utils/signupOffer'
 import { Signature, hash } from '@hiveio/hive-js/lib/auth/ecc'
 import signedChallengeLogin from '~/mixins/signedChallengeLogin'
 import { metaBrowserIds, hasConsent } from '~/plugins/metaPixel'
@@ -421,6 +425,18 @@ const PROMO_WAIT_MS = 60 * 1000
 //the first login of a brand new account is retried once, after this
 const LOGIN_RETRY_MS = 3000
 
+//reasons a link's free signup is closed (bot /app/signupOffer, and a refused submit)
+const LINK_CLOSED = {
+  paused: 'swk_promo_paused',
+  promo_paused: 'swk_promo_paused',
+  closed: 'swk_promo_closed',
+  daily_limit: 'swk_promo_daily_limit',
+  promo_daily_limit: 'swk_promo_daily_limit',
+  network_limit: 'swk_promo_network', //a daily, a total or a wrong-code limit: the server doesn't say which
+  promo_ip_limit: 'swk_promo_ip_limit',
+  promo_ip_total: 'swk_promo_ip_total',
+}
+
 export default {
   head() {
     return {
@@ -439,6 +455,7 @@ export default {
   // logs the new account in with the posting key made here, to go back to the challenge
   mixins: [signedChallengeLogin],
   data() {
+    const linkPromo = cleanPromo(this.$route && this.$route.query && this.$route.query.promo);
     return {
       signupAvailable: SIGNUP_AVAILABLE,
       checkingFunds: false,
@@ -468,8 +485,11 @@ export default {
       //reCAPTCHA could not load (blocked by the browser, an extension or the network)
       recaptchaUnavailable: false,
       email: '',
-      promo_code_chkbx: false,
-      promo_code_val: '',
+      //a link's code (?promo=) is set from the first render, so the payment choice never shows for it
+      promo_code_chkbx: !!linkPromo,
+      promo_code_val: linkPromo,
+      //what the server says about the link's code (utils/signupOffer.js); '' without a link
+      linkOffer: linkPromo ? 'checking' : '',
       reg: /^(([^<>()\[\]\\.,;:\s@"]+(\.[^<>()\[\]\\.,;:\s@"]+)*)|(".+"))@((\[[0-9]{1,3}\.[0-9]{1,3}\.[0-9]{1,3}\.[0-9]{1,3}])|(([a-zA-Z\-0-9]+\.)+[a-zA-Z]{2,24}))$/,
       usernameCheckTimer: null,
       //signedChallengeLogin: logging the new account in to go back to the challenge
@@ -486,11 +506,23 @@ export default {
       if (this.processStarted || this.quote) return 2;
       return 1;
     },
-    //the challenge an Arena invite came from (?redirect=/arena/<id>); nothing else is honoured
-    //opened from a free link (an ad's ?promo=): the page leads with the free account, not the fee
+    //opened from a free link (an ad's ?promo=) that works right now: the page leads with the
+    //free account, not the fee
     freeSignup() {
-      return !!cleanPromo(this.$route && this.$route.query && this.$route.query.promo);
+      return this.linkOffer === 'open';
     },
+    checkingLink() {
+      return this.linkOffer === 'checking';
+    },
+    showFee() {
+      return !this.freeSignup && !this.checkingLink;
+    },
+    //why the link's free signup is closed, or '' (also for a code the server doesn't describe)
+    linkClosedText() {
+      const key = LINK_CLOSED[this.linkOffer];
+      return key ? this.$t(key) : '';
+    },
+    //the challenge an Arena invite came from (?redirect=/arena/<id>); nothing else is honoured
     returnPath() {
       return arenaReturnPath(this.$route.query.redirect);
     },
@@ -502,6 +534,8 @@ export default {
     clearTimeout(this.pollTimer);
   },
   async mounted() {
+    if (this.checkingLink) this.checkLinkPromo();
+
     //warn before the user sends a payment that signup cannot confirm
     this.$recaptchaLoaded().catch(() => { this.recaptchaUnavailable = true })
 
@@ -514,13 +548,6 @@ export default {
     hive.config.set('alternative_api_endpoints', process.env.altHiveNodes);
 
     hive.api.setOptions({ url: properNode });
-
-    //if a promo code is available, let's set it accordingly (the same check as freeSignup)
-    const linkPromo = cleanPromo(this.$route.query.promo);
-    if (linkPromo) {
-      this.promo_code_chkbx = true;
-      this.promo_code_val = linkPromo;
-    }
 
     //a referral link with a malformed name is ignored rather than blocking signup
     //no referrer on the link: the last Arena invite this browser opened (kept 30 days)
@@ -682,6 +709,19 @@ export default {
         return { reason: 'server_error', retryable: true };
       }
     },
+    //does the link's free signup work right now? (submit checks everything again)
+    async checkLinkPromo() {
+      const offer = await fetchSignupOffer({ code: this.promo_code_val });
+      if (this._isDestroyed || !this.checkingLink) return;
+      if (LINK_CLOSED[offer.reason]) this.closeLink(offer.reason);
+      else this.linkOffer = offer.reason;
+    },
+    //the link gives no free account: back to the normal paid form, with the reason on top
+    closeLink(reason) {
+      this.linkOffer = reason;
+      this.promo_code_chkbx = false;
+      this.promo_code_val = '';
+    },
     showSignupError(reason) {
       const msg = {
         signup_disabled: 'swk_paused',
@@ -694,12 +734,22 @@ export default {
         captcha_unavailable: 'swk_try_again',
         promo_ip_limit: 'swk_promo_ip_limit',
         promo_daily_limit: 'swk_promo_daily_limit',
+        promo_paused: 'swk_promo_paused',
+        promo_ip_total: 'swk_promo_ip_total',
         rate_limited: 'swk_rate_limited',
         payment_insufficient: 'swk_underpaid',
         payment_pending: 'swk_not_seen_yet',
         [AGE_RESTRICTED]: 'age_restricted_notice',
       }[reason] || 'swk_try_again';
       if (reason === AGE_RESTRICTED) this.ageRestricted = true;
+      //the page must stop promising a free account the server has just refused
+      if (this.linkOffer && this.promo_code_chkbx) {
+        if (LINK_CLOSED[reason]) this.closeLink(reason);
+        //used up or ended since the page opened
+        else if (reason === 'promo_invalid' && this.linkOffer === 'open') this.closeLink('closed');
+        //the free way may stay shut for this visitor: show the promo box again, so they can pay instead
+        else if (['promo_invalid', 'captcha_required', 'captcha_failed'].includes(reason)) this.linkOffer = 'unknown';
+      }
       this.error_proceeding = true;
       this.error_msg = this.$t(msg);
       return false;
@@ -804,13 +854,15 @@ export default {
         return;
       }
       this.checkingFunds = false;
+      //by what was submitted too: the box can change meanwhile, and showSignupError may untick it (closeLink)
+      const free = this.promo_code_chkbx || !!this.quote.fields.promo_code;
       //switched off after a paid user may have paid: "don't send any payment" would be wrong there
-      this.showSignupError(out.reason === 'signup_disabled' && !this.promo_code_chkbx ? 'payment_pending' : out.reason);
+      this.showSignupError(out.reason === 'signup_disabled' && !free ? 'payment_pending' : out.reason);
       //a final failure after paying needs support (refund): show how to reach them
       //a wrong promo code frees these details on the server: let the user fix the code
       //a promo signup that fails for good paid nothing: unlock the form so the user can change it
       //a free signup that stops here (refused, or a limit an hour or a day away) paid nothing either
-      if (out.reason === 'promo_invalid' || this.promo_code_chkbx) { this.quote = null; this.paymentSent = false; }
+      if (out.reason === 'promo_invalid' || free) { this.quote = null; this.paymentSent = false; }
       else if (!out.retryable && !this.ageRestricted) this.resultReturned = true;
     },
     //A new reCAPTCHA v3 token for the server to check, or '' (the server then refuses a promo signup).
