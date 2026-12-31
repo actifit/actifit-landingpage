@@ -5,7 +5,7 @@ import { ownEntry } from '~/utils/arenaCatalog'
  * applies these limits and the API serves them; nothing here is a limit of its own. Without them
  * (an older API, a failed read) every function below says nothing, and the market looks as before.
  *
- * A gadget over the limit is not applied and loses no uses: it waits for a report with room.
+ * A boost over the limit is not applied: its gadget waits for a report with room.
  */
 export async function fetchBoostCaps (apiUrl) {
   try {
@@ -24,8 +24,7 @@ export async function fetchActiveGadgets (apiUrl, user) {
 }
 
 const kindOf = b => b.boost_unit + ':' + b.boost_type
-const boostsOf = p => (p && p.benefits && Array.isArray(p.benefits.boosts)) ? p.benefits.boosts : []
-const isConditional = boosts => boosts.some(b => b.boost_condition)
+const boostsOf = p => (p && p.benefits && Array.isArray(p.benefits.boosts)) ? p.benefits.boosts.filter(Boolean) : []
 
 // As the voter counts it: the amount, or the midpoint of a range.
 function amountOf (b) {
@@ -66,37 +65,45 @@ function apply (boosts, side, used, caps) {
 }
 
 /**
- * What the user's active gadgets do on their next report, in the voter's order: their own
- * first, then those a friend points at them.
- * Returns { states: { <gadget row id>: 'boosting' | 'waiting' }, used: { <kind>: amount } }.
- * After a gadget whose boosts are not known here, or that depends on a condition, 'boosting' is
- * no longer certain and is left out; 'waiting' still holds.
+ * What the user's active gadgets do on their next report: { <gadget row id>: 'boosting' | 'waiting' }.
+ * In the voter's order: their own rows as the API lists them, then those a friend points at them.
+ * A gadget not listed here, or one that depends on a condition, may or may not use up room, so
+ * nothing is said about the rows after it.
  */
 export function boostStates (active, products, caps) {
-  const out = { states: {}, used: {} }
-  if (!active || !Object.keys(caps || {}).length) return out
-  const byId = new Map((products || []).map(p => [String(p._id), p]))
+  const states = {}
+  if (!active || !Object.keys(caps || {}).length) return states
+  const byId = new Map((products || []).filter(Boolean).map(p => [String(p._id), p]))
+  const used = {}
   const seen = new Set()
-  let certain = true
   const rows = active.own.map(r => [r, 'self']).concat(active.benefic.map(r => [r, 'friend']))
   for (const [row, side] of rows) {
-    const id = String(row._id)
-    if (seen.has(id)) continue
-    seen.add(id)
-    const product = byId.get(String(row.gadget))
-    if (!product || isConditional(boostsOf(product))) {
-      certain = false
-      continue
-    }
-    const state = apply(boostsOf(product), side, out.used, caps)
-    if (state === 'waiting' || (state && certain)) out.states[id] = state
+    if (!row || seen.has(String(row._id))) continue
+    seen.add(String(row._id))
+    const boosts = boostsOf(byId.get(String(row.gadget)))
+    if (!byId.has(String(row.gadget)) || boosts.some(b => b.boost_condition)) break
+    const state = apply(boosts, side, used, caps)
+    if (state) states[row._id] = state
   }
-  return out
+  return states
 }
 
-// The boost that would make one more copy of `product` wait, given what is in use; else null.
-export function wouldWaitFor (product, used, caps) {
-  const boosts = boostsOf(product)
-  if (isConditional(boosts) || apply(boosts, 'self', { ...used }, caps) !== 'waiting') return null
-  return boosts.find(b => b.boost_beneficiary === 'self' && capOf(b, caps) !== null) || null
+/**
+ * The boost that would wait if `product` were switched on now, else null. `copy` is the user's
+ * switched-off copy: it takes its own place among their rows (ids grow with time), which can be
+ * before active ones. Without one, a new copy comes after all their own.
+ */
+export function wouldWaitFor (product, copy, active, products, caps) {
+  if (!product || !active) return null
+  const id = copy ? String(copy._id) : 'new'
+  const own = active.own.filter(r => r && String(r._id) !== id)
+  const next = copy ? own.findIndex(r => String(r._id) > id) : -1
+  own.splice(next < 0 ? own.length : next, 0, { _id: id, gadget: product._id })
+  if (boostStates({ own, benefic: active.benefic }, products, caps)[id] !== 'waiting') return null
+  return boostsOf(product).find(b => b.boost_beneficiary === 'self' && capOf(b, caps) !== null) || null
+}
+
+// A gadget that also boosts a friend is used up by the friend's reports even while it waits here.
+export function waitsForFree (product) {
+  return !boostsOf(product).some(b => b.boost_beneficiary === 'friend')
 }

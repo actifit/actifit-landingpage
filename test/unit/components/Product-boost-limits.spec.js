@@ -30,31 +30,53 @@ const make = async (props, item) => {
   return w
 }
 
+const full = { _id: 'full', benefits: { boosts: [{ boost_type: 'percent_reward', boost_unit: 'AFIT', boost_amount: 140, boost_beneficiary: 'self' }] } }
+const limits = (own, extra) => ({ boostCaps: CAPS, products: [gadget(), full], activeGadgets: { own, benefic: [] }, ...extra })
+const FULL = { _id: 'row0', gadget: 'full' }
+const CANDLE = { _id: 'row1', gadget: 'candle' }
+const note = w => (w.find('.boost-wait-note').exists() ? w.find('.boost-wait-note').text() : '')
+
 describe('Product: per-report boost limit', () => {
   it('shows the limit, and nothing at all while it is unknown', async () => {
-    const w = await make({ boostCaps: CAPS, boostUse: { states: {}, used: {} } })
+    const w = await make(limits([]))
     expect(w.text()).toContain('T:boost_limit{"limit":"+150% AFIT"}')
-    expect(w.find('.boost-wait-note').exists()).toBe(false)
-    for (const props of [{}, { boostCaps: {}, boostUse: { states: {}, used: {} } }]) {
-      expect((await make(props, {})).text()).not.toMatch(/boost_(limit|state|would|waiting)/)
+    expect(note(w)).toBe('')
+    for (const props of [{}, limits([FULL], { boostCaps: {} })]) {
+      expect((await make(props, {})).text()).not.toMatch(/boost_(limit|state|would|wait)/)
     }
   })
 
   it('warns before buying or activating a gadget that would wait', async () => {
-    const full = { boostCaps: CAPS, boostUse: { states: {}, used: { 'AFIT:percent_reward': 140 } } }
-    expect((await make(full)).find('.boost-wait-note').text()).toContain('T:boost_would_wait{"limit":"+150% AFIT"}')
-    expect((await make(full, { status: 'bought' })).find('.boost-wait-note').exists()).toBe(true)
-    expect((await make({ ...full, product: gadget({ reward_only: true }) })).find('.boost-wait-note').exists()).toBe(false)
+    const text = 'T:boost_would_wait{"limit":"+150% AFIT"} T:boost_wait_free'
+    expect(note(await make(limits([FULL])))).toBe(text)
+    expect(note(await make(limits([FULL]), { status: 'bought' }))).toBe(text)
+    // an older copy comes before the active one and boosts
+    expect(note(await make(limits([FULL]), { _id: 'row', status: 'bought' }))).toBe('')
+    expect(note(await make(limits([FULL], { product: gadget({ reward_only: true }) })))).toBe('')
   })
 
   it('says whether an active copy boosts or waits', async () => {
-    const gadgetStats = [{ _id: { gadget: 'candle', status: 'active' }, count: 1 }]
-    const at = state => make({ gadgetStats, boostCaps: CAPS, boostUse: { states: { row1: state }, used: { 'AFIT:percent_reward': 150 } } }, {})
-    const waiting = await at('waiting')
+    const waiting = await make(limits([FULL, CANDLE]), {})
     expect(waiting.find('.boost-state.is-waiting').text()).toBe('T:boost_state_waiting')
-    expect(waiting.find('.boost-wait-note').text()).toContain('T:boost_waiting_note')
-    const boosting = await at('boosting')
+    expect(note(waiting)).toBe('T:boost_waiting_note T:boost_wait_free')
+    const boosting = await make(limits([CANDLE]), {})
     expect(boosting.find('.boost-state.is-boosting').text()).toBe('T:boost_state_boosting')
-    expect(boosting.find('.boost-wait-note').exists()).toBe(false)
+    expect(note(boosting)).toBe('')
+  })
+
+  it('follows a switch at once, whatever the older counts say', async () => {
+    const stats = [{ _id: { gadget: 'candle', status: 'active' }, count: 1 }]
+    // just switched on: no "would wait", with or without the reloaded rows
+    for (const own of [[FULL], [CANDLE, { _id: 'row2', gadget: 'full' }]]) expect(note(await make(limits(own), {}))).toBe('')
+    // just switched off: the counts still say active
+    expect(note(await make(limits([FULL, CANDLE], { gadgetStats: stats }), { status: 'inactive' }))).toContain('T:boost_would_wait')
+  })
+
+  it('does not promise that no uses are lost when a friend\'s report uses the gadget too', async () => {
+    const both = gadget()
+    both.benefits.boosts.push({ boost_type: 'percent_reward', boost_unit: 'AFIT', boost_amount: 5, boost_beneficiary: 'friend' })
+    const props = own => limits(own, { product: both, products: [both, full] })
+    expect(note(await make(props([FULL])))).toBe('T:boost_would_wait{"limit":"+150% AFIT"}')
+    expect(note(await make(props([FULL, CANDLE]), {}))).toBe('T:boost_waiting_note')
   })
 })

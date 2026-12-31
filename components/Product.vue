@@ -1748,7 +1748,7 @@ import { getProductPurchaseCurrencies } from '~/utils/marketPricing'
 import { getGadgetLevelClass, eventLastDay, eventSaleState } from '~/utils/marketCatalog'
 import gadgetImageUrl from '~/utils/gadgetImage'
 import { ownEntry } from '~/utils/arenaCatalog'
-import { capLabel, wouldWaitFor } from '~/utils/gadgetBoostLimits'
+import { capLabel, boostStates, wouldWaitFor, waitsForFree } from '~/utils/gadgetBoostLimits'
 import { requestReissueDownloadToken, reissueErrorText, ebookDownloadHref, EBOOK_PURCHASE_AVAILABLE, REAL_PRODUCT_PURCHASE_AVAILABLE } from '~/utils/sessionActions'
 import { gadgetBuyErrorText, gadgetCheckText, fetchBuyCheck, gadgetActivateErrorText, giftFriendNeed, cleanFriendName } from '~/utils/gadgetErrors'
 import escapeHtml from '~/utils/escapeHtml'
@@ -1762,7 +1762,7 @@ import '@morioh/v-lightbox/dist/lightbox.css';
 //import Lightbox from '@morioh/v-lightbox'
 
 export default {
-  props: ['product', 'pros', 'userrank', 'gadgetStats', 'afitPrice', 'realProducts', 'isSaved', 'boostCaps', 'boostUse'],
+  props: ['product', 'pros', 'userrank', 'gadgetStats', 'afitPrice', 'realProducts', 'isSaved', 'boostCaps', 'activeGadgets', 'products'],
   components: {
     BuyOptionsModal,
 
@@ -1902,13 +1902,22 @@ export default {
       }
       return 0;
     },
+    // { <gadget row id>: 'boosting' | 'waiting' }, {} while the limits are unknown
+    boostStateByRow() {
+      return boostStates(this.activeGadgets, this.products, this.boostCaps);
+    },
     // Shown before buying or activating: why this gadget would wait, or waits already.
     waitWarning() {
-      if (!this.user || !this.boostUse || this.product.reward_only === true) return '';
-      if (this.boostState() === 'waiting') return this.$t('boost_waiting_note');
-      if (this.activeCount > 0) return '';
-      const boost = wouldWaitFor(this.product, this.boostUse.used, this.boostCaps);
-      return boost ? this.$t('boost_would_wait', { limit: capLabel(boost, this.boostCaps) }) : '';
+      if (!this.user || this.product.reward_only === true) return '';
+      const copy = this.grabConsumableItem();
+      let text = '';
+      if (this.boostState() === 'waiting') {
+        text = this.$t('boost_waiting_note');
+      } else if (copy ? copy.status !== 'active' : !this.activeCount) {
+        const boost = wouldWaitFor(this.product, copy, this.activeGadgets, this.products, this.boostCaps);
+        if (boost) text = this.$t('boost_would_wait', { limit: capLabel(boost, this.boostCaps) });
+      }
+      return text && waitsForFree(this.product) ? text + ' ' + this.$t('boost_wait_free') : text;
     },
     /* only allows user to buy more if they do not have pending orders */
     realProdBuyStatus() {
@@ -1989,8 +1998,6 @@ export default {
     realProducts: 'updateProdStat',
   },
   methods: {
-    // the words for a boost's condition (Ember Streak); an unknown one gets a generic line, never
-    // its raw value, and no condition gets nothing
     // "+100 AFIT", or '' while the limits are unknown
     boostLimit (boost) {
       return capLabel(boost, this.boostCaps)
@@ -1998,9 +2005,11 @@ export default {
     // 'boosting' | 'waiting' for the copy the status panel shows, '' when not known
     boostState () {
       const item = this.grabConsumableItem()
-      if (!item || item.status !== 'active' || !this.boostUse) return ''
-      return ownEntry(this.boostUse.states, String(item._id)) || ''
+      if (!item || item.status !== 'active') return ''
+      return ownEntry(this.boostStateByRow, String(item._id)) || ''
     },
+    // the words for a boost's condition (Ember Streak); an unknown one gets a generic line, never
+    // its raw value, and no condition gets nothing
     boostConditionText (boost) {
       const c = boost && boost.boost_condition
       if (c === undefined || c === null || c === '') return ''

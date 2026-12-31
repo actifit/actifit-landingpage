@@ -282,7 +282,7 @@
 					<div class="detail-panel-inner" ref="detailPanel" v-if="selectedProduct">
 						<Product :key="selectedProduct._id" :product="selectedProduct" :pros="professionals"
 							:userrank="userRank" :gadgetStats="gadgetStats" :realProducts="realProducts"
-							:boostCaps="boostCaps" :boostUse="boostUse"
+							:boostCaps="boostCaps" :activeGadgets="activeGadgets" :products="products"
 							@update-prod="updateProd" :afitPrice="afitPrice" :isSaved="isProductSaved(selectedProduct)"
 							@toggle-save="toggleSavedProduct"
 							@refresh-tickets="refreshTickets" />
@@ -326,7 +326,7 @@
 import NavbarBrand from '~/components/NavbarBrand'
 import Product from '~/components/Product'
 import gadgetImageUrl from '~/utils/gadgetImage'
-import { fetchBoostCaps, fetchActiveGadgets, boostStates } from '~/utils/gadgetBoostLimits'
+import { fetchBoostCaps, fetchActiveGadgets } from '~/utils/gadgetBoostLimits'
 import Footer from '~/components/Footer'
 import { mapGetters } from 'vuex'
 import hive from '@hiveio/hive-js'
@@ -374,6 +374,7 @@ export default {
 			prodList: [],
 			boostCaps: {}, // per-report boost limits ({} = unknown)
 			activeGadgets: null, // the user's active gadget rows { own, benefic }
+			activeGadgetsLoad: 0, // number of the latest load
 			afitPrice: 0,
 			gadgetPrizeDrawAvailable: GADGET_PRIZE_DRAW_AVAILABLE, //draw job paused since the 2026-10-21 incident
 			ticketCount: 0,
@@ -415,9 +416,6 @@ export default {
 	computed: {
 		...mapGetters('steemconnect', ['user']),
 		...mapGetters(['userTokens', 'products', 'professionals', 'userRank', 'gadgetStats', 'realProducts', 'cartEntries']),
-		boostUse() {
-			return boostStates(this.activeGadgets, this.products, this.boostCaps);
-		},
 		filteredProducts() {
 			const statusFilter = this.user ? this.currentStatus : '';
 			return filterMarketProducts(
@@ -578,18 +576,21 @@ export default {
 		gadgetLevelClass(level) {
 			return getGadgetLevelClass(level);
 		},
-		// after the limits, a login, and every change of the user's gadgets
+		// after the limits, a login or logout, and every change of the user's gadgets
 		async fetchActiveGadgets() {
+			const load = ++this.activeGadgetsLoad;
 			const name = this.user && this.user.account && this.user.account.name;
 			const rows = name && Object.keys(this.boostCaps).length ? await fetchActiveGadgets(process.env.actiAppUrl, name) : null;
-			// a slower answer for a previous account is dropped
-			if (name === (this.user && this.user.account && this.user.account.name)) this.activeGadgets = rows;
+			// only the latest load counts: a slower, older answer is dropped
+			if (load === this.activeGadgetsLoad) this.activeGadgets = rows;
 		},
 		refreshTickets() {
 			this.fetchUserBuyTicketEntries();
 			this.fetchPrizePool();
 		},
 		fetchUserData() {
+			this.activeGadgets = null; // never another account's
+			this.fetchActiveGadgets();
 			if (typeof this.user != 'undefined' && this.user != null) {
 				this.$store.dispatch('fetchUserTokens')
 				this.$store.dispatch('fetchUserRank')
