@@ -338,18 +338,30 @@
     .hs-cards__list { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   }
 
-  /* Phones: photo on top (cropped to keep the whole person in frame), text below */
+  /* Phones: photo on top, text below. Kept short so the join button is on the first screen,
+     above the cookie notice (Footer.vue), also at 360x640 and in the longer languages. */
   @media (max-width: 767px) {
     .hs-hero { min-height: 0; }
-    .hs-hero__media { position: relative; aspect-ratio: 4 / 3; }
-    .hs-hero__media::after { background: linear-gradient(to bottom, rgba(21, 23, 28, 0) 65%, rgba(21, 23, 28, 1) 100%); }
+    .hs-hero__media { position: relative; aspect-ratio: 16 / 9; }
+    .hs-hero__media::after { background: linear-gradient(to bottom, rgba(21, 23, 28, 0) 50%, rgba(21, 23, 28, 1) 100%); }
     .hs-hero__img { object-position: 26% 50%; }
-    .hs-hero__text { position: static; width: auto; padding: 4px 20px 22px; }
-    .hs-hero__title { font-size: 1.75rem; }
+    /* the badges sit on the photo's dark lower edge */
+    .hs-hero__text { position: relative; width: auto; margin-top: -32px; padding: 0 16px 20px; }
+    .hs-hero__badges { margin-bottom: 8px; }
+    .hs-hero__eyebrow { margin-bottom: 4px; }
+    .hs-hero__title { margin-bottom: 10px; font-size: 1.6rem; }
+    .hs-hero__title::after { margin-top: 8px; }
     .hs-hero__meta,
-    .hs-hero__free { font-size: 1rem; }
+    .hs-hero__free { font-size: 0.95rem; }
+    .hs-hero__meta { margin-bottom: 2px; }
+    .hs-hero__free { margin-bottom: 12px; }
     .hs-hero__actions { flex-direction: column; align-items: stretch; text-align: center; }
-    .hs-cta { display: block; width: 100%; text-align: center; }
+    .hs-cta { display: block; width: 100%; padding: 12px 10px; text-align: center; }
+  }
+  @media (max-width: 380px) {
+    .hs-hero__media { aspect-ratio: 2 / 1; }
+    .hs-hero__text { margin-top: -40px; }
+    .hs-badge { padding: 3px 8px; font-size: 0.7rem; letter-spacing: 0; }
   }
   @media (max-width: 420px) {
     .hs-cards__list { grid-template-columns: minmax(0, 1fr); }
