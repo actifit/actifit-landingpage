@@ -15,7 +15,8 @@
  *
  * The funnel events (CompleteRegistration, JoinChallenge) are sent by actifit-bot's
  * Conversions API, for campaign signups that accepted cookies (signup sends meta_consent and
- * Meta's _fbp/_fbc cookies, see metaBrowserIds).
+ * Meta's _fbp/_fbc cookies, see metaBrowserIds). Meta refuses an event without either, and the
+ * pixel sets them on Arena pages only, so the ad's click id is kept here (see keepClickId).
  */
 import { isChallengeId } from '~/utils/arenaInvite'
 
@@ -96,13 +97,35 @@ export function trackPageView (win = window) {
   return true
 }
 
+const CLICK_ID = /^[A-Za-z0-9_-]{1,500}$/
+
+/** The click id Meta adds to an ad's link (?fbclid=), or null. */
+export function clickIdFrom (search) {
+  const id = new URLSearchParams(search || '').get('fbclid')
+  return CLICK_ID.test(id || '') ? id : null
+}
+
+/**
+ * Keeps the ad's click id in Meta's own _fbc cookie, in Meta's format, for a logged-out visitor
+ * who accepted cookies (or just did). Until then it is only in this page's memory.
+ */
+export function keepClickId (clickId, justAccepted, hostname = window.location.hostname) {
+  if (!clickId || !(justAccepted || hasConsent()) || hasSession()) return false
+  const kept = metaBrowserIds(document.cookie).fbc
+  if (kept && kept.endsWith('.' + clickId)) return false
+  const host = hostname.replace(/^www\./, '')
+  document.cookie = '_fbc=fb.1.' + Date.now() + '.' + clickId + '; Max-Age=7776000; path=/; SameSite=Lax' +
+    (host.includes('.') ? '; domain=.' + host : '')
+  return true
+}
+
 //Meta's _fbp/_fbc cookies (only there once the visitor accepted cookies and the pixel loaded)
 export function metaBrowserIds (cookie) {
   const out = {}
   for (const part of String(cookie || '').split(';')) {
     const [name, ...rest] = part.trim().split('=')
     const value = rest.join('=')
-    if ((name === '_fbp' || name === '_fbc') && /^fb\.[0-9]\.[0-9]+\.[A-Za-z0-9_.-]{1,200}$/.test(value)) out[name.slice(1)] = value
+    if ((name === '_fbp' || name === '_fbc') && /^fb\.[0-9]\.[0-9]+\.[A-Za-z0-9_.-]{1,500}$/.test(value)) out[name.slice(1)] = value
   }
   return out
 }
@@ -123,6 +146,8 @@ export function reloadTo (fullPath, loc = window.location) {
 }
 
 export default ({ app, store }, inject) => {
+  const clickId = clickIdFrom(window.location.search)
+  keepClickId(clickId)
   startHere(window.location.pathname)
   app.router.beforeEach((to, from, next) => {
     // leaving the Arena with Meta's script in the page: a full load leaves it behind. The
@@ -151,7 +176,10 @@ export default ({ app, store }, inject) => {
   window.addEventListener('pageshow', (e) => { if (e.persisted) recheck() })
   inject('pixel', {
     // the visitor just accepted cookies (the banner may store its choice after emitting it)
-    consent: () => startHere(window.location.pathname, true),
+    consent: () => {
+      keepClickId(clickId, true)
+      return startHere(window.location.pathname, true)
+    },
     loaded: () => pixelLoaded()
   })
 }

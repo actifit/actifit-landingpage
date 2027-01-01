@@ -7,7 +7,7 @@ import fs from 'fs'
 import path from 'path'
 import metaPixel, {
   PIXEL_ID, CONSENT_KEY, PIXEL_SRC, pixelRoute, hasConsent, hasSession, loadPixel, pixelLoaded,
-  trackPageView, metaBrowserIds, reloadTo, SESSION_KEYS
+  trackPageView, metaBrowserIds, clickIdFrom, keepClickId, reloadTo, SESSION_KEYS
 } from '@/plugins/metaPixel'
 
 const ROOT = path.join(__dirname, '../../..')
@@ -42,6 +42,7 @@ describe('plugins/metaPixel.js', () => {
     delete window._fbq
     document.head.querySelectorAll('script').forEach((s) => s.remove())
     setPath('/arena/hold-strong')
+    for (const name of ['_fbp', '_fbc']) document.cookie = name + '=; Max-Age=0; path=/'
   })
 
   it('runs only on Arena challenge pages', () => {
@@ -221,6 +222,64 @@ describe('plugins/metaPixel.js', () => {
     expect(metaBrowserIds('a=1; _fbp=fb.1.1700000000000.123456789; _fbc=fb.1.1700000000000.AbC_d-1')).toEqual({ fbp: 'fb.1.1700000000000.123456789', fbc: 'fb.1.1700000000000.AbC_d-1' })
     expect(metaBrowserIds('_fbp=<script>; _fbc=')).toEqual({})
     expect(metaBrowserIds(undefined)).toEqual({})
+  })
+
+  const AD = '/arena/hold-strong?promo=x&fbclid=IwAR0ad_click-1'
+  const fbc = () => metaBrowserIds(document.cookie).fbc
+
+  it('an ad visitor who accepts cookies only on the signup page still has the ad\'s click id, and no pixel there', () => {
+    setPath(AD)
+    const { api } = install()
+    setPath('/signup?promo=x') // the Join button: same page load
+    expect(document.cookie).not.toContain('IwAR0')
+    expect(JSON.stringify({ ...localStorage, ...sessionStorage })).not.toContain('IwAR0')
+    api.consent()
+    expect(fbc()).toMatch(/^fb\.1\.\d{13}\.IwAR0ad_click-1$/)
+    expect(window.fbq).toBeUndefined()
+  })
+
+  it('cookies accepted earlier: the click id is kept at once; never next to a session', () => {
+    setPath(AD)
+    localStorage.setItem(CONSENT_KEY, 'accept')
+    localStorage.setItem('access_token', 'jwt')
+    install().api.consent()
+    expect(fbc()).toBeUndefined()
+    localStorage.removeItem('access_token')
+    install()
+    expect(fbc()).toContain('.IwAR0ad_click-1')
+  })
+
+  it('declined or not answered: nothing is kept', () => {
+    setPath(AD)
+    install()
+    expect(fbc()).toBeUndefined()
+    localStorage.setItem(CONSENT_KEY, 'decline')
+    install()
+    expect(fbc()).toBeUndefined()
+  })
+
+  it('the same click keeps its time, a new click replaces it, a visit without one changes nothing', () => {
+    document.cookie = '_fbc=fb.1.1700000000000.first; path=/'
+    expect(keepClickId('first', true)).toBe(false)
+    expect(keepClickId(null, true)).toBe(false)
+    expect(fbc()).toBe('fb.1.1700000000000.first')
+    expect(keepClickId('second', true)).toBe(true)
+    expect(fbc()).toMatch(/\.second$/)
+  })
+
+  it('is set for the whole site, as Meta does, so withdrawing consent clears it', () => {
+    const set = jest.spyOn(document, 'cookie', 'set')
+    keepClickId('abc', true, 'www.actifit.io')
+    expect(set).toHaveBeenCalledWith(expect.stringMatching(/^_fbc=fb\.1\.\d{13}\.abc; Max-Age=7776000; path=\/; SameSite=Lax; domain=\.actifit\.io$/))
+    set.mockRestore()
+  })
+
+  it('takes only a well-formed click id, up to 500 characters', () => {
+    expect(clickIdFrom('?a=1&fbclid=Ab_-9')).toBe('Ab_-9')
+    for (const bad of ['', undefined, '?fbclid=', '?fbclid=a;b', '?fbclid=%3Cscript%3E', '?fbclid=a.b', '?fbclid=' + 'a'.repeat(501)]) expect(clickIdFrom(bad)).toBeNull()
+    const long = 'a'.repeat(500)
+    expect(clickIdFrom('?fbclid=' + long)).toBe(long)
+    expect(metaBrowserIds('_fbc=fb.1.1700000000000.' + long).fbc).toBe('fb.1.1700000000000.' + long)
   })
 
   it('the banner\'s accept loads it, its privacy link is absolute, and the CSP allows only Meta\'s script paths', () => {
