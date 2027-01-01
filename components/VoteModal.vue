@@ -425,16 +425,8 @@ export default {
 		async processTrxFunc(op_name, cstm_params, bchain_option, extra_ops) {
 			extra_ops = extra_ops || [];
 			if (!localStorage.getItem('std_login')) {
-				//if (!this.stdLogin){
-				let res = await this.$steemconnect.broadcast([[op_name, cstm_params], ...extra_ops]);
-				//console.log(res);
-				if (res.result.ref_block_num) {
-					console.log('success');
-					return { success: true, trx: res.result };
-				} else {
-					//console.log(err);
-					return { success: false, trx: null };
-				}
+				// the session ended, e.g. a logout in another tab
+				return { success: false, trx: null };
 			} else if (localStorage.getItem('acti_login_method') == 'keychain' && window.hive_keychain) {
 				return new Promise((resolve) => {
 					window.hive_keychain.requestBroadcast(
@@ -492,7 +484,6 @@ export default {
 				console.log('broadcasting');
 				console.log(operation);
 
-				//console.log(this.$steemconnect.accessToken);
 				//console.log(this.$store.state.accessToken);
 				//grab token
 				let accToken = localStorage.getItem('access_token')
@@ -682,18 +673,7 @@ export default {
 				json: JSON.stringify({ app: 'actifit.io', action: 'vote', author, permlink })
 			}];
 
-			if (!localStorage.getItem('std_login')) {
-				try {
-					let res = await this.$steemconnect.broadcast([voteOp, customJsonOp]);
-					if (res && res.result && res.result.ref_block_num) {
-						this.voteSuccess(null, true, 'STEEM');
-					} else {
-						this.voteSuccess('error voting', false, 'STEEM');
-					}
-				} catch (err) {
-					this.voteSuccess(err.message || 'error voting', false, 'STEEM');
-				}
-			} else if (localStorage.getItem('acti_login_method') == 'keychain' && window.hive_keychain) {
+			if (localStorage.getItem('acti_login_method') == 'keychain' && window.hive_keychain) {
 				window.hive_keychain.requestBroadcast(voter, [voteOp, customJsonOp], 'Posting', (response) => {
 					console.log(response);
 					if (response.success) {
@@ -728,13 +708,7 @@ export default {
 		},
 		//handles refreshing account data following vote
 		async refreshAccountData() {
-			if (!localStorage.getItem('std_login')) {
-				//if (!this.stdLogin){
-				let user_data = await this.$steemconnect.me();
-				this.user.account = user_data.account;
-			} else {
-				this.$store.dispatch('steemconnect/refreshUser');
-			}
+			this.$store.dispatch('steemconnect/refreshUser');
 		},
 		async rewardUserVote() {
 			//handles rewarding the user for his votes

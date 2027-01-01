@@ -1125,7 +1125,6 @@ module.exports = {
   more_token_rewards: 'Mehr Token-Belohnungen',
   Username: 'Benutzername',
   Ppkey: 'Privater Posting-Schlüssel',
-  Login_sc: 'Anmelden über SteemConnect',
   Login_via: 'Anmelden über',
   Login_actifit: 'Bei Actifit anmelden',
   login_error: 'Ihr Konto und/oder privater Posting-Schlüssel ist falsch.',

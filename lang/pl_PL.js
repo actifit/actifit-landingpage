@@ -1129,7 +1129,6 @@ module.exports = {
   more_token_rewards: 'Więcej nagród w tokenach',
   Username: 'Nazwa użytkownika',
   Ppkey: 'Prywatny klucz do publikacji',
-  Login_sc: 'Zaloguj się przez SteemConnect',
   Login_via: 'Zaloguj się przez',
   Login_actifit: 'Zaloguj się do Actifit',
   login_error: 'Twoje konto i/lub prywatny klucz do publikacji są nieprawidłowe.',

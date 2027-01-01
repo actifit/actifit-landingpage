@@ -1,4 +1,5 @@
 import { savePostingKey, clearPostingKey, loadPostingKey, typedKeySessionActive, isPostingKeyOf } from '~/utils/postingKeyStore'
+import steemconnectStore from '~/utils/steemconnectStore'
 import Vue from 'vue'
 import Vuex from 'vuex'
 
@@ -19,7 +20,7 @@ function syncPostingKey (store, state, type) {
       return
     }
     if (!typedKeySessionActive()) {
-      // Logged in with Keychain / HiveAuth / HiveSigner (e.g. "switch user"): a typed
+      // Logged in with Keychain / HiveAuth (e.g. "switch user"): a typed
       // key from the previous session must not linger in memory or storage.
       if (type === 'steemconnect/login' && wif) store.commit('setChatPostingKey', null)
       return
@@ -142,7 +143,7 @@ const createStore = () => {
     mutations,
     actions,
     modules: {
-      steemconnect: Vue.SteemConnectStore // login/logout actions, user mutation/getters
+      steemconnect: steemconnectStore // login/logout actions, user mutation/getters
     }
   })
 

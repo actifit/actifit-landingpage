@@ -325,16 +325,8 @@ export default {
     },
     async processTrxFunc(op_name, cstm_params, bchain_option, op2, params2) {
       if (!localStorage.getItem('std_login')) {
-        //if (!this.stdLogin){
-        let res = await this.$steemconnect.broadcast([[op_name, cstm_params]]);
-        //console.log(res);
-        if (res.result.ref_block_num) {
-          console.log('success');
-          return { success: true, trx: res.result };
-        } else {
-          //console.log(err);
-          return { success: false, trx: null };
-        }
+        // the session ended, e.g. a logout in another tab
+        return { success: false, trx: null };
       } else if (localStorage.getItem('acti_login_method') == 'hiveauth') {
         return new Promise((resolve) => {
           const auth = {
@@ -392,7 +384,6 @@ export default {
         console.log('broadcasting');
         console.log(operation);
 
-        //console.log(this.$steemconnect.accessToken);
         //console.log(this.$store.state.accessToken);
         //grab token
         let accToken = localStorage.getItem('access_token')
@@ -687,22 +678,7 @@ export default {
       };
 
       // save changes
-      if (!localStorage.getItem('std_login')) {
-        //if (!this.stdLogin){
-
-        this.$steemconnect.comment(
-          this.editPost.parent_author,
-          this.editPost.parent_permlink,
-          this.editPost.author,
-          this.editPost.permlink,
-          this.title,
-          this.$refs.editor.content,
-          meta,
-          (err) => {
-            this.commentSuccess(err, !err, 'HIVE');
-          }
-        )
-      } else if (localStorage.getItem('acti_login_method') == 'keychain' && window.hive_keychain) {
+      if (localStorage.getItem('acti_login_method') == 'keychain' && window.hive_keychain) {
         //console.log(comment_options);
         //this.$nuxt.refresh()
 

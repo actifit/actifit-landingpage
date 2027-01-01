@@ -8,7 +8,7 @@ const { chainAmount, tokenAmount } = require('~/utils/tokenAmount')
 
 const src = fs.readFileSync(path.join(__dirname, '../../../../pages/_username/wallet.vue'), 'utf8').replace(/\r\n/g, '\n')
 const ENGINE = 'ssc-mainnet-hive'
-const NAMES = ['isValidHiveAccountName', 'looksLikeKey', 'badActors', 'fetch', 'localStorage', 'process', 'console', 'confirm', 'window', 'setTimeout', 'chainAmount', 'tokenAmount']
+const NAMES = ['isValidHiveAccountName', 'looksLikeKey', 'badActors', 'fetch', 'localStorage', 'process', 'console', 'confirm', 'window', 'setTimeout', 'chainAmount', 'tokenAmount', 'hiveSignerLink']
 function method (name) {
   const [, args] = new RegExp(`\\n    async ${name}\\((\\w*)\\) \\{\\n`).exec(src)
   const from = src.indexOf('{\n', src.indexOf(`\n    async ${name}(`)) + 1
@@ -50,12 +50,12 @@ async function run (name, login, recipient = ' Bob ', { arg, confirmed = true, b
     isKeychainLogin: login === 'keychain', isHiveauthLogin: login === 'hiveauth', isStdLogin: login !== 'hivesigner',
     $t: (k) => k, localePath: (p) => '/ar' + p, $notify: jest.fn(), confirmCompletion: jest.fn(), fetchRCDelegations: jest.fn(),
     steemPowerToVests: async (v) => v * 1000, setProperNode: () => ({ broadcast: chain }),
-    $steemconnect: { sign: (...a) => { signed.push(a.slice(0, 2)); vm.returnUrl = a[2]; return '#' } },
     processTrxFunc: async (op, params, active) => { signed.push([op, params, !!active]); return { success: !fail } }
   }
   const win = { location: { origin: 'https://site.test' }, open: jest.fn(), hive_keychain: login === 'keychain' ? keychain : undefined }
   const env = [isValidHiveAccountName, () => false, bad, async () => ({ json: async () => ({}) }), { getItem: (k) => store[k] || null },
-    { env: { exchangesList: [], hiveEngineChainId: ENGINE, actiAppUrl: 'https://bot.test/' } }, { log () {}, error () {} }, confirm, win, () => {}, chainAmount, tokenAmount]
+    { env: { exchangesList: [], hiveEngineChainId: ENGINE, actiAppUrl: 'https://bot.test/' } }, { log () {}, error () {} }, confirm, win, () => {}, chainAmount, tokenAmount,
+    (...a) => { signed.push(a.slice(0, 2)); vm.returnUrl = a[2]; return '#' }]
   for (const [k, fn] of Object.entries(helpers(env))) vm[k] = fn.bind(vm)
   for (const [k, value] of Object.entries(values)) vm.$refs[k] = { value }
   // Keychain branches return a promise that never settles: the request is made before the first wait
@@ -126,7 +126,7 @@ it('every active-key token action carries the Hive-Engine id', () => {
   expect(ids.length).toBeGreaterThanOrEqual(7)
   expect(new Set(ids)).toEqual(new Set(['transId']))
   expect(src.match(/this\.engineSignLink\(/g)).toHaveLength(7)
-  expect(src.match(/sign\('custom_json'/g)).toHaveLength(1)
+  expect(src.match(/hiveSignerLink\('custom_json'/g)).toHaveLength(1)
 })
 
 describe('HiveSigner token links', () => {
@@ -363,16 +363,16 @@ describe('claiming rewards and taking back a savings withdrawal', () => {
   const claim = { claimSTEEM: '1.000 HIVE', claimSBD: '2.000 HBD', claimVests: '3.000000 VESTS' }
   const claimWith = async (login, { chain = 'HIVE', success = false } = {}) => {
     const store = login === 'hivesigner' ? {} : { std_login: '1', acti_login_method: login }
-    const env = { localStorage: { getItem: (k) => store[k] || null }, window: { location: { origin: 'https://site.test' }, open: jest.fn() }, console: quiet }
+    const env = { localStorage: { getItem: (k) => store[k] || null }, window: { location: { origin: 'https://site.test' }, open: jest.fn() }, console: quiet, hiveSignerLink: jest.fn(() => '#') }
     const vm = { ...claim, cur_bchain: chain, user: { account: { name: 'alice' } }, isStdLogin: !!store.std_login, isKeychainLogin: login === 'keychain', isHiveauthLogin: login === 'hiveauth',
-      $t: (k) => k, localePath: (p) => p, setProperNode () {}, $steemconnect: { sign: jest.fn(() => '#') }, processTrxFunc: jest.fn(async () => ({ success })),
+      $t: (k) => k, localePath: (p) => p, setProperNode () {}, sign: env.hiveSignerLink, processTrxFunc: jest.fn(async () => ({ success })),
       confirmCompletion: jest.fn(), zeroClaimableDisplay: jest.fn(), pollClaimableUntilCleared: jest.fn() }
     for (const [k, fn] of Object.entries(helpers(NAMES.map((n) => env[n] || null)))) vm[k] = fn.bind(vm)
     await anyMethod('claimRewards', env).call(vm)
     return vm
   }
   it('HiveSigner gets the names it knows', async () => {
-    const { $steemconnect: { sign } } = await claimWith('hivesigner')
+    const { sign } = await claimWith('hivesigner')
     expect(sign.mock.calls[0].slice(0, 2)).toEqual(['claim-reward-balance', { account: 'alice', reward_hive: '1.000 HIVE', reward_hbd: '2.000 HBD', reward_vests: '3.000000 VESTS', auto_return: true }])
   })
   it.each(['keychain', 'hiveauth', 'password'])('%s: a refused claim says so and stops the spinner', async (login) => {
@@ -386,7 +386,7 @@ describe('claiming rewards and taking back a savings withdrawal', () => {
   it('on another chain only a typed key claims', async () => {
     for (const login of ['keychain', 'hiveauth', 'hivesigner']) {
       const vm = await claimWith(login, { chain: 'BLURT' })
-      expect([vm.processTrxFunc.mock.calls.length + vm.$steemconnect.sign.mock.calls.length, vm.error_msg]).toEqual([0, 'switch_to_hive'])
+      expect([vm.processTrxFunc.mock.calls.length + vm.sign.mock.calls.length, vm.error_msg]).toEqual([0, 'switch_to_hive'])
     }
     expect((await claimWith('password', { chain: 'BLURT' })).processTrxFunc).toHaveBeenCalledTimes(1)
   })

@@ -1125,7 +1125,6 @@ module.exports = {
   more_token_rewards: 'المزيد من مكافآت العملات',
   Username: 'اسم المستخدم',
   Ppkey: 'مفتاح النشر الخاص',
-  Login_sc: 'تسجيل الدخول عبر SteemConnect',
   Login_via: 'تسجيل الدخول عبر',
   Login_actifit: 'تسجيل الدخول إلى أكتيفيت',
   login_error: 'حسابك و/أو مفتاح النشر الخاص بك غير صحيح.',

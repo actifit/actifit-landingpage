@@ -511,12 +511,8 @@ export default {
     },
     async processTrxFunc(op_name, cstm_params, bchain_option) {
       if (!localStorage.getItem('std_login')) {
-        let res = await this.$steemconnect.broadcast([[op_name, cstm_params]]);
-        if (res.result.ref_block_num) {
-          return { success: true, trx: res.result };
-        } else {
-          return { success: false, trx: null };
-        }
+        // the session ended, e.g. a logout in another tab
+        return { success: false, trx: null };
       } else if (localStorage.getItem('acti_login_method') == 'hiveauth') {
         return new Promise((resolve) => {
           const auth = {
@@ -589,12 +585,7 @@ export default {
         suppEdit: 'actifit.io.comment'
       };
       this.replyBody = this.$refs.editor.content;
-      if (!localStorage.getItem('std_login')) {
-        this.$steemconnect.comment(
-          this.report.author, this.report.permlink, this.user.account.name, comment_perm, '', this.replyBody, meta,
-          (err) => { this.commentSuccess(err, !err, 'HIVE'); }
-        )
-      } else if (localStorage.getItem('acti_login_method') == 'keychain' && window.hive_keychain) {
+      if (localStorage.getItem('acti_login_method') == 'keychain' && window.hive_keychain) {
         let comment_options = {
           author: this.user.account.name, permlink: comment_perm, max_accepted_payout: '1000000.000 HBD',
           percent_hbd: 10000, allow_votes: true, allow_curation_rewards: true, extensions: []

@@ -14,13 +14,6 @@ import createStore from '~/store'
 import restorePlugin from '~/plugins/posting-key-restore'
 
 Vue.use(Vuex)
-// stand-in for the vue-steemconnect module the Nuxt plugin registers
-Vue.SteemConnectStore = {
-  namespaced: true,
-  state: () => ({ user: null }),
-  mutations: { login (s, u) { s.user = u }, logout (s) { s.user = null } }
-}
-
 const typedSession = (user) => {
   localStorage.setItem('std_login', 'true')
   localStorage.setItem('acti_login_method', '')
@@ -163,42 +156,6 @@ describe('posting-key-restore plugin', () => {
     localStorage.clear()
     window.dispatchEvent(new StorageEvent('storage', { key: 'std_login' }))
     expect(store.state.chatPostingKey).toBeNull()
-  })
-})
-
-// The page-load login action of the patched vue-steemconnect (patches/). When the
-// server REJECTS the session it must clear it - before, the leftovers stayed and the
-// stored posting key was restored on every load with no logout left to clear it.
-describe('vue-steemconnect login action on a rejected session', () => {
-  const loginAction = () => {
-    const VueSC = require('vue-steemconnect').default || require('vue-steemconnect')
-    const FakeVue = { prototype: {} }
-    VueSC.install(FakeVue, { app: 'test', callbackURL: 'http://localhost/auth' })
-    return FakeVue.SteemConnectStore.actions.login
-  }
-  const run = async (status, body) => {
-    process.env.actiAppUrl = 'https://api.test/'
-    typedSession('alice')
-    localStorage.setItem('access_token', 'jwt')
-    global.fetch = jest.fn().mockResolvedValue({ status, json: async () => body })
-    const commit = jest.fn()
-    await loginAction()({ commit, state: { user: null } }).catch(() => {})
-    delete global.fetch
-    return commit
-  }
-  beforeEach(() => localStorage.clear())
-
-  it('an invalid/expired token clears the session and logs out', async () => {
-    const commit = await run(200, { success: false, message: 'Token is not valid' })
-    expect(localStorage.getItem('std_login')).toBeNull()
-    expect(localStorage.getItem('access_token')).toBeNull()
-    expect(commit).toHaveBeenCalledWith('logout')
-  })
-
-  it('a server/node error (5xx) keeps the session', async () => {
-    const commit = await run(503, { success: false, message: 'Account data temporarily unavailable' })
-    expect(localStorage.getItem('std_login')).toBe('true')
-    expect(commit).not.toHaveBeenCalledWith('logout')
   })
 })
 

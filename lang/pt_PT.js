@@ -1129,7 +1129,6 @@ module.exports = {
   more_token_rewards: 'Mais Recompensas em Tokens',
   Username: 'Nome de Usuário',
   Ppkey: 'Chave de Postagem Privada',
-  Login_sc: 'Entrar via SteemConnect',
   Login_via: 'Entrar via',
   Login_actifit: 'Entrar na Actifit',
   login_error: 'Sua conta e/ou chave de postagem privada está incorreta.',
