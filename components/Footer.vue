@@ -229,6 +229,16 @@ button.cookie__bar__buttons__button--accept {
   background: #ff112d !important;
 }
 
+/* Phones: a slim bar, text beside the button. The library stacks them and makes the button
+   full width, which took a quarter of the screen and hid a page's main button behind it. */
+@media (max-width: 767px) {
+  #myPanel1.cookie__bar { padding: 6px 12px; }
+  #myPanel1 .cookie__bar__wrap { flex-direction: row; gap: 12px; }
+  #myPanel1 .cookie__bar__content { flex: 1 1 0; width: auto; min-width: 0; max-height: none; margin: 0; font-size: 0.75rem; line-height: 1.35; }
+  #myPanel1 .cookie__bar__buttons { flex: none; width: auto; }
+  #myPanel1 .cookie__bar__buttons__button { min-height: 44px; padding: 6px 10px; font-size: 0.8rem; }
+}
+
 .dark-mode #myPanel1.cookie__bar {
   background: #1f1f1f !important;
   color: #f2f2f2 !important;

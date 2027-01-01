@@ -2,7 +2,7 @@
   <div>
     <NavbarBrand />
 
-    <div class="container pt-5 mt-5 pb-5">
+    <div class="container pt-5 mt-5 pb-5 arena-page">
       <nuxt-link to="/arena" class="arena-back">
         <i class="fas fa-arrow-left" aria-hidden="true"></i> {{ $t('Arena_Back') }}
       </nuxt-link>
@@ -1047,6 +1047,11 @@
 </script>
 
 <style scoped>
+  /* less empty space under the navbar on small phones (over pt-5); wider ones can have a
+     two-row navbar that would cover the back link */
+  @media (max-width: 380px) {
+    .arena-page { padding-top: 1.5rem !important; }
+  }
   .arena-back {
     display: inline-block;
     margin-bottom: 18px;
