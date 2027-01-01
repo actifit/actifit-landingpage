@@ -230,8 +230,12 @@ button.cookie__bar__buttons__button--accept {
 }
 
 /* Phones: a slim bar, text beside the button. The library stacks them and makes the button
-   full width, which took a quarter of the screen and hid a page's main button behind it. */
+   full width, which took a quarter of the screen and hid a page's main button behind it.
+   With very large text (under 15em wide) the library's stacked layout stays. */
 @media (max-width: 767px) {
+  #myPanel1.cookie__bar { max-width: 100vw; }
+}
+@media (min-width: 15em) and (max-width: 767px) {
   #myPanel1.cookie__bar { padding: 6px 12px; }
   #myPanel1 .cookie__bar__wrap { flex-direction: row; gap: 12px; }
   #myPanel1 .cookie__bar__content { flex: 1 1 0; width: auto; min-width: 0; max-height: none; margin: 0; font-size: 0.75rem; line-height: 1.35; }
