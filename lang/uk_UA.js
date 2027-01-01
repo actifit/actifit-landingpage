@@ -1130,7 +1130,6 @@ module.exports = {
   more_token_rewards: 'Більше токен-винагород',
   Username: 'Ім\'я користувача',
   Ppkey: 'Приватний ключ для публікації',
-  Login_sc: 'Увійти через SteemConnect',
   Login_via: 'Увійти через',
   Login_actifit: 'Увійти в Actifit',
   login_error: 'Ваш обліковий запис та/або приватний ключ для публікації невірні.',

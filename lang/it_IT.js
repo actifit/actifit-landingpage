@@ -1130,7 +1130,6 @@ module.exports = {
   more_token_rewards: 'Altre Ricompense in Token',
   Username: 'Nome Utente',
   Ppkey: 'Chiave di Pubblicazione Privata',
-  Login_sc: 'Accedi tramite SteemConnect',
   Login_via: 'Accedi Tramite',
   Login_actifit: 'Accedi ad Actifit',
   login_error: 'Il tuo account e/o la tua chiave di pubblicazione privata non sono corretti.',

@@ -112,7 +112,6 @@ module.exports = {
     swap_partner: 'actifit.swap',
     swap_to_token: 'AFIT',
     partner_fee: '1',
-    scRedirectUrl: process.env.SC_REDIRECT_URL || 'http://localhost:3000/auth',
     maxTagDisplay: 10,
     captchaV3Key: '6LchW94ZAAAAAOjLg0G_0AiRgHrlBfbP_HrReBBE',
     poshVerificationUrl: 'https://hiveposh.com/api/v0/twitter/',
@@ -383,7 +382,6 @@ module.exports = {
   ** Plugins to load before mounting the App
   */
   plugins: [
-    '~/plugins/vue-steemconnect',
     '~/plugins/sanitize.js',
     { src: '~plugins/ga.js', ssr: false },
     { src: '~plugins/metaPixel.js', ssr: false }, // after cookie consent only

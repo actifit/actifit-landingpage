@@ -154,8 +154,7 @@ export function guardHiveAuth (HAS, storage, refuse, refuseKey = refuse) {
   return true
 }
 
-// Typed keys (hive-js, blurtjs: every operation goes through broadcast.send) and HiveSigner
-// (broadcast). `operationsOf(args)` picks the operations out of the call. Refused calls answer
+// Typed keys (hive-js, blurtjs: every operation goes through broadcast.send). `operationsOf(args)` picks the operations out of the call. Refused calls answer
 // the callback with an error, or reject when there is none.
 export function guardKeyText (target, method, operationsOf, refuseKey) {
   if (!target || typeof target[method] !== 'function' || target[method][WRAPPED]) return false

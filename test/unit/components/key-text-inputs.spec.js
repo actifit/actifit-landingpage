@@ -70,23 +70,16 @@ describe('names after an @ in the editor', () => {
   })
 })
 
-describe('the sign-in return page', () => {
-  const open = async (query, me) => {
-    const vm = { $route: { query }, $router: { push: jest.fn(), replace: jest.fn() }, $store: { dispatch: jest.fn() }, $steemconnect: { setAccessToken: jest.fn(), me } }
-    await AuthPage.mounted.call(vm)
-    expect(vm.$router.push).not.toHaveBeenCalled()
-    return vm.$router.replace.mock.calls
-  }
-  it('leaves without keeping its address in the history', async () => {
-    expect(await open({}, jest.fn())).toEqual([['/login']])
-    expect(await open({ access_token: 't' }, (cb) => cb(new Error('no')))).toEqual([['/login']])
-    expect(await open({ access_token: 't' }, (cb) => cb(null, {}))).toEqual([['/']])
-    localStorage.removeItem('access_token')
-  })
-  it('the token goes to HiveSigner only', () => {
-    const Vue = require('vue')
-    require('~/plugins/vue-steemconnect')
-    expect((Vue.default || Vue).SteemConnect().options.baseURL).toBe('https://hivesigner.com')
+describe('the old sign-in return page', () => {
+  it.each([[{}], [{ access_token: 't' }]])('goes to the login page and keeps nothing from its address: %j', (query) => {
+    localStorage.clear()
+    global.fetch = jest.fn()
+    const vm = { $route: { query }, $router: { push: jest.fn(), replace: jest.fn() }, $store: { dispatch: jest.fn(), commit: jest.fn() } }
+    AuthPage.mounted.call(vm)
+    expect(vm.$router.replace.mock.calls).toEqual([['/login']])
+    for (const fn of [vm.$router.push, vm.$store.dispatch, vm.$store.commit, global.fetch]) expect(fn).not.toHaveBeenCalled()
+    expect(localStorage).toHaveLength(0)
+    delete global.fetch
   })
 })
 

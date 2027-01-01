@@ -1129,7 +1129,6 @@ module.exports = {
   more_token_rewards: 'その他のトークン報酬',
   Username: 'ユーザー名',
   Ppkey: 'プライベート投稿キー',
-  Login_sc: 'SteemConnectでログイン',
   Login_via: 'でログイン',
   Login_actifit: 'Actifitにログイン',
   login_error: 'アカウントおよび/またはプライベート投稿キーが正しくありません。',

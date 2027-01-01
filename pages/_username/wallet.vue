@@ -1974,6 +1974,7 @@ import { looksLikeKey } from '~/utils/keyShape';
 import { chainAmount, tokenAmount } from '~/utils/tokenAmount'
 import escapeHtml from '~/utils/escapeHtml'
 import { isValidHiveAccountName } from '~/utils/hiveAccount';
+import { hiveSignerLink } from '~/utils/hiveSignerLink';
 import { requestAfitExchange, exchangeErrorText } from '~/utils/afitExchange';
 import { AFIT_TIPS_AVAILABLE, AFIT_MOVE_TO_HE_AVAILABLE, BUY_AFIT_AVAILABLE, BSC_BRIDGE_AVAILABLE, requestCancelAfitMove, validateAfitTip, requestAfitTip, requestAfitMoveToHe, sessionActionErrorText, afitAmountError } from '~/utils/sessionActions';
 import AutocompleteUsernameInput from '~/components/AutocompleteUsernameInput';
@@ -4159,17 +4160,6 @@ export default {
 
       if ((typeof this.user != 'undefined' && this.user != null) || this.displayUser != '') {
 
-        //update user info from blockchain if using steemconnect
-        if (!localStorage.getItem('std_login')) {
-          try {
-            let user_data = await this.$steemconnect.me();
-            this.user.account = user_data.account;
-          } catch (excp) {
-            // It's okay if this fails (e.g., token expired), don't log as a critical error
-            // console.log(excp);
-          }
-        }
-
         // This redundant assignment is now removed. The `mounted` hook handles setting `displayUserData`.
 
         // a failed fetch (network, 5xx, {error} body) never shows 0 and never overwrites a
@@ -4907,7 +4897,7 @@ export default {
       this.error_msg = '';
       if (this.refuseOtherChain()) return;
       if (!localStorage.getItem('std_login')) {
-        var link = this.$steemconnect.sign('claim-reward-balance', {
+        var link = hiveSignerLink('claim-reward-balance', {
           account: this.user.account.name,
           reward_hive: this.claimSTEEM,
           reward_hbd: this.claimSBD,
@@ -4919,14 +4909,6 @@ export default {
         // The claim is signed in the SC popup; we don't get a success callback here,
         // so poll the chain and only clear the section once it confirms zero rewards.
         this.pollClaimableUntilCleared();
-
-        //Below would have been preferred approach, but claimRewardBalance keeps failing as it requires more authority. Keeping here for future further exploration
-        /*
-        console.log(this.claimSTEEM.split(' ')[0]);
-        console.log(this.claimSBD.split(' ')[0]);
-        console.log(this.claimVests.split(' ')[0]);
-        await this.$steemconnect.claimRewardBalance(this.user.account.name, this.claimSTEEM, this.claimSBD, this.claimSP);
-        console.log('done');*/
       } else {
         this.claimRewardsProcess = true;
         let chainLnk = this.setProperNode();
@@ -5084,19 +5066,6 @@ export default {
       this.error_proceeding = false;
       this.error_msg = '';
       //const recipient = this.$refs["transfer-recipient"].$refs['input'].value.trim().toLowerCase();
-      /*if (!localStorage.getItem('std_login')) {
-
-        //https://steemconnect.com/sign/transfer?from=mcfarhat&to=mcfarhat&amount=20.000%20STEEM&memo=test
-        var link = this.$steemconnect.sign('transfer', {
-          from: this.user.account.name,
-          to: recipient,
-          amount: this.$refs["transfer-amount"].value + ' ' + this.transferType,
-          memo: this.$refs["transfer-memo"].value,
-          auto_return: true,
-        }, window.location.origin + '/wallet?op=transfer&status=success');
-        //launch the SC window
-        window.open(link);
-      } else*/
       if ((localStorage.getItem('acti_login_method') == 'keychain' && window.hive_keychain) ||
         (localStorage.getItem('acti_login_method') == 'hiveauth')) {
         console.log(this.transferType);
@@ -5169,7 +5138,7 @@ export default {
       return window.location.origin + this.localePath('/@' + this.user.account.name + '/wallet') + '?op=' + encodeURIComponent(op) + '&status=success';
     },
     engineSignLink(contractName, contractAction, contractPayload, opKey) {
-      return this.$steemconnect.sign('custom_json', {
+      return hiveSignerLink('custom_json', {
         required_auths: JSON.stringify([this.user.account.name]),
         required_posting_auths: '[]',
         id: process.env.hiveEngineChainId,
@@ -5218,21 +5187,6 @@ export default {
         }
       }
 
-      /*const recipient = this.$refs["transfer-recipient"].$refs['input'].value.trim().toLowerCase();
-
-      if (!localStorage.getItem('std_login')) {
-
-        //https://steemconnect.com/sign/transfer?from=mcfarhat&to=mcfarhat&amount=20.000%20STEEM&memo=test
-        var link = this.$steemconnect.sign('transfer', {
-          from: this.user.account.name,
-          to: recipient,
-          amount: this.$refs["transfer-amount"].value + ' ' + this.transferType,
-          memo: this.$refs["transfer-memo"].value,
-          auto_return: true,
-        }, window.location.origin + '/wallet?op=transfer&status=success');
-        //launch the SC window
-        window.open(link);
-      } else*/
       if (!localStorage.getItem('std_login')) {
         // no HiveSigner link for this one
         this.signFailed();
@@ -5334,8 +5288,7 @@ export default {
 
       if (!localStorage.getItem('std_login')) {
 
-        //https://steemconnect.com/sign/transfer?from=mcfarhat&to=mcfarhat&amount=20.000%20STEEM&memo=test
-        var link = this.$steemconnect.sign('transfer-to-savings', {
+        var link = hiveSignerLink('transfer-to-savings', {
           from: this.user.account.name,
           to: recipient,
           amount: amount + ' ' + this.transferType,
@@ -5471,8 +5424,7 @@ export default {
 
       if (!localStorage.getItem('std_login')) {
 
-        //https://steemconnect.com/sign/transfer?from=mcfarhat&to=mcfarhat&amount=20.000%20STEEM&memo=test
-        var link = this.$steemconnect.sign('transfer', {
+        var link = hiveSignerLink('transfer', {
           from: this.user.account.name,
           to: recipient,
           amount: amount + ' ' + this.transferType,
@@ -5593,8 +5545,7 @@ export default {
 
       if (!localStorage.getItem('std_login')) {
 
-        //https://steemconnect.com/sign/transfer?from=mcfarhat&to=mcfarhat&amount=20.000%20STEEM&memo=test
-        var link = this.$steemconnect.sign('transfer-to-vesting', {
+        var link = hiveSignerLink('transfer-to-vesting', {
           from: this.user.account.name,
           to: recipient,
           amount: amount + ' ' + 'HIVE',
@@ -5837,10 +5788,9 @@ export default {
         return;
       }
       let vestsValue = await this.steemPowerToVests(amount);
-      //https://steemconnect.com/sign/transfer?from=mcfarhat&to=mcfarhat&amount=20.000%20STEEM&memo=test
 
       if (!localStorage.getItem('std_login')) {
-        var link = this.$steemconnect.sign('withdraw-vesting', {
+        var link = hiveSignerLink('withdraw-vesting', {
           account: this.user.account.name,
           vesting_shares: vestsValue + ' ' + 'VESTS',
           auto_return: true,
@@ -6029,7 +5979,7 @@ export default {
         }
       }
       if (!localStorage.getItem('std_login')) {
-        var link = this.$steemconnect.sign('withdraw-vesting', {
+        var link = hiveSignerLink('withdraw-vesting', {
           account: this.user.account.name,
           vesting_shares: '0.000000 VESTS',
           auto_return: true,
@@ -6247,16 +6197,8 @@ export default {
     },
     async processTrxFunc(op_name, cstm_params, active, op2, params2) {
       if (!localStorage.getItem('std_login')) {
-        //if (!this.stdLogin){
-        let res = await this.$steemconnect.broadcast([[op_name, cstm_params]]);
-        //console.log(res);
-        if (res && res.result && res.result.ref_block_num) {
-          console.log('success');
-          return { success: true, trx: res.result };
-        } else {
-          //console.log(err);
-          return { success: false, trx: null };
-        }
+        // the session ended, e.g. a logout in another tab
+        return { success: false, trx: null };
       } else if (localStorage.getItem('acti_login_method') == 'keychain' && window.hive_keychain) {
         return new Promise((resolve) => {
           let operation = [[op_name, cstm_params]];
@@ -6334,7 +6276,6 @@ export default {
         console.log('broadcasting');
         console.log(operation);
 
-        //console.log(this.$steemconnect.accessToken);
         //console.log(this.$store.state.accessToken);
         //grab token
         let accToken = localStorage.getItem('access_token')
@@ -8643,7 +8584,7 @@ export default {
         return;
       }
 
-      var link = this.$steemconnect.sign('transfer', {
+      var link = hiveSignerLink('transfer', {
         from: this.user.account.name,
         to: this.target_buy_account,
         amount: this.getMatchingSTEEM() + ' ' + 'STEEM',

@@ -8,7 +8,7 @@
  *   keeps the choice in localStorage under CONSENT_KEY);
  * - only for a visitor who is NOT logged in;
  * - only on Arena challenge pages (/arena/<id>), where ad visitors land: never on /auth
- *   (HiveSigner's token is in that URL), /signup (keys on screen) or any other page.
+ *   (an old sign-in link can hold a token), /signup (keys on screen) or any other page.
  * Leaving the Arena, or logging in, while it is loaded is a full page load, which drops it.
  * Meta's automatic collection (autoConfig: buttons, form fields) and its own pushState
  * PageViews are off: it sends PageViews only.

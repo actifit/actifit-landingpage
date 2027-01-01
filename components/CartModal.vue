@@ -339,16 +339,9 @@
 	  },
 	  
 	  async processTrxFunc(op_name, cstm_params, forceActive){
-		if (!localStorage.getItem('std_login')){
-			let res = await this.$steemconnect.broadcast([[op_name, cstm_params]]);
-			//console.log(res);
-			if (res.result.ref_block_num) {
-				//console.log('success');
-				return {success: true, trx: res.result};
-			}else{
-				//console.log(err);
-				return {success: false, trx: null};
-			}
+		if (!localStorage.getItem('std_login')) {
+			// the session ended, e.g. a logout in another tab
+			return { success: false, trx: null };
 		}else if (localStorage.getItem('acti_login_method') == 'keychain' && window.hive_keychain){	
 			return new Promise((resolve) => {
 				window.hive_keychain.requestBroadcast(

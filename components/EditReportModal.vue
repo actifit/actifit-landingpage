@@ -169,17 +169,9 @@
     methods: {
 
 	  async processTrxFunc(op_name, cstm_params, bchain_option){
-		if (!localStorage.getItem('std_login')){
-		//if (!this.stdLogin){
-			let res = await this.$steemconnect.broadcast([[op_name, cstm_params]]);
-			//console.log(res);
-			if (res.result.ref_block_num) {
-				console.log('success');
-				return {success: true, trx: res.result};
-			}else{
-				//console.log(err);
-				return {success: false, trx: null};
-			}
+		if (!localStorage.getItem('std_login')) {
+			// the session ended, e.g. a logout in another tab
+			return { success: false, trx: null };
 		}else{
 			let operation = [
 			   [op_name, cstm_params]
@@ -187,7 +179,6 @@
 			console.log('broadcasting');
 			console.log(operation);
 
-			//console.log(this.$steemconnect.accessToken);
 			//console.log(this.$store.state.accessToken);
 			//grab token
 			let accToken = localStorage.getItem('access_token')
@@ -319,51 +310,34 @@
 		else delete meta.description // don't publish an empty description key
 		console.log(this.stdLogin);
         // save changes
-		if (!localStorage.getItem('std_login')){
-		//if (!this.stdLogin){
+		let cstm_params = {
+		  "author": this.editReport.author,
+		  "title": this.title,
+		  "body": this.$refs.editor.content,
+		  "parent_author": this.editReport.parent_author,
+		  "parent_permlink": this.editReport.parent_permlink,
+		  "permlink": this.editReport.permlink,
+		  "json_metadata": JSON.stringify(meta)
+		};
 
-			this.$steemconnect.comment(
-			  this.editReport.parent_author,
-			  this.editReport.parent_permlink,
-			  this.editReport.author,
-			  this.editReport.permlink,
-			  this.title,
-			  this.$refs.editor.content,
-			  meta,
-			  (err) => {
-				this.commentSuccess(err, !err, 'HIVE');
-			  }
-			)
+		let res = await this.processTrxFunc('comment', cstm_params, this.cur_bchain);
+
+		if (res.success){
+			this.commentSuccess(null, (this.target_bchain != 'BOTH'), this.cur_bchain);
 		}else{
-			let cstm_params = {
-			  "author": this.editReport.author,
-			  "title": this.title,
-			  "body": this.$refs.editor.content,
-			  "parent_author": this.editReport.parent_author,
-			  "parent_permlink": this.editReport.parent_permlink,
-			  "permlink": this.editReport.permlink,
-			  "json_metadata": JSON.stringify(meta)
-			};
+			this.commentSuccess('error saving', false, this.cur_bchain);
+		}
 
-			let res = await this.processTrxFunc('comment', cstm_params, this.cur_bchain);
+		//also send the same post again to the other chain
+		let other_chain = this.cur_bchain=='HIVE'?'STEEM':'HIVE';
+		if (this.target_bchain == 'BOTH'){
+			this.loading = true;
+			let res = await this.processTrxFunc('comment', cstm_params, other_chain);
 
 			if (res.success){
-				this.commentSuccess(null, (this.target_bchain != 'BOTH'), this.cur_bchain);
+				this.commentSuccess(null, true, other_chain);
 			}else{
-				this.commentSuccess('error saving', false, this.cur_bchain);
-			}
-
-			//also send the same post again to the other chain
-			let other_chain = this.cur_bchain=='HIVE'?'STEEM':'HIVE';
-			if (this.target_bchain == 'BOTH'){
-				this.loading = true;
-				let res = await this.processTrxFunc('comment', cstm_params, other_chain);
-
-				if (res.success){
-					this.commentSuccess(null, true, other_chain);
-				}else{
-					this.commentSuccess('error saving', false, other_chain);
-				}
+				this.commentSuccess('error saving', false, other_chain);
 			}
 		}
       },

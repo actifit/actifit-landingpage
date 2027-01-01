@@ -1,5 +1,5 @@
 // Nothing that holds a private key or a generated password is signed, whichever way the user logged
-// in: Keychain, HiveAuth, a typed key (hive-js, blurtjs) or HiveSigner.
+// in: Keychain, HiveAuth or a typed key (hive-js, blurtjs).
 import Vue from 'vue'
 import hive from '@hiveio/hive-js'
 import blurt from '@blurtfoundation/blurtjs'
@@ -12,7 +12,6 @@ const goodOps = [['comment', { author: 'alice', body: 'hello' }]]
 const tick = () => new Promise((r) => setTimeout(r, 0))
 
 const has = jest.fn(async () => ({ cmd: 'sign_ack' }))
-const signer = jest.fn(async () => ({ result: { id: 't' } }))
 const sends = {}
 const keychain = {}
 for (const m of ['requestPost', 'requestCustomJson', 'requestTransfer', 'requestBroadcast', 'requestSignBuffer']) keychain[m] = jest.fn()
@@ -20,7 +19,6 @@ const originals = { ...keychain }
 
 beforeAll(() => {
   Vue.prototype.$HAS = { broadcast: has }
-  Vue.prototype.$steemconnect = { broadcast: signer }
   window.hive_keychain = keychain
   for (const [name, chain] of [['hive', hive], ['blurt', blurt]]) {
     sends[name] = jest.fn((tx, keys, cb) => cb && cb(null, { id: 't' }))
@@ -73,13 +71,6 @@ it.each([['hive', hive], ['blurt', blurt]])('%s: a password change goes out alth
 it('the layout shows the message on every page', () => {
   const layout = require('fs').readFileSync(require('path').join(__dirname, '../../../layouts/default.vue'), 'utf8')
   expect(layout).toMatch(/<notifications group="key-text"/)
-})
-
-it('HiveSigner', async () => {
-  await expect(Vue.prototype.$steemconnect.broadcast(badOps)).rejects.toThrow('key_in_text')
-  expect(signer).not.toHaveBeenCalled()
-  await Vue.prototype.$steemconnect.broadcast(goodOps)
-  expect(signer).toHaveBeenCalledWith(goodOps)
 })
 
 it('HiveAuth', async () => {
