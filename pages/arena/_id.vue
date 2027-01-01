@@ -1049,7 +1049,7 @@
 <style scoped>
   /* less empty space under the navbar on small phones (over pt-5); wider ones can have a
      two-row navbar that would cover the back link */
-  @media (max-width: 380px) {
+  @media (max-width: 392px) {
     .arena-page { padding-top: 1.5rem !important; }
   }
   .arena-back {

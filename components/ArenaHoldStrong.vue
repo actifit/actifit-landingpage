@@ -358,7 +358,7 @@
     .hs-hero__actions { flex-direction: column; align-items: stretch; text-align: center; }
     .hs-cta { display: block; width: 100%; padding: 12px 10px; text-align: center; }
   }
-  @media (max-width: 380px) {
+  @media (max-width: 392px) {
     .hs-hero__media { aspect-ratio: 2 / 1; }
     .hs-hero__text { margin-top: -40px; }
     .hs-badge { padding: 3px 8px; font-size: 0.7rem; letter-spacing: 0; }
