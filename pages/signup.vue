@@ -212,7 +212,7 @@
                   </div>
                 </div>
 
-                <p class="signup-muted mb-3" v-if="promo_code_chkbx && !simpleForm && !ageRestricted">{{ $t('send_process_promo_verf') }}</p>
+                <p class="signup-muted mb-3" v-if="promo_code_chkbx && !ageRestricted && (!simpleForm || checkingFunds)">{{ $t('send_process_promo_verf') }}</p>
 
                 <!-- a free link: the key and one save button, then the way on. Also when it is unclear whether
                      the account was made: these keys would be the only way in -->
@@ -679,6 +679,8 @@ export default {
     },
     checkUserNameAv(val) {
       return hive.api.getAccountsAsync([val]).then((result) => {
+        //a late answer: the name changed, or the request that creates it is already under way
+        if (this.quote || this.quoting || this.$refs['account-username'].value.trim().toLowerCase() !== val) return;
         if (result.length > 0) this.username_exists = this.$t('signup.name_taken');
         else this.countStep('name');
       }).catch(() => {}); //the server checks the name again before quoting
@@ -900,6 +902,7 @@ export default {
       //a promo signup has no payment step: quote and submit in one click
       if (!this.quote && !(this.promo_code_chkbx && (await this.getQuote()))) return;
       this.checkingFunds = true;
+      this.username_exists = '';
       this.processStarted = true;
       this.resultReturned = false;
       this.paymentSent = true;

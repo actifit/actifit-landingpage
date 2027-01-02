@@ -160,10 +160,25 @@ describe('campaign signup form', () => {
     const going = wrapper.vm.checkFunds()
     await flush()
     expect(wrapper.vm.keysAtRisk).toBe(true)
+    expect(wrapper.text()).toContain('send_process_promo_verf')
     answer()
     await going
     // a clear refusal: no account, nothing to lose
     expect(wrapper.vm.keysAtRisk).toBe(false)
+  })
+
+  test('a name check that answers late says nothing about the account being made', async () => {
+    await mountPage()
+    await fill()
+    names.mockResolvedValue([{ name: 'newbie' }])
+    await wrapper.vm.checkUserNameAv('oldname')
+    expect(wrapper.vm.username_exists).toBe('')
+    wrapper.vm.quote = { fields: { new_account: 'newbie', promo_code: 'hs_ads' }, memo: 'm' }
+    await wrapper.vm.checkUserNameAv('newbie')
+    expect(wrapper.vm.username_exists).toBe('')
+    wrapper.vm.quote = null
+    await wrapper.vm.checkUserNameAv('newbie')
+    expect(wrapper.vm.username_exists).toBe('signup.name_taken')
   })
 
   test('the answer got lost: the keys can be saved, and the next click asks about the same account', async () => {
