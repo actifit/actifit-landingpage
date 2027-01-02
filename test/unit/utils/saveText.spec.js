@@ -50,6 +50,20 @@ describe('saveText', () => {
     expect(document.querySelector('textarea')).toBeNull()
   })
 
+  test('a clipboard that never answers does not hold the button up', async () => {
+    jest.useFakeTimers()
+    try {
+      ua.mockReturnValue(INSTAGRAM)
+      setClipboard(jest.fn(() => new Promise(() => {})))
+      document.execCommand = jest.fn(() => true)
+      const done = saveText('secret', 'k.txt')
+      jest.advanceTimersByTime(2000)
+      await expect(done).resolves.toBe('copied')
+    } finally {
+      jest.useRealTimers()
+    }
+  })
+
   test('when nothing works the page is told to show the text', async () => {
     ua.mockReturnValue(INSTAGRAM)
     setClipboard(undefined)

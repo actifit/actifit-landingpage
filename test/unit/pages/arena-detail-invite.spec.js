@@ -66,7 +66,7 @@ describe('pages/signup: back to the challenge (#208)', () => {
   it('shows the way back only after the account exists', () => {
     const src = require('fs').readFileSync(require('path').join(__dirname, '../../../pages/signup.vue'), 'utf8')
     // the normal form (a campaign link's short form: signup-campaign-form.spec.js)
-    const created = src.indexOf('<div v-else-if="accountCreated" class="text-left mt-3">')
+    const created = src.indexOf('<div v-if="accountCreated" class="text-left mt-3">')
     const back = src.indexOf('<button v-if="returnPath" type="button"', created)
     const failed = src.indexOf('error_account_creation')
     expect(created).toBeGreaterThan(0)

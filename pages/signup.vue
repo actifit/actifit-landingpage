@@ -214,6 +214,36 @@
 
                 <p class="signup-muted mb-3" v-if="promo_code_chkbx && !simpleForm && !ageRestricted">{{ $t('send_process_promo_verf') }}</p>
 
+                <!-- a free link: the key and one save button, then the way on. Also when it is unclear whether
+                     the account was made: these keys would be the only way in -->
+                <div v-if="simpleForm && (accountCreated || createUnclear)" id="keys-block" class="mb-3">
+                  <p class="mb-1">{{ $t('signup.your_key') }}</p>
+                  <div class="alert alert-warning small"><strong class="d-block" id="new-account-key">{{ privatePostKey }}</strong></div>
+                  <button type="button" class="btn btn-lg w-100 mb-3" :class="keysSaved ? 'btn-outline-secondary' : 'btn-brand'" id="save-key" @click="saveKeys">
+                    <i class="fas fa-download mr-1"></i>{{ $t('signup.save_button') }}
+                  </button>
+                  <div v-if="keysSaved" role="status">
+                    <p>{{ $t('signup.saved_' + keysSaved) }}</p>
+                    <textarea v-if="keysSaved === 'manual'" class="form-control mb-3" id="keys-text" rows="8" readonly :value="keysText()"></textarea>
+                    <!-- a browser can drop a download without a word, so the page never takes it for granted -->
+                    <template v-if="!keysSafe">
+                      <button v-if="keysSaved === 'file'" type="button" class="btn btn-outline-secondary w-100 mb-3" id="copy-key" @click="copyKeys">
+                        <i class="fas fa-copy mr-1"></i>{{ $t('signup.copy_instead') }}
+                      </button>
+                      <button type="button" class="btn btn-brand btn-lg w-100" id="have-key" @click="markKeysSafe">{{ $t('signup.have_key') }}</button>
+                    </template>
+                  </div>
+                  <div v-if="accountCreated && keysSafe">
+                    <button v-if="returnPath" type="button" class="btn btn-brand btn-lg w-100" id="signup-continue"
+                      :disabled="login_in_progress" @click="continueToChallenge">
+                      <i class="fas fa-trophy mr-1"></i>{{ $t('Arena_Invite_Back') }}
+                      <i class="fas fa-spin fa-spinner ml-1" v-if="login_in_progress"></i>
+                    </button>
+                    <nuxt-link v-if="!returnPath || error_proceeding" :to="loginPath" class="d-block text-center mt-2">{{ $t('Login') }}</nuxt-link>
+                    <div v-html="$t('signup.signup_completion')" class="text-center mt-4"></div>
+                  </div>
+                </div>
+
                 <div class="alert alert-danger py-2" v-if="captcha_invalid">{{ captcha_invalid }}</div>
                 <div class="alert alert-danger py-2" v-if="error_proceeding">{{ error_msg }}</div>
                 <!-- refused as under 18: where to write if that is a mistake (or a payment was sent) -->
@@ -241,28 +271,8 @@
                     <i class="fas fa-spin fa-spinner"></i>
                     <span v-if="!promo_code_chkbx"> {{ $t('swk_waiting') }}</span>
                   </div>
-                  <div id="account_creation" v-if="resultReturned">
-                    <!-- a free link: the key, one save button, then the way on -->
-                    <div v-if="accountCreated && simpleForm" class="text-left">
-                      <p class="mb-1">{{ $t('signup.your_key') }}</p>
-                      <div class="alert alert-warning small"><strong class="d-block" id="new-account-key">{{ privatePostKey }}</strong></div>
-                      <button type="button" class="btn btn-lg w-100 mb-3" :class="keysSaved ? 'btn-outline-secondary' : 'btn-brand'" id="save-key" @click="saveKeys">
-                        <i class="fas fa-download mr-1"></i>{{ $t('signup.save_button') }}
-                      </button>
-                      <div v-if="keysSaved" role="status">
-                        <p>{{ $t('signup.saved_' + keysSaved) }}</p>
-                        <textarea v-if="keysSaved === 'manual'" class="form-control mb-3" id="keys-text" rows="8" readonly :value="keysText()"></textarea>
-                        <button v-if="returnPath" type="button" class="btn btn-brand btn-lg w-100" id="signup-continue"
-                          :disabled="login_in_progress" @click="continueToChallenge">
-                          <i class="fas fa-trophy mr-1"></i>{{ $t('Arena_Invite_Back') }}
-                          <i class="fas fa-spin fa-spinner ml-1" v-if="login_in_progress"></i>
-                        </button>
-                        <p v-if="returnPath && error_proceeding" class="text-brand small text-center mt-2 mb-0" role="alert">{{ error_msg }}</p>
-                        <nuxt-link v-if="!returnPath || error_proceeding" :to="loginPath" class="d-block text-center mt-2">{{ $t('Login') }}</nuxt-link>
-                        <div v-html="$t('signup.signup_completion')" class="text-center mt-4"></div>
-                      </div>
-                    </div>
-                    <div v-else-if="accountCreated" class="text-left mt-3">
+                  <div id="account_creation" v-if="resultReturned && !(simpleForm && accountCreated)">
+                    <div v-if="accountCreated" class="text-left mt-3">
                       <div class="alert alert-success">
                         <i class="fas fa-check-circle mr-1"></i><strong>{{ $t('account_created_success') }}</strong>
                         {{ $t('post_account_creation_notice') }}
@@ -421,7 +431,7 @@ import { generatePassword } from '~/utils/generatePassword'
 import { arenaReturnPath, rememberedReferrer, forgetReferrer, cleanPromo } from '~/utils/arenaInvite'
 import { fetchSignupOffer } from '~/utils/signupOffer'
 import { countStep, stopStep } from '~/utils/signupSteps'
-import { saveText, downloadText } from '~/utils/saveText'
+import { saveText, downloadText, copyText } from '~/utils/saveText'
 import { Signature, hash } from '@hiveio/hive-js/lib/auth/ecc'
 import signedChallengeLogin from '~/mixins/signedChallengeLogin'
 import { metaBrowserIds, hasConsent } from '~/plugins/metaPixel'
@@ -500,6 +510,10 @@ export default {
       captchaRefusals: 0,
       //how the new account's keys were saved (utils/saveText.js), '' until then
       keysSaved: '',
+      //copied, or the visitor said they have them: only then may the page be left without asking
+      keysSafe: false,
+      //a free signup whose answer never came: the account may exist, so the same details are sent again
+      createUnclear: false,
       privatePostKey: '',
       privateActiveKey: '',
       privateOwnerKey: '',
@@ -530,6 +544,10 @@ export default {
     //a campaign link's short form: name, password, optional email; the key comes after the account
     simpleForm() {
       return !this.showFee;
+    },
+    //an account that exists, or may be being made, with keys that are only on this page
+    keysAtRisk() {
+      return this.simpleForm && !this.keysSafe && (this.accountCreated || !!(this.quote && this.paymentSent));
     },
     stepLabels() {
       return this.simpleForm ? [this.$t('signup.step1'), this.$t('signup.step_save')]
@@ -566,12 +584,13 @@ export default {
     }
   },
   watch: {
-    accountCreated() {
-      if (this.keysAtRisk()) window.addEventListener('beforeunload', this.warnUnsaved);
+    keysAtRisk(atRisk) {
+      if (atRisk) window.addEventListener('beforeunload', this.warnUnsaved);
+      else window.removeEventListener('beforeunload', this.warnUnsaved);
     }
   },
   beforeRouteLeave(to, from, next) {
-    next(!this.keysAtRisk() || window.confirm(this.$t('signup.leave_unsaved')) ? undefined : false);
+    next(!this.keysAtRisk || window.confirm(this.$t('signup.leave_unsaved')) ? undefined : false);
   },
   beforeDestroy() {
     clearTimeout(this.pollTimer);
@@ -611,17 +630,20 @@ export default {
 
   },
   methods: {
-    //an account whose keys exist only on this page
-    keysAtRisk() {
-      return this.simpleForm && this.accountCreated && !this.keysSaved;
-    },
     warnUnsaved(event) {
-      if (!this.keysAtRisk()) return;
       event.preventDefault();
       event.returnValue = '';
     },
     async saveKeys() {
       this.keysSaved = await saveText(this.keysText(), KEYS_FILE);
+      if (this.keysSaved === 'copied') this.markKeysSafe();
+    },
+    async copyKeys() {
+      this.keysSaved = (await copyText(this.keysText())) ? 'copied' : 'manual';
+      if (this.keysSaved === 'copied') this.markKeysSafe();
+    },
+    markKeysSafe() {
+      this.keysSafe = true;
       this.countStep('saved');
     },
     countStep(step) {
@@ -908,6 +930,7 @@ export default {
         forgetReferrer();
         this.checkingFunds = false;
         this.accountCreated = true;
+        this.createUnclear = false;
         this.resultReturned = true;
         this.countStep('created');
         return;
@@ -923,11 +946,24 @@ export default {
       const free = this.promo_code_chkbx || !!this.quote.fields.promo_code;
       //switched off after a paid user may have paid: "don't send any payment" would be wrong there
       this.showSignupError(out.reason === 'signup_disabled' && !free ? 'payment_pending' : out.reason);
+      //no clear answer to a free signup in time: the account may have been made. Keep the same details,
+      //so the next click asks about the same account (the server then answers "already created")
+      this.createUnclear = free && !!out.retryable && wait <= 60 && out.reason !== 'captcha_unavailable';
+      if (this.createUnclear) {
+        if (this.simpleForm) this.error_msg = this.$t('signup.create_unclear');
+        return;
+      }
       //a final failure after paying needs support (refund): show how to reach them
       //a wrong promo code frees these details on the server: let the user fix the code
       //a promo signup that fails for good paid nothing: unlock the form so the user can change it
       //a free signup that stops here (refused, or a limit an hour or a day away) paid nothing either
-      if (out.reason === 'promo_invalid' || free) { this.quote = null; this.paymentSent = false; }
+      if (out.reason === 'promo_invalid' || free) {
+        this.quote = null;
+        this.paymentSent = false;
+        //other details mean other keys: what was saved is not theirs
+        this.keysSaved = '';
+        this.keysSafe = false;
+      }
       else if (!out.retryable && !this.ageRestricted) this.resultReturned = true;
     },
     //A new reCAPTCHA v3 token for the server to check, or '' (the server then refuses a promo signup).

@@ -16,12 +16,21 @@ export function downloadText (text, filename) {
   URL.revokeObjectURL(url)
 }
 
+const CLIPBOARD_TIMEOUT_MS = 2000
+
 /** Resolves true once the text is on the clipboard. */
-async function copyText (text) {
+export async function copyText (text) {
+  let timer
   try {
-    await navigator.clipboard.writeText(text)
+    // some in-app browsers never answer
+    await Promise.race([
+      navigator.clipboard.writeText(text),
+      new Promise((resolve, reject) => { timer = setTimeout(() => reject(new Error('timeout')), CLIPBOARD_TIMEOUT_MS) })
+    ])
     return true
-  } catch (e) { /* not allowed here: the older way below */ }
+  } catch (e) { /* not allowed here: the older way below */ } finally {
+    clearTimeout(timer)
+  }
   const area = document.createElement('textarea')
   area.value = text
   area.setAttribute('readonly', '')
@@ -41,7 +50,7 @@ async function copyText (text) {
 
 /**
  * Saves text the way this browser can: a file, or the clipboard inside another app.
- * Resolves 'file', 'copied', or 'manual' when neither works and the page must show the text.
+ * Resolves 'file' (asked for: a browser can still drop it silently), 'copied', or 'manual' when neither works and the page must show the text.
  */
 export async function saveText (text, filename) {
   if (!isInAppBrowser()) {

@@ -7,10 +7,13 @@ import { shallowMount } from '@vue/test-utils'
 import hive from '@hiveio/hive-js'
 import SignupPage from '@/pages/signup.vue'
 import { countStep } from '@/utils/signupSteps'
-import { saveText } from '@/utils/saveText'
+import { saveText, copyText } from '@/utils/saveText'
 
 jest.mock('@/utils/signupSteps', () => ({ ...jest.requireActual('@/utils/signupSteps'), countStep: jest.fn() }))
-jest.mock('@/utils/saveText', () => ({ saveText: jest.fn(), downloadText: jest.fn() }))
+jest.mock('@/utils/saveText', () => ({ saveText: jest.fn(), downloadText: jest.fn(), copyText: jest.fn() }))
+
+// real key derivation, several times per test
+jest.setTimeout(20000)
 
 const flush = async () => { for (let i = 0; i < 12; i++) await new Promise(resolve => setTimeout(resolve)) }
 const has = (w, sel) => w.find(sel).exists()
@@ -72,7 +75,7 @@ describe('campaign signup form', () => {
     expect(wrapper.findAll('.signup-step').length).toBe(2)
   })
 
-  test('one click makes the account; then the key, and the way on only once it is saved', async () => {
+  test('one click makes the account; then the key, and the way on only once the visitor has it', async () => {
     await mountPage()
     await fill()
     const password = wrapper.find('#account-password').element.value
@@ -87,6 +90,10 @@ describe('campaign signup form', () => {
     expect(file).toBe('actifitkeys.txt')
     for (const part of ['Username:newbie', key, 'Master Password:' + password]) expect(text).toContain(part)
     expect(text).not.toContain('Signup payment')
+    // a download can vanish without a word, so it alone is not taken as saved
+    expect(has(wrapper, '#signup-continue')).toBe(false)
+    expect(steps()).not.toContain('hs_ads saved')
+    await wrapper.find('#have-key').trigger('click')
     expect(has(wrapper, '#signup-continue')).toBe(true)
     expect(has(wrapper, '#keys-text')).toBe(false)
     expect(steps()).toEqual(['hs_ads form', 'hs_ads name', 'hs_ads submit', 'hs_ads created', 'hs_ads saved'])
@@ -121,8 +128,80 @@ describe('campaign signup form', () => {
     await flush()
     expect([leave(), unload()]).toEqual([false, true])
     await wrapper.vm.saveKeys()
+    expect([leave(), unload()]).toEqual([false, true])
+    await wrapper.vm.markKeysSafe()
+    await flush()
     expect([leave(), unload()]).toEqual([undefined, false])
-    expect(window.confirm).toHaveBeenCalledTimes(1)
+    expect(window.confirm).toHaveBeenCalledTimes(2)
+  })
+
+  test('no file arrived: copying instead is enough', async () => {
+    copyText.mockResolvedValue(true)
+    await mountPage()
+    await fill()
+    await wrapper.vm.checkFunds()
+    await wrapper.vm.saveKeys()
+    await flush()
+    await wrapper.find('#copy-key').trigger('click')
+    await flush()
+    expect(copyText.mock.calls[0][0]).toContain('Master Password:')
+    expect(has(wrapper, '#signup-continue')).toBe(true)
+    expect(has(wrapper, '#have-key')).toBe(false)
+  })
+
+  test('leaving while the account is being made asks first', async () => {
+    let answer
+    const reply = global.fetch
+    global.fetch = jest.fn((url) => url.includes('signupWithKeys')
+      ? new Promise(resolve => { answer = () => resolve({ json: () => Promise.resolve({ accountCreated: false, reason: 'promo_daily_limit', retryable: true, retry_after: 3600 }) }) })
+      : reply(url))
+    await mountPage()
+    await fill()
+    const going = wrapper.vm.checkFunds()
+    await flush()
+    expect(wrapper.vm.keysAtRisk).toBe(true)
+    answer()
+    await going
+    // a clear refusal: no account, nothing to lose
+    expect(wrapper.vm.keysAtRisk).toBe(false)
+  })
+
+  test('the answer got lost: the keys can be saved, and the next click asks about the same account', async () => {
+    answers.signupWithKeys = { reason: 'server_error', retryable: true, retry_after: 60 }
+    await mountPage()
+    await fill()
+    await wrapper.vm.checkFunds()
+    await flush()
+    const sent = () => global.fetch.mock.calls.filter(c => c[0].includes('signupWithKeys')).map(c => c[1].body)
+    const key = wrapper.find('#new-account-key').text()
+    expect(wrapper.vm.error_msg).toBe('signup.create_unclear')
+    expect(wrapper.vm.keysAtRisk).toBe(true)
+    expect(wrapper.find('#account-username').element.readOnly).toBe(true)
+    await wrapper.vm.saveKeys()
+    wrapper.vm.markKeysSafe()
+    await flush()
+    expect(has(wrapper, '#signup-continue')).toBe(false) // no account known yet
+    answers.signupWithKeys = { accountCreated: true, reason: 'already_created' }
+    await wrapper.vm.checkFunds()
+    await flush()
+    expect(sent()[1]).toBe(sent()[0])
+    expect(global.fetch.mock.calls.filter(c => c[0].includes('signupQuote')).length).toBe(1)
+    expect(wrapper.find('#new-account-key').text()).toBe(key)
+    expect(has(wrapper, '#signup-continue')).toBe(true)
+  })
+
+  test('a clear refusal after saving: other details get other keys, so nothing counts as saved', async () => {
+    answers.signupWithKeys = { reason: 'server_error', retryable: true, retry_after: 60 }
+    await mountPage()
+    await fill()
+    await wrapper.vm.checkFunds()
+    wrapper.vm.markKeysSafe()
+    answers.signupWithKeys = { accountCreated: false, reason: 'username_taken' }
+    await wrapper.vm.checkFunds()
+    await flush()
+    expect(wrapper.vm.quote).toBe(null)
+    expect([wrapper.vm.keysSaved, wrapper.vm.keysSafe, wrapper.vm.createUnclear]).toEqual(['', false, false])
+    expect(has(wrapper, '#keys-block')).toBe(false)
   })
 
   test('one captcha refusal keeps the short form, a second one opens the paid way', async () => {
