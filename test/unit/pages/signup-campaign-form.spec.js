@@ -136,6 +136,24 @@ describe('campaign signup form', () => {
     expect(window.confirm).toHaveBeenCalledTimes(2)
   })
 
+  test('the next button is brought into view', async () => {
+    await mountPage()
+    document.body.appendChild(wrapper.element)
+    const shown = []
+    Element.prototype.scrollIntoView = function () { shown.push(this.id) }
+    try {
+      await fill()
+      await wrapper.vm.checkFunds()
+      await wrapper.vm.saveKeys()
+      await flush()
+      wrapper.vm.markKeysSafe()
+      await flush()
+      expect(shown).toEqual(['have-key', 'signup-continue'])
+    } finally {
+      delete Element.prototype.scrollIntoView
+    }
+  })
+
   test('no file arrived: copying instead is enough', async () => {
     copyText.mockResolvedValue(true)
     await mountPage()

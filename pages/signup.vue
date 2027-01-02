@@ -637,6 +637,7 @@ export default {
     async saveKeys() {
       this.keysSaved = await saveText(this.keysText(), KEYS_FILE);
       if (this.keysSaved === 'copied') this.markKeysSafe();
+      else this.showNext('have-key');
     },
     async copyKeys() {
       this.keysSaved = (await copyText(this.keysText())) ? 'copied' : 'manual';
@@ -645,6 +646,13 @@ export default {
     markKeysSafe() {
       this.keysSafe = true;
       this.countStep('saved');
+      this.showNext('signup-continue');
+    },
+    //on a small phone the next button can start below the screen or behind the cookie notice
+    async showNext(id) {
+      await this.$nextTick();
+      const el = document.getElementById(id);
+      if (el && el.scrollIntoView) el.scrollIntoView({ behavior: 'smooth', block: 'center' });
     },
     countStep(step) {
       countStep(this.stepCode, step);
@@ -953,7 +961,10 @@ export default {
       //so the next click asks about the same account (the server then answers "already created")
       this.createUnclear = free && !!out.retryable && wait <= 60 && out.reason !== 'captcha_unavailable';
       if (this.createUnclear) {
-        if (this.simpleForm) this.error_msg = this.$t('signup.create_unclear');
+        if (this.simpleForm) {
+          this.error_msg = this.$t('signup.create_unclear');
+          this.showNext('save-key');
+        }
         return;
       }
       //a final failure after paying needs support (refund): show how to reach them
