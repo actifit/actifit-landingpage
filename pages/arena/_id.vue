@@ -355,6 +355,7 @@
   import { isHoldStrong, holdStrongCopy } from '~/utils/arenaHoldStrong'
   import { cleanReferrer, cleanPromo, inviteSignupPath, buildInviteUrl, rememberReferrer } from '~/utils/arenaInvite'
   import { fetchSignupOffer } from '~/utils/signupOffer'
+  import { countStep } from '~/utils/signupSteps'
 
   export default {
     mixins: [arenaClock],
@@ -838,7 +839,9 @@
         if (this.isLoggedIn || !this.joinable || !(this.promoCode || this.campaign)) return
         const offer = await fetchSignupOffer(this.promoCode ? { code: this.promoCode } : { page: seriesIdOf(ch) })
         // ignore a late answer for a challenge we have navigated away from
-        if (this.ch && this.ch.id === ch.id) this.signupOffer = offer
+        if (!this.ch || this.ch.id !== ch.id) return
+        this.signupOffer = offer
+        if (offer.open) countStep(offer.code, 'challenge')
       },
       // "Wed, 6 Jan" in the viewer's language, for a UTC session day
       sessionLabel (day) {
