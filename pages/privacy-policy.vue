@@ -6,7 +6,7 @@
     <!-- listing -->
     <div class="container pt-5 mt-5 pb-5">
       <h1 class="text-center mb-5 h2">Privacy Policy</h1>
-		<p>Effective date: January 3, 2027</p>
+		<p>Effective date: January 2, 2027</p>
 
 
 		<p>Actifit.io ("us", "we", or "our") operates the https://actifit.io website and the Actifit Fitness Tracker mobile application (the "Service").</p>
