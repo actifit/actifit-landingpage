@@ -93,6 +93,7 @@ describe('campaign signup form', () => {
     // a download can vanish without a word, so it alone is not taken as saved
     expect(has(wrapper, '#signup-continue')).toBe(false)
     expect(steps()).not.toContain('hs_ads saved')
+    expect(wrapper.find('#keys-text').element.value).toContain('Master Password:' + password)
     await wrapper.find('#have-key').trigger('click')
     expect(has(wrapper, '#signup-continue')).toBe(true)
     expect(has(wrapper, '#keys-text')).toBe(false)

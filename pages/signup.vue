@@ -224,9 +224,9 @@
                   </button>
                   <div v-if="keysSaved" role="status">
                     <p>{{ $t('signup.saved_' + keysSaved) }}</p>
-                    <textarea v-if="keysSaved === 'manual'" class="form-control mb-3" id="keys-text" rows="8" readonly :value="keysText()"></textarea>
                     <!-- a browser can drop a download without a word, so the page never takes it for granted -->
                     <template v-if="!keysSafe">
+                      <textarea class="form-control mb-3" id="keys-text" rows="6" readonly :value="keysText()"></textarea>
                       <button v-if="keysSaved === 'file'" type="button" class="btn btn-outline-secondary w-100 mb-3" id="copy-key" @click="copyKeys">
                         <i class="fas fa-copy mr-1"></i>{{ $t('signup.copy_instead') }}
                       </button>
