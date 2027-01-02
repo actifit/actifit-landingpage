@@ -5,19 +5,24 @@
  * Steps: actifit-bot signup_steps.js.
  */
 const sent = new Set()
+// an API that never answers must not hold connections the signup itself needs
+const TIMEOUT_MS = 3000
 
 export function countStep (code, step) {
   const key = code + '|' + step
   if (!code || sent.has(key)) return
   sent.add(key)
   try {
+    const stop = new AbortController()
+    const timer = setTimeout(() => stop.abort(), TIMEOUT_MS)
     // form-encoded: no CORS preflight; keepalive: still sent when the visitor leaves right away
     fetch(process.env.actiAppUrl + 'app/signupStep', {
       method: 'POST',
       headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
       body: new URLSearchParams({ code, step }).toString(),
-      keepalive: true
-    }).catch(() => {})
+      keepalive: true,
+      signal: stop.signal
+    }).catch(() => {}).then(() => clearTimeout(timer))
   } catch (e) { /* counting must never get in the way of a signup */ }
 }
 

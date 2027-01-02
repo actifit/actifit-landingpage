@@ -17,7 +17,8 @@ describe('signup steps', () => {
       method: 'POST',
       headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
       body: 'code=hs_ads&step=form',
-      keepalive: true
+      keepalive: true,
+      signal: expect.any(AbortSignal)
     }])
   })
 
@@ -32,6 +33,21 @@ describe('signup steps', () => {
     global.fetch = jest.fn(() => { throw new Error('blocked') })
     expect(() => countStep('hs_ads', 'name')).not.toThrow()
     await new Promise(resolve => setTimeout(resolve))
+  })
+
+  test('a request nobody answers is given up after 3 seconds', () => {
+    jest.useFakeTimers()
+    try {
+      global.fetch = jest.fn(() => new Promise(() => {}))
+      countStep('hs_ads', 'form')
+      const { signal } = global.fetch.mock.calls[0][1]
+      jest.advanceTimersByTime(2999)
+      expect(signal.aborted).toBe(false)
+      jest.advanceTimersByTime(1)
+      expect(signal.aborted).toBe(true)
+    } finally {
+      jest.useRealTimers()
+    }
   })
 
   test('refusals are grouped by what stopped the visitor', () => {
