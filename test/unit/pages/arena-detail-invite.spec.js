@@ -65,8 +65,9 @@ describe('pages/signup: back to the challenge (#208)', () => {
 
   it('shows the way back only after the account exists', () => {
     const src = require('fs').readFileSync(require('path').join(__dirname, '../../../pages/signup.vue'), 'utf8')
-    const created = src.indexOf('<div v-if="accountCreated" class="text-left mt-3">')
-    const back = src.indexOf('<button v-if="returnPath" type="button"')
+    // the normal form (a campaign link's short form: signup-campaign-form.spec.js)
+    const created = src.indexOf('<div v-else-if="accountCreated" class="text-left mt-3">')
+    const back = src.indexOf('<button v-if="returnPath" type="button"', created)
     const failed = src.indexOf('error_account_creation')
     expect(created).toBeGreaterThan(0)
     expect(back).toBeGreaterThan(created)
@@ -108,7 +109,7 @@ describe('Phase 1: a visitor from an ad (?promo=)', () => {
       const ctx = { ch, isLoggedIn: false, joinable: true, promoCode: '', campaign: { copy: 'HS' }, signupOffer: null, ...over }
       global.fetch.mockClear()
       await DetailPage.methods.loadSignupOffer.call(ctx)
-      return [global.fetch.mock.calls.map(c => c[0].split('?')[1]), ctx.signupOffer && ctx.signupOffer.open]
+      return [global.fetch.mock.calls.filter(c => c[0].includes('signupOffer')).map(c => c[0].split('?')[1]), ctx.signupOffer && ctx.signupOffer.open]
     }
     expect(await ask({})).toEqual([['page=def_hold_strong'], true])
     expect(await ask({ promoCode: 'hs_ad' })).toEqual([['code=hs_ad'], true])

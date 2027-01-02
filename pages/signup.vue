@@ -6,7 +6,11 @@
       <div class="container pt-5 mt-5 pb-5">
 
         <!-- Hero -->
-        <div class="signup-hero text-center mb-4">
+        <div class="signup-hero text-center mb-4" v-if="simpleForm && accountCreated">
+          <h1 class="signup-headline">{{ $t('signup.free_ready').replace('_NAME_', '@' + quote.fields.new_account) }}</h1>
+          <p class="signup-sub">{{ $t('signup.save_intro') }}</p>
+        </div>
+        <div class="signup-hero text-center mb-4" v-else>
           <!-- a free link (?promo=): free only once the server says it works right now -->
           <h1 class="signup-headline">{{ checkingLink ? $t('create_account') : $t(freeSignup ? 'signup.free_headline' : 'signup.headline') }}</h1>
           <p class="signup-sub">{{ checkingLink ? $t('signup.free_checking') : $t(freeSignup ? 'signup.free_sub' : 'signup.hero_sub') }}</p>
@@ -21,28 +25,16 @@
 
         <!-- Step indicator -->
         <div class="signup-step-indicator mb-5">
-          <div class="signup-step" :class="{ active: currentStep === 1, done: currentStep > 1 }">
-            <div class="signup-step-circle">
-              <i v-if="currentStep > 1" class="fas fa-check"></i>
-              <span v-else>1</span>
+          <template v-for="(label, n) in stepLabels">
+            <div v-if="n" :key="'line' + n" class="signup-step-line"></div>
+            <div :key="n" class="signup-step" :class="{ active: currentStep === n + 1, done: currentStep > n + 1 }">
+              <div class="signup-step-circle">
+                <i v-if="currentStep > n + 1" class="fas fa-check"></i>
+                <span v-else>{{ n + 1 }}</span>
+              </div>
+              <small class="mt-1">{{ label }}</small>
             </div>
-            <small class="mt-1">{{ $t('signup.step1') }}</small>
-          </div>
-          <div class="signup-step-line"></div>
-          <div class="signup-step" :class="{ active: currentStep === 2, done: currentStep > 2 }">
-            <div class="signup-step-circle">
-              <i v-if="currentStep > 2" class="fas fa-check"></i>
-              <span v-else>2</span>
-            </div>
-            <small class="mt-1">{{ $t('signup.step2') }}</small>
-          </div>
-          <div class="signup-step-line"></div>
-          <div class="signup-step" :class="{ active: currentStep === 3 }">
-            <div class="signup-step-circle">
-              <span>3</span>
-            </div>
-            <small class="mt-1">{{ $t('signup.step3') }}</small>
-          </div>
+          </template>
         </div>
 
         <div class="row">
@@ -51,7 +43,8 @@
           <div class="col-12 col-md-7">
 
             <!-- Step 1: Account Details card -->
-            <div class="card signup-section-card mb-4">
+            <!-- hidden, not removed, once a free account exists: the saved file reads the password from it -->
+            <div class="card signup-section-card mb-4" v-show="!(simpleForm && accountCreated)">
               <div class="card-header signup-card-header">
                 <span class="signup-step-badge mr-2">1</span>
                 <strong>{{ $t('signup.step1') }}</strong>
@@ -61,28 +54,33 @@
                 <div class="form-group mb-3">
                   <label for="account-username">{{ $t('Pick_Username') }}</label>
                   <input class="form-control form-control-lg" ref="account-username" id="account-username" :readonly="!!quote || quoting"
+                    autocapitalize="none" autocorrect="off" spellcheck="false" autocomplete="off"
                     @input="handleUsername($event.target.value.toLowerCase())" />
                   <p class="text-brand mt-1 mb-0" v-if="username_invalid"><b>{{ username_invalid }}</b></p>
                   <p class="text-brand mt-1 mb-0" v-if="username_exists"><b>{{ username_exists }}</b></p>
                 </div>
 
                 <div class="form-group mb-3">
-                  <label for="account-password">{{ $t('Your_Password') }}</label>
-                  <input class="form-control form-control-lg" id="account-password" ref="account-password" :readonly="!!quote || quoting"
+                  <label for="account-password">{{ $t(simpleForm ? 'signup.your_password' : 'Your_Password') }}</label>
+                  <input class="form-control form-control-lg" id="account-password" ref="account-password" :readonly="simpleForm || !!quote || quoting"
                     v-on:change="genPrivKey" />
+                  <!-- a free link: the password made here is used as it is, and saved after the account exists -->
+                  <p class="signup-muted mt-1 mb-0" v-if="simpleForm">{{ $t('signup.password_made') }}</p>
+                  <template v-else>
                   <p class="signup-muted mt-1 mb-1">
                     <i class="fas fa-exclamation-triangle text-warning mr-1"></i>{{ $t('signup.keys_warning') }}
                   </p>
                   <button v-on:click="setPasswordVal" :disabled="!!quote || quoting" class="btn btn-brand btn-sm mr-2">{{ $t('Regenerate') }}</button>
                   <button v-on:click="copyContent" data-targetEl="account-password" class="btn btn-brand btn-sm">{{ $t('Copy_Password') }}</button>
+                  </template>
                 </div>
 
-                <div class="form-group mb-3">
+                <div class="form-group mb-3" v-if="!simpleForm">
                   <label for="account-password-confirm">{{ $t('confirm_password_copy') }}</label>
                   <input class="form-control form-control-lg" id="account-password-confirm" ref="account-password-confirm" :readonly="!!quote || quoting" />
                 </div>
 
-                <div class="form-group mb-3">
+                <div class="form-group mb-3" v-if="!simpleForm">
                   <label for="posting-key">{{ $t('your_posting_key') }}</label>
                   <div class="input-group">
                     <input class="form-control form-control-lg" id="posting-key" readonly ref="posting-key" :value="privatePostKey" />
@@ -103,7 +101,7 @@
 
             <!-- Step 2: Activate card -->
             <div class="card signup-section-card mb-4">
-              <div class="card-header signup-card-header">
+              <div class="card-header signup-card-header" v-if="!simpleForm">
                 <span class="signup-step-badge mr-2">2</span>
                 <strong>{{ $t('signup.step2') }}</strong>
               </div>
@@ -214,7 +212,7 @@
                   </div>
                 </div>
 
-                <p class="signup-muted mb-3" v-if="promo_code_chkbx && !ageRestricted">{{ $t('send_process_promo_verf') }}</p>
+                <p class="signup-muted mb-3" v-if="promo_code_chkbx && !simpleForm && !ageRestricted">{{ $t('send_process_promo_verf') }}</p>
 
                 <div class="alert alert-danger py-2" v-if="captcha_invalid">{{ captcha_invalid }}</div>
                 <div class="alert alert-danger py-2" v-if="error_proceeding">{{ error_msg }}</div>
@@ -244,7 +242,27 @@
                     <span v-if="!promo_code_chkbx"> {{ $t('swk_waiting') }}</span>
                   </div>
                   <div id="account_creation" v-if="resultReturned">
-                    <div v-if="accountCreated" class="text-left mt-3">
+                    <!-- a free link: the key, one save button, then the way on -->
+                    <div v-if="accountCreated && simpleForm" class="text-left">
+                      <p class="mb-1">{{ $t('signup.your_key') }}</p>
+                      <div class="alert alert-warning small"><strong class="d-block" id="new-account-key">{{ privatePostKey }}</strong></div>
+                      <button type="button" class="btn btn-lg w-100 mb-3" :class="keysSaved ? 'btn-outline-secondary' : 'btn-brand'" id="save-key" @click="saveKeys">
+                        <i class="fas fa-download mr-1"></i>{{ $t('signup.save_button') }}
+                      </button>
+                      <div v-if="keysSaved" role="status">
+                        <p>{{ $t('signup.saved_' + keysSaved) }}</p>
+                        <textarea v-if="keysSaved === 'manual'" class="form-control mb-3" id="keys-text" rows="8" readonly :value="keysText()"></textarea>
+                        <button v-if="returnPath" type="button" class="btn btn-brand btn-lg w-100" id="signup-continue"
+                          :disabled="login_in_progress" @click="continueToChallenge">
+                          <i class="fas fa-trophy mr-1"></i>{{ $t('Arena_Invite_Back') }}
+                          <i class="fas fa-spin fa-spinner ml-1" v-if="login_in_progress"></i>
+                        </button>
+                        <p v-if="returnPath && error_proceeding" class="text-brand small text-center mt-2 mb-0" role="alert">{{ error_msg }}</p>
+                        <nuxt-link v-if="!returnPath || error_proceeding" :to="loginPath" class="d-block text-center mt-2">{{ $t('Login') }}</nuxt-link>
+                        <div v-html="$t('signup.signup_completion')" class="text-center mt-4"></div>
+                      </div>
+                    </div>
+                    <div v-else-if="accountCreated" class="text-left mt-3">
                       <div class="alert alert-success">
                         <i class="fas fa-check-circle mr-1"></i><strong>{{ $t('account_created_success') }}</strong>
                         {{ $t('post_account_creation_notice') }}
@@ -402,6 +420,8 @@ import { AGE_RESTRICTED } from '~/utils/ageRestriction'
 import { generatePassword } from '~/utils/generatePassword'
 import { arenaReturnPath, rememberedReferrer, forgetReferrer, cleanPromo } from '~/utils/arenaInvite'
 import { fetchSignupOffer } from '~/utils/signupOffer'
+import { countStep, stopStep } from '~/utils/signupSteps'
+import { saveText, downloadText } from '~/utils/saveText'
 import { Signature, hash } from '@hiveio/hive-js/lib/auth/ecc'
 import signedChallengeLogin from '~/mixins/signedChallengeLogin'
 import { metaBrowserIds, hasConsent } from '~/plugins/metaPixel'
@@ -418,6 +438,7 @@ import { metaBrowserIds, hasConsent } from '~/plugins/metaPixel'
 Vue.use(VueReCaptcha, { siteKey: process.env.captchaV3Key, loaderOptions: { autoHideBadge: true } })
 
 const KEY_ROLES = ['owner', 'active', 'posting', 'memo']
+const KEYS_FILE = 'actifitkeys.txt'
 
 //how long the page keeps checking for a payment after "I've sent payment"
 const PAYMENT_WAIT_MS = 20 * 60 * 1000
@@ -474,6 +495,11 @@ export default {
       username_exists: '',
       username_invalid: '',
       captcha_invalid: '',
+      //the campaign code the steps of this visit are counted under (utils/signupSteps.js)
+      stepCode: '',
+      captchaRefusals: 0,
+      //how the new account's keys were saved (utils/saveText.js), '' until then
+      keysSaved: '',
       privatePostKey: '',
       privateActiveKey: '',
       privateOwnerKey: '',
@@ -501,7 +527,16 @@ export default {
     textualTitle() {
       return this.$t('signup.headline');
     },
+    //a campaign link's short form: name, password, optional email; the key comes after the account
+    simpleForm() {
+      return !this.showFee;
+    },
+    stepLabels() {
+      return this.simpleForm ? [this.$t('signup.step1'), this.$t('signup.step_save')]
+        : [this.$t('signup.step1'), this.$t('signup.step2'), this.$t('signup.step3')];
+    },
     currentStep() {
+      if (this.simpleForm) return this.accountCreated ? 2 : 1;
       if (this.accountCreated) return 3;
       if (this.processStarted || this.quote) return 2;
       return 1;
@@ -530,8 +565,17 @@ export default {
       return this.returnPath ? '/login?redirect=' + encodeURIComponent(this.returnPath) : '/login';
     }
   },
+  watch: {
+    accountCreated() {
+      if (this.keysAtRisk()) window.addEventListener('beforeunload', this.warnUnsaved);
+    }
+  },
+  beforeRouteLeave(to, from, next) {
+    next(!this.keysAtRisk() || window.confirm(this.$t('signup.leave_unsaved')) ? undefined : false);
+  },
   beforeDestroy() {
     clearTimeout(this.pollTimer);
+    window.removeEventListener('beforeunload', this.warnUnsaved);
   },
   async mounted() {
     if (this.checkingLink) this.checkLinkPromo();
@@ -567,7 +611,26 @@ export default {
 
   },
   methods: {
+    //an account whose keys exist only on this page
+    keysAtRisk() {
+      return this.simpleForm && this.accountCreated && !this.keysSaved;
+    },
+    warnUnsaved(event) {
+      if (!this.keysAtRisk()) return;
+      event.preventDefault();
+      event.returnValue = '';
+    },
+    async saveKeys() {
+      this.keysSaved = await saveText(this.keysText(), KEYS_FILE);
+      this.countStep('saved');
+    },
+    countStep(step) {
+      countStep(this.stepCode, step);
+    },
     generateAndDownloadFile() {
+      downloadText(this.keysText(), KEYS_FILE);
+    },
+    keysText() {
       let content = 'Please keep this file secure and confidential, as it holds information about your private account.';
       content += '\nUsername:' + (this.quote ? this.quote.fields.new_account : this.$refs['account-username'].value.trim().toLowerCase());
       content += '\n# ' + this.$t('Posting_key_desc');
@@ -581,7 +644,7 @@ export default {
       content += '\n# Below is the main password for the account';
       content += '\nMaster Password:' + this.$refs["account-password"].value;
       //what is needed to finish this signup if the page closes after paying
-      if (this.quote) {
+      if (this.quote && !this.simpleForm) {
         content += '\n# Signup payment';
         if (this.quote.amount) content += '\nAmount:' + this.quote.amount + ' ' + this.quote.currency + '\nSend to:' + this.quote.account;
         content += '\nMemo:' + this.quote.memo;
@@ -590,29 +653,12 @@ export default {
         if (this.quote.fields.promo_code) content += '\nPromo code:' + this.quote.fields.promo_code;
       }
 
-      const blob = new Blob([content], { type: "text/plain" });
-
-      // Create a URL for the Blob
-      const blobUrl = URL.createObjectURL(blob);
-
-      // Create a link element for downloading
-      const link = document.createElement("a");
-      link.href = blobUrl;
-      link.download = "actifitkeys.txt";
-
-      // Append the link to the DOM
-      document.body.appendChild(link);
-
-      // Click the link to trigger download
-      link.click();
-
-      // Clean up
-      document.body.removeChild(link);
-      URL.revokeObjectURL(blobUrl);
+      return content;
     },
     checkUserNameAv(val) {
       return hive.api.getAccountsAsync([val]).then((result) => {
-        if (result.length > 0) this.username_exists = 'Username is not available. Please choose a different one.';
+        if (result.length > 0) this.username_exists = this.$t('signup.name_taken');
+        else this.countStep('name');
       }).catch(() => {}); //the server checks the name again before quoting
     },
     handleUsername(val) {
@@ -671,7 +717,8 @@ export default {
       }
       if (this.isEmailValid() != '') return this.showSignupError('invalid_email');
       //make sure user copied and pasted password
-      if (this.$refs["account-password-confirm"].value != this.$refs["account-password"].value) {
+      //(the short form has nothing to confirm: its password is made here and saved afterwards)
+      if (!this.simpleForm && this.$refs["account-password-confirm"].value != this.$refs["account-password"].value) {
         this.error_proceeding = true;
         this.error_msg = this.$t('copy_password_confirm');
         return false;
@@ -713,12 +760,21 @@ export default {
     async checkLinkPromo() {
       const offer = await fetchSignupOffer({ code: this.promo_code_val });
       if (this._isDestroyed || !this.checkingLink) return;
-      if (LINK_CLOSED[offer.reason]) this.closeLink(offer.reason);
-      else this.linkOffer = offer.reason;
+      if (LINK_CLOSED[offer.reason]) {
+        countStep(this.promo_code_val, 'stop_limit');
+        this.closeLink(offer.reason);
+        return;
+      }
+      this.linkOffer = offer.reason;
+      if (offer.open) {
+        this.stepCode = offer.code;
+        this.countStep('form');
+      }
     },
     //the link gives no free account: back to the normal paid form, with the reason on top
     closeLink(reason) {
       this.linkOffer = reason;
+      this.stepCode = ''; //what follows is a paid signup, not the campaign's
       this.promo_code_chkbx = false;
       this.promo_code_val = '';
     },
@@ -742,13 +798,17 @@ export default {
         [AGE_RESTRICTED]: 'age_restricted_notice',
       }[reason] || 'swk_try_again';
       if (reason === AGE_RESTRICTED) this.ageRestricted = true;
+      this.countStep(stopStep(reason));
+      const captchaRefused = reason === 'captcha_required' || reason === 'captcha_failed';
+      if (captchaRefused) this.captchaRefusals++;
       //the page must stop promising a free account the server has just refused
       if (this.linkOffer && this.promo_code_chkbx) {
         if (LINK_CLOSED[reason]) this.closeLink(reason);
         //used up or ended since the page opened
         else if (reason === 'promo_invalid' && this.linkOffer === 'open') this.closeLink('closed');
-        //the free way may stay shut for this visitor: show the promo box again, so they can pay instead
-        else if (['promo_invalid', 'captcha_required', 'captcha_failed'].includes(reason)) this.linkOffer = 'unknown';
+        //the free way may stay shut for this visitor (a captcha refusal: after a second one): show the
+        //promo box again, so they can pay instead
+        else if (reason === 'promo_invalid' || (captchaRefused && this.captchaRefusals > 1)) this.linkOffer = 'unknown';
       }
       this.error_proceeding = true;
       this.error_msg = this.$t(msg);
@@ -766,10 +826,14 @@ export default {
       if (!this.formReady()) return false;
       //a ticked promo box with no code would otherwise be quoted as a paid signup
       if (this.promo_code_chkbx && !String(this.promo_code_val || '').trim()) return this.showSignupError('promo_invalid');
+      this.countStep('submit');
       this.quoting = true;
       try {
         //advisory only: the API routes do not check the token; their own rate limits do the work
-        if (!(await this.passSignupCaptcha())) return false;
+        if (!(await this.passSignupCaptcha())) {
+          this.countStep('stop_captcha');
+          return false;
+        }
         let fields = this.signupFields();
         let out = await this.postSignup('signupQuote', fields);
         if (out.reason === 'invalid_referrer' && fields.referrer) {
@@ -845,6 +909,7 @@ export default {
         this.checkingFunds = false;
         this.accountCreated = true;
         this.resultReturned = true;
+        this.countStep('created');
         return;
       }
       //payment not seen yet, or a passing server problem: check again shortly
@@ -885,6 +950,7 @@ export default {
     //(it never leaves the browser: only a signature of the server's challenge is sent).
     async continueToChallenge() {
       if (this.login_in_progress || !this.returnPath || !this.privatePostKey) return;
+      this.countStep('continue');
       this.error_proceeding = false;
       this.error_msg = '';
       this.login_in_progress = true;

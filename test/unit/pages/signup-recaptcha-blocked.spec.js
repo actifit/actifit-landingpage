@@ -17,6 +17,7 @@ const makeVm = (over = {}) => ({
   error_msg: '',
   recaptchaUnavailable: false,
   $t: (k) => k,
+  countStep: jest.fn(),
   ...over,
 })
 const answer = (body) => jest.fn().mockResolvedValue({ json: () => Promise.resolve(body) })

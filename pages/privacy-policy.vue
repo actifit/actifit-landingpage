@@ -6,7 +6,7 @@
     <!-- listing -->
     <div class="container pt-5 mt-5 pb-5">
       <h1 class="text-center mb-5 h2">Privacy Policy</h1>
-		<p>Effective date: January 2, 2027</p>
+		<p>Effective date: January 3, 2027</p>
 
 
 		<p>Actifit.io ("us", "we", or "our") operates the https://actifit.io website and the Actifit Fitness Tracker mobile application (the "Service").</p>
@@ -120,6 +120,10 @@
 				<p><strong>Google Analytics</strong></p>
 				<p>Google Analytics is a web analytics service offered by Google that tracks and reports website traffic. Google uses the data collected to track and monitor the use of our Service. This data is shared with other Google services. Google may use the collected data to contextualize and personalize the ads of its own advertising network.</p>
 				<p>For more information on the privacy practices of Google, please visit the Google Privacy & Terms web page: <a href="https://policies.google.com/privacy?hl=en">https://policies.google.com/privacy?hl=en</a></p>
+			</li>
+			<li>
+				<p><strong>Signup Steps</strong></p>
+				<p>When you open a challenge or the signup page while one of our campaigns offers a free account, we count how many visits reach each step, such as opening the form or creating the account. We keep only daily totals, with nothing that identifies you.</p>
 			</li>
 			<li>
 				<p><strong>Meta Pixel</strong></p>

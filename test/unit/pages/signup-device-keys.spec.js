@@ -310,7 +310,7 @@ describe('page source', () => {
   test('the details are locked once quoted, so the memo always matches what is shown', () => {
     for (const id of ['account-username', 'account-password', 'account-password-confirm', 'account-email']) {
       // also while the quote is in flight: an edit then would send keys the user does not have
-      expect(src).toMatch(new RegExp('id="' + id + '"[^>]*:readonly="!!quote \\|\\| quoting"'))
+      expect(src).toMatch(new RegExp('id="' + id + '"[^>]*:readonly="(simpleForm \\|\\| )?!!quote \\|\\| quoting"'))
     }
     expect(src).toMatch(/id="invested-crypto"[^>]*:disabled="!!quote \|\| quoting"/)
     expect(src).toMatch(/id="promo-code-chkbx"[^>]*:disabled="!!quote \|\| quoting"/)
@@ -711,12 +711,16 @@ describe('a free link (?promo=): the page only promises what the server confirms
     expect(await submit('unknown')).toMatchObject({ linkOffer: 'unknown', promo_code_chkbx: true, promo_code_val: 'hs_ad', quote: null })
   })
 
-  test('a failed captcha on a free link brings the choice to pay back', async () => {
+  test('a captcha refused twice on a free link brings the choice to pay back', async () => {
     for (const reason of ['captcha_required', 'captcha_failed']) {
       global.fetch = answers({ accountCreated: false, reason, retryable: false })
-      const vm = linkVm({ linkOffer: 'open', quote: freeQuote() })
+      const vm = linkVm({ linkOffer: 'open', quote: freeQuote(), captchaRefusals: 0 })
       await vm.checkFunds()
-      expect(vm).toMatchObject({ linkOffer: 'unknown', promo_code_chkbx: true, promo_code_val: 'hs_ad', quote: null, error_msg: 'swk_captcha_failed' })
+      const after = { promo_code_chkbx: true, promo_code_val: 'hs_ad', quote: null, error_msg: 'swk_captcha_failed' }
+      expect(vm).toMatchObject({ linkOffer: 'open', ...after })
+      vm.quote = freeQuote()
+      await vm.checkFunds()
+      expect(vm).toMatchObject({ linkOffer: 'unknown', ...after })
     }
   })
 
