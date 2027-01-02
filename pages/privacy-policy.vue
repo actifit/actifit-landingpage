@@ -122,6 +122,10 @@
 				<p>For more information on the privacy practices of Google, please visit the Google Privacy & Terms web page: <a href="https://policies.google.com/privacy?hl=en">https://policies.google.com/privacy?hl=en</a></p>
 			</li>
 			<li>
+				<p><strong>Signup Steps</strong></p>
+				<p>When you open a challenge or the signup page while one of our campaigns offers a free account, we count how many visits reach each step, such as opening the form or creating the account. We keep only daily totals, with nothing that identifies you.</p>
+			</li>
+			<li>
 				<p><strong>Meta Pixel</strong></p>
 				<p>Only after you accept cookies, only while you are not logged in, and only on Arena challenge pages, our website loads the Meta Pixel from Meta Platforms, so that we can see which of our ads bring visitors. Meta may receive your browser's details (such as your IP address and browser type) and the challenge pages you visit. If you came from a link on Facebook or Instagram, for example one of our ads, we then also keep the click number that Meta adds to the link, in a cookie named _fbc, for up to 90 days. When you create a free account from one of our ads and have accepted cookies, our server also tells Meta that an account was created and when that account joins a challenge (with the campaign code, the challenge, your browser's details and that click number, never your name, email address or keys). If you do not accept cookies, none of this happens. If you withdraw your consent later, the Pixel stops at once; our server may still report a challenge you join within 30 days of creating the account, and it deletes those browser details and the click number about five weeks after the account was created.</p>
 				<p><button type="button" class="btn btn-sm btn-outline-secondary" @click="withdrawCookieConsent">{{ $t('withdraw_cookie_consent') }}</button> <span v-if="consentWithdrawn" class="small" role="status">{{ $t('cookie_consent_withdrawn') }}</span></p>
