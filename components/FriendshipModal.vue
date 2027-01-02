@@ -73,6 +73,7 @@
 </template>
 
 <script>
+  import confirmFetch from '~/utils/confirmFetch'
   import { mapGetters } from 'vuex'
   import { friendAddRefusal, friendErrorText } from '~/utils/friendRequests'
   
@@ -475,7 +476,7 @@
 
 		let outcome;
 		try{
-			let req_res = await fetch(url);
+			let req_res = await confirmFetch(url);
 			outcome = await req_res.json();
 		}catch(err){
 			//network / parse failure — never leave the row spinner stuck

@@ -98,6 +98,7 @@
 </template>
 
 <script>
+  import confirmFetch from '~/utils/confirmFetch'
   import LoginModal from '~/components/LoginModal'
   import NavbarBrand from '~/components/NavbarBrand'
   import Footer from '~/components/Footer'
@@ -271,7 +272,7 @@
 						+ this.cur_bchain + '?operation='+op_json);
 		}
 
-		let req_res = await fetch(url);
+		let req_res = await confirmFetch(url);
 		let outcome = await req_res.json();
 		if (outcome.status=='success'){
 			console.log('friend request sent');
@@ -347,7 +348,7 @@
 						+ this.cur_bchain + '?operation='+op_json);
 		}
 
-		let req_res = await fetch(url);
+		let req_res = await confirmFetch(url);
 		let outcome = await req_res.json();
 		if (outcome.status=='success'){
 			console.log('friend request cancelled');
@@ -423,7 +424,7 @@
 						+ this.cur_bchain + '?operation='+op_json);
 		}
 
-		let req_res = await fetch(url);
+		let req_res = await confirmFetch(url);
 		let outcome = await req_res.json();
 		if (outcome.status=='success'){
 			console.log('friendship dropped');
@@ -499,7 +500,7 @@
 						+ this.cur_bchain + '?operation='+op_json);
 		}
 
-		let req_res = await fetch(url);
+		let req_res = await confirmFetch(url);
 		let outcome = await req_res.json();
 		if (outcome.status=='success'){
 			console.log('friendship accepted');
