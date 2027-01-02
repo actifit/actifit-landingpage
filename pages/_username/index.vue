@@ -563,6 +563,7 @@
   </div>
 </template>
 <script>
+import confirmFetch from '~/utils/confirmFetch'
 import { profileImageMeta } from '~/utils/seo'
 import UserHoverCard from '~/components/UserHoverCard'
 import LoginModal from '~/components/LoginModal'
@@ -1300,7 +1301,7 @@ export default {
       // which clears the spinner
       let outcome = {};
       try {
-        outcome = await (await fetch(url)).json();
+        outcome = await (await confirmFetch(url)).json();
       } catch (err) {
         console.log(err);
       }
@@ -1374,7 +1375,7 @@ export default {
       // which clears the spinner
       let outcome = {};
       try {
-        outcome = await (await fetch(url)).json();
+        outcome = await (await confirmFetch(url)).json();
       } catch (err) {
         console.log(err);
       }
@@ -1448,7 +1449,7 @@ export default {
       // which clears the spinner
       let outcome = {};
       try {
-        outcome = await (await fetch(url)).json();
+        outcome = await (await confirmFetch(url)).json();
       } catch (err) {
         console.log(err);
       }
@@ -1522,7 +1523,7 @@ export default {
       // which clears the spinner
       let outcome = {};
       try {
-        outcome = await (await fetch(url)).json();
+        outcome = await (await confirmFetch(url)).json();
       } catch (err) {
         console.log(err);
       }
