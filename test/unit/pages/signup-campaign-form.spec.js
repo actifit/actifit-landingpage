@@ -224,6 +224,33 @@ describe('campaign signup form', () => {
     expect(has(wrapper, '#signup-continue')).toBe(true)
   })
 
+  // the account was made, the reply got lost, and a check that runs before the lookup refuses the retry
+  test.each(['promo_invalid', 'captcha_failed', 'promo_paused', 'username_taken'])('the answer got lost, then a refusal (%s): the keys stay until the visitor has them', async (reason) => {
+    answers.signupWithKeys = { reason: 'server_error', retryable: true, retry_after: 5 }
+    await mountPage()
+    await fill()
+    await wrapper.vm.checkFunds()
+    await flush()
+    // the page is still asking by itself
+    expect(wrapper.vm.createUnclear).toBe(false)
+    clearTimeout(wrapper.vm.pollTimer)
+    answers.signupWithKeys = { accountCreated: false, reason }
+    for (let i = 0; i < 2; i++) {
+      await wrapper.vm.submitSignup()
+      await flush()
+      expect(wrapper.vm.quote).not.toBe(null)
+      expect(wrapper.vm.keysAtRisk).toBe(true)
+      expect(wrapper.vm.error_msg).toBe('signup.create_unclear')
+      expect(has(wrapper, '#save-key')).toBe(true)
+      expect(wrapper.vm.checkingFunds).toBe(false)
+    }
+    wrapper.vm.markKeysSafe()
+    await wrapper.vm.submitSignup()
+    await flush()
+    expect([wrapper.vm.quote, wrapper.vm.keysSafe, wrapper.vm.maybeCreated]).toEqual([null, false, false])
+    expect(wrapper.vm.error_msg).not.toBe('signup.create_unclear')
+  })
+
   test('a clear refusal after saving: other details get other keys, so nothing counts as saved', async () => {
     answers.signupWithKeys = { reason: 'server_error', retryable: true, retry_after: 60 }
     await mountPage()

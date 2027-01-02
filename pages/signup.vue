@@ -225,13 +225,13 @@
                   <div v-if="keysSaved" role="status">
                     <p>{{ $t('signup.saved_' + keysSaved) }}</p>
                     <!-- a browser can drop a download without a word, so the page never takes it for granted -->
-                    <template v-if="!keysSafe">
+                    <div v-if="!keysSafe">
                       <textarea class="form-control mb-3" id="keys-text" rows="6" readonly :value="keysText()"></textarea>
                       <button v-if="keysSaved === 'file'" type="button" class="btn btn-outline-secondary w-100 mb-3" id="copy-key" @click="copyKeys">
                         <i class="fas fa-copy mr-1"></i>{{ $t('signup.copy_instead') }}
                       </button>
                       <button type="button" class="btn btn-brand btn-lg w-100" id="have-key" @click="markKeysSafe">{{ $t('signup.have_key') }}</button>
-                    </template>
+                    </div>
                   </div>
                   <div v-if="accountCreated && keysSafe">
                     <button v-if="returnPath" type="button" class="btn btn-brand btn-lg w-100" id="signup-continue"
@@ -514,6 +514,8 @@ export default {
       keysSafe: false,
       //a free signup whose answer never came: the account may exist, so the same details are sent again
       createUnclear: false,
+      //an earlier answer for these details got lost or was a passing problem: the account may exist
+      maybeCreated: false,
       privatePostKey: '',
       privateActiveKey: '',
       privateOwnerKey: '',
@@ -942,12 +944,15 @@ export default {
         this.checkingFunds = false;
         this.accountCreated = true;
         this.createUnclear = false;
+        this.maybeCreated = false;
         this.resultReturned = true;
         this.countStep('created');
         return;
       }
       //payment not seen yet, or a passing server problem: check again shortly
       const wait = Number(out.retry_after) > 0 ? Number(out.retry_after) : 10;
+      const passing = !!out.retryable && wait <= 60 && out.reason !== 'captcha_unavailable';
+      if (passing) this.maybeCreated = true;
       if (out.retryable && wait <= 60 && Date.now() + wait * 1000 < this.paymentWaitUntil) {
         this.pollTimer = setTimeout(() => this.submitSignup(), wait * 1000);
         return;
@@ -955,18 +960,22 @@ export default {
       this.checkingFunds = false;
       //by what was submitted too: the box can change meanwhile, and showSignupError may untick it (closeLink)
       const free = this.promo_code_chkbx || !!this.quote.fields.promo_code;
-      //switched off after a paid user may have paid: "don't send any payment" would be wrong there
-      this.showSignupError(out.reason === 'signup_disabled' && !free ? 'payment_pending' : out.reason);
       //no clear answer to a free signup in time: the account may have been made. Keep the same details,
-      //so the next click asks about the same account (the server then answers "already created")
-      this.createUnclear = free && !!out.retryable && wait <= 60 && out.reason !== 'captcha_unavailable';
-      if (this.createUnclear) {
-        if (this.simpleForm) {
-          this.error_msg = this.$t('signup.create_unclear');
-          this.showNext('save-key');
-        }
+      //so the next click asks about the same account (the server then answers "already created").
+      //A refusal after such an answer does not prove otherwise: the keys stay until the visitor has them
+      this.createUnclear = free && (passing
+        || (this.maybeCreated && this.simpleForm && !this.keysSafe && out.reason !== AGE_RESTRICTED));
+      if (this.createUnclear && this.simpleForm) {
+        //not showSignupError: it may close the link, and the keys with it
+        this.countStep(stopStep(out.reason));
+        this.error_proceeding = true;
+        this.error_msg = this.$t('signup.create_unclear');
+        this.showNext('save-key');
         return;
       }
+      //switched off after a paid user may have paid: "don't send any payment" would be wrong there
+      this.showSignupError(out.reason === 'signup_disabled' && !free ? 'payment_pending' : out.reason);
+      if (this.createUnclear) return;
       //a final failure after paying needs support (refund): show how to reach them
       //a wrong promo code frees these details on the server: let the user fix the code
       //a promo signup that fails for good paid nothing: unlock the form so the user can change it
@@ -977,6 +986,7 @@ export default {
         //other details mean other keys: what was saved is not theirs
         this.keysSaved = '';
         this.keysSafe = false;
+        this.maybeCreated = false;
       }
       else if (!out.retryable && !this.ageRestricted) this.resultReturned = true;
     },
