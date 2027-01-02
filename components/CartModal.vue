@@ -90,6 +90,7 @@
 </template>
 
 <script>
+  import confirmFetch from '~/utils/confirmFetch'
   import LoginModal from '~/components/LoginModal'
   import { mapGetters } from 'vuex'
   import steem from 'steem'
@@ -563,7 +564,7 @@
 		//console.log(url);
 		//connect with our service to process buy order
 		try{
-			let res = await fetch(url);
+			let res = await confirmFetch(url);
 			let outcome = await res.json();
 			if (this.$confirmFailed(outcome)){
 				this.errorProceed = gadgetActivateErrorText(outcome, (k) => this.$t(k));
@@ -729,7 +730,7 @@
 		//console.log(url);
 		//connect with our service to process buy order
 		try{
-			let res = await fetch(url);
+			let res = await confirmFetch(url);
 			let outcome = await res.json();
 			if (this.$confirmFailed(outcome)){
 				this.errorProceed = gadgetBuyErrorText(outcome, (k) => this.$t(k), (o) => this.$gateMessage(o), order.entries);
@@ -960,7 +961,7 @@
 			//console.log(url);
 			//connect with our service to process buy order
 			try{
-				let reslt = await fetch(url);
+				let reslt = await confirmFetch(url);
 				let outcome = await reslt.json();
 				// {status:'error'} is the answer when on-chain verification fails; checking only
 				// outcome.error showed it as a successful purchase.
